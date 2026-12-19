@@ -256,12 +256,15 @@ export type CloudShadowSampleFn = (
   groundHeight?: THREE.Node<'float'>,
 ) => THREE.Node<'float'>;
 
-export interface AtmosphereUpdateInput {
-  aircraft: AircraftId | null;
+interface SceneStep {
   dt: number;
   elapsed: number;
-  camera: THREE.PerspectiveCamera;
   aircraftPos: THREE.Vector3;
+}
+
+export interface AtmosphereUpdateInput extends SceneStep {
+  aircraft: AircraftId | null;
+  camera: THREE.PerspectiveCamera;
   shadowFocus?: THREE.Vector3 | undefined;
   aircraftVel: THREE.Vector3;
   attitude: THREE.Quaternion;
@@ -331,13 +334,11 @@ export interface SatelliteMapSource {
   readonly maxZ: number;
 }
 
-export interface TerrainWorldUpdateInput {
-  dt: number;
-  elapsed: number;
+export interface TerrainWorldUpdateInput extends SceneStep {
+  gearContact?: { headingDeg: number; clearanceM: number } | undefined;
   cameraPos: THREE.Vector3;
   cameraDirection: THREE.Vector3;
   lens: { distance: number; width: number } | undefined;
-  aircraftPos: THREE.Vector3;
   sunDirection: THREE.Vector3;
   sunColor: THREE.Color;
   skyColor: THREE.Color;

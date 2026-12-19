@@ -365,6 +365,7 @@ export function sampleSurroundingTerrainPeak(
 }
 
 export interface TelemetryWriteInput {
+  onGround?: boolean;
   posX: number;
   posY: number;
   posZ: number;
@@ -414,8 +415,9 @@ export function writeFlightTelemetry(
   telemetry.aoaDeg = aoaDeg;
   telemetry.gLoad = input.gLoadSmoothed;
   telemetry.flaps = input.flapsActual;
-  telemetry.stall = iasKt < 64 - input.flapsActual * 8;
-  telemetry.onGround = false;
+  telemetry.onGround = input.onGround ?? false;
+  telemetry.stall =
+    !telemetry.onGround && !telemetry.jet?.conversion && iasKt < 64 - input.flapsActual * 8;
   telemetry.weather = input.weather;
   telemetry.inCloud = input.inCloud;
   telemetry.posX = input.posX;

@@ -1,7 +1,7 @@
 import * as THREE from 'three/webgpu';
 import { createAircraftRig } from '@/aircraft/aircraft-rig';
 import { createCameraRig } from '@/camera/camera-rig';
-import { CAMERA_SHOTS, CRUISE_ALTITUDE_METERS } from '@/config/constants';
+import { CAMERA_SHOTS, CRUISE_ALTITUDE_METERS, FEET_TO_METERS } from '@/config/constants';
 import { DEFAULT_AIRCRAFT, FLEET, supportsCamera } from '@/config/fleet.catalog';
 import type {
   AircraftId,
@@ -135,6 +135,10 @@ export function createFlightDynamics(
   const isControlled = () => controlled && (options.isControlled?.() ?? true);
 
   function syncAircraftTransform(): void {
+    if (model.telemetry.onGround) {
+      gearDown = true;
+      gearActual = 1;
+    }
     model.telemetry.gearActual = gearActual;
     const { x, y, z, vx, vy, vz, yawRad, pitchRad, bankRightRad, qx, qy, qz, qw } = model.pose;
     aircraftPosition.set(x, y, z);
@@ -213,7 +217,7 @@ export function createFlightDynamics(
   function setAutopilot(enabled: boolean): void {
     if (model.autopilot === enabled) return;
     model.setAutopilot(enabled);
-    onAutopilotChange?.(enabled);
+    onAutopilotChange?.(model.autopilot);
   }
 
   function setFlaps(flaps: number): void {
@@ -223,7 +227,7 @@ export function createFlightDynamics(
   }
 
   function toggleGear(): void {
-    if (!FLEET[aircraft].retractableGear) return;
+    if (!FLEET[aircraft].retractableGear || model.telemetry.onGround) return;
     gearDown = !gearDown;
   }
 
@@ -287,6 +291,11 @@ export function createFlightDynamics(
         gamepad.lookX * GAMEPAD_LOOK_PIXELS_PER_SECOND * dt,
         gamepad.lookY * GAMEPAD_LOOK_PIXELS_PER_SECOND * dt,
       );
+    }
+    if (aircraft === 'f-35b') {
+      const { aglFt, vsiFpm } = model.telemetry;
+      const descent = Math.max(0, -vsiFpm / 60);
+      if ((aglFt - descent * GEAR_TRANSIT_SECONDS) * FEET_TO_METERS < 15) gearDown = true;
     }
     const distance = Number(gearDown) - gearActual;
     if (dt > 0 && distance !== 0) {

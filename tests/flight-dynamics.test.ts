@@ -462,6 +462,28 @@ describe('flight dynamics and presentation', () => {
       flight.dispose();
     }
   });
+  it('extends and locks the F-35B gear for touchdown, then releases it after liftoff', () => {
+    const { flight, step, key, frame } = simulator({
+      initialAircraft: 'f-35b',
+      getStovlConversion: () => 1,
+    });
+    flight.teleportToGlobalSpawn({ ...fjord, altM: 12, exactAltitude: true });
+    for (let i = 0; i < 25; i++) step(0.2);
+    expect(frame.autopilot).toBe(false);
+    expect(flight.getGearState()).toEqual({ down: true, position: 1 });
+    key('Minus');
+    for (let i = 0; i < 50; i++) step(0.2);
+    key('Minus', false);
+    expect(step()).toMatchObject({ aglFt: 0, onGround: true, stall: false });
+    flight.toggleGear();
+    expect(flight.getGearState().down).toBe(true);
+    key('Equal');
+    for (let i = 0; i < 40; i++) step(0.2);
+    key('Equal', false);
+    expect(step().onGround).toBe(false);
+    flight.toggleGear();
+    expect(step().gearActual).toBeLessThan(1);
+  });
   it('starts in cruise and keeps gear travel independent of flap commands', () => {
     const { flight, frame, step, key } = simulator({ initialAircraft: 'a350-1000' });
     expect(flight.getGearState()).toEqual({ down: false, position: 0 });

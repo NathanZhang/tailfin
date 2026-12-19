@@ -1,4 +1,5 @@
 import { APP_KEYS, keycap } from '@/config/flight-controls';
+import { FEET_TO_METERS } from '@/config/constants';
 import { aircraftName } from '@/config/fleet.catalog';
 import { useUi } from '@/i18n/LanguageProvider';
 import { FlightToast, type FlightNotice } from './FlightToast';
@@ -49,6 +50,12 @@ export function LoadingFlight() {
 
 function Instruments({ params, telemetry: f }: OptionProps) {
   const { t, format } = useUi();
+  const clearance = f.aglFt * FEET_TO_METERS;
+  const showClearance = params.aircraft === 'f-35b' && (clearance < 300 || !!f.jet?.conversion);
+  let guidance = params.autopilot ? 'AP' : t('flight.manual');
+  if (f.msaActive) guidance = t('hud.terrain');
+  if (f.onGround) guidance = 'GND';
+  if (f.jet?.conversion) guidance = f.onGround ? 'STOVL · GND' : 'STOVL';
   return (
     <aside aria-label={t('hud.title')} className="tf-hud">
       <div>
@@ -69,9 +76,9 @@ function Instruments({ params, telemetry: f }: OptionProps) {
       </div>
       <div>
         <small title={t('flight.altitude')} aria-label={t('flight.altitude')}>
-          ALT
+          {showClearance ? 'AGL' : 'ALT'}
         </small>
-        <span>{format.number(Math.round(f.posY))} m</span>
+        <span>{format.number(Math.round(showClearance ? clearance : f.posY))} m</span>
       </div>
       <div>
         <small title={t('flight.vertical')} aria-label={t('flight.vertical')}>
@@ -79,9 +86,7 @@ function Instruments({ params, telemetry: f }: OptionProps) {
         </small>
         <span>{format.number(Math.round(f.vsiFpm / 10) * 10 || 0)} fpm</span>
       </div>
-      <span className="tf-pill">
-        {f.msaActive ? t('hud.terrain') : params.autopilot ? 'AP' : t('flight.manual')}
-      </span>
+      <span className="tf-pill">{guidance}</span>
     </aside>
   );
 }

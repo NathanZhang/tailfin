@@ -42,7 +42,8 @@ function frameFields(frame: FlightFrame) {
   const includeSubject =
     subject && (shotId === 6 || shotId === 7) && Math.hypot(subject.x, subject.z) <= 250_000;
   // Earlier v1 readers only accept alt in the selector's range and ignore unknown fields.
-  const actualAlt = clamp(Math.round(frame.altM), HARD_TERRAIN_FLOOR_M, MANUAL_CEILING_M);
+  const minimum = frame.aircraft === 'f-35b' ? 0 : HARD_TERRAIN_FLOOR_M;
+  const actualAlt = clamp(Math.round(frame.altM), minimum, MANUAL_CEILING_M);
   const alt = clamp(actualAlt, ALTITUDE_MIN_M, ALTITUDE_MAX_M);
   return {
     alt,
@@ -142,7 +143,8 @@ function isAircraft(id: string | undefined): id is AircraftId {
 function readAltitude(fields: ReadonlyMap<string, string>) {
   const alt = scalar(fields.get('alt'), ALTITUDE_MIN_M, ALTITUDE_MAX_M);
   if (!fields.has('actualAlt')) return alt;
-  const actual = scalar(fields.get('actualAlt'), HARD_TERRAIN_FLOOR_M, MANUAL_CEILING_M);
+  const minimum = fields.get('aircraft') === 'f-35b' ? 0 : HARD_TERRAIN_FLOOR_M;
+  const actual = scalar(fields.get('actualAlt'), minimum, MANUAL_CEILING_M);
   if (
     actual === undefined ||
     actual === alt ||
@@ -168,7 +170,7 @@ function readFrame(
   const sunElevation = scalar(fields.get('sunEl'), SOLAR_MIN_DEG, SOLAR_MAX_DEG);
   const sunAzimuth = scalar(fields.get('sunAz'), 0, 360);
   if (
-    !altM ||
+    altM === undefined ||
     headingDeg === undefined ||
     !isAircraft(aircraft) ||
     !shotId ||

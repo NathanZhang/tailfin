@@ -204,6 +204,8 @@ export const FIGHTER_CRUISE = {
 
 export const FIGHTER_B_CRUISE = {
   ...FIGHTER_CRUISE,
+  minimumKt: 0,
+  fullFlaps: { ...FIGHTER_CRUISE.fullFlaps, minimumKt: 0 },
   maximumKt: 630,
   jet: {
     ...FIGHTER_CRUISE.jet,

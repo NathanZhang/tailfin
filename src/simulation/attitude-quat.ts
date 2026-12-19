@@ -1,4 +1,5 @@
-import { clamp } from './flight-atmosphere';
+import type { MotionPose } from './flight-model';
+import { clamp, wrapAngleRad } from './flight-atmosphere';
 
 export interface UnitQuat {
   x: number;
@@ -143,4 +144,28 @@ export function copyQuatRotatedLocalY(
   out.z = z * c + x * s;
   out.w = w * c - y * s;
   return normalizeQuat(out);
+}
+
+export function restoreTrack(out: UnitQuat, pose: Readonly<MotionPose>): number {
+  // Retain the ground track, not any transient yaw from the old model's pedals.
+  const track = pose.vx || pose.vz ? Math.atan2(-pose.vx, -pose.vz) : pose.yawRad;
+  const hasQuat =
+    pose.qx !== undefined &&
+    pose.qy !== undefined &&
+    pose.qz !== undefined &&
+    pose.qw !== undefined;
+  if (
+    hasQuat &&
+    (Math.abs(pose.pitchRad) >= Math.PI * 0.49 ||
+      Math.abs(wrapAngleRad(pose.yawRad - track)) < 1e-12)
+  ) {
+    out.x = pose.qx!;
+    out.y = pose.qy!;
+    out.z = pose.qz!;
+    out.w = pose.qw!;
+    normalizeQuat(out);
+  } else {
+    setQuatFromEulerYXZ(out, track, pose.pitchRad, pose.bankRightRad);
+  }
+  return track;
 }

@@ -169,7 +169,7 @@ describe.each([
     expect(fly(240).afterburner).toBe(0);
     expect(state.speedMps * MPS_TO_KT).toBeLessThan(soundSpeedKt(air.oatC));
     fly(900, { throttleAxis: -1 });
-    expect(cas()).toBeCloseTo(165, 0);
+    expect(cas()).toBeCloseTo(id === 'f-35b' ? 0 : 165, 0);
     fly(180, { throttleAxis: 1 });
     const fast = cas();
     fly(0.2, { flapsActual: 1 });
@@ -178,7 +178,7 @@ describe.each([
     fly(120, { flapsActual: 1 });
     expect(cas()).toBeCloseTo(245, 2);
     fly(240, { flapsActual: 1, throttleAxis: -1 });
-    expect(cas()).toBeCloseTo(125, 0);
+    expect(cas()).toBeCloseTo(id === 'f-35b' ? 0 : 125, 0);
   });
 
   it('keeps 3D travel at TAS during altitude changes and pitch handovers', () => {

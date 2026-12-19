@@ -42,6 +42,7 @@ export interface TerrainShaderUniforms {
   readonly uHorizonWarmColor: THREE.UniformNode<'color'>;
   readonly uElapsed: THREE.UniformNode<'float'>;
   readonly uCamXZ: THREE.UniformNode<'vec2'>;
+  readonly uGearContact: THREE.UniformNode<'vec4'>;
   readonly uSunDir: THREE.UniformNode<'vec3'>;
   readonly uSunColor: THREE.UniformNode<'color'>;
   readonly uSkyColor: THREE.UniformNode<'color'>;

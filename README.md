@@ -69,7 +69,11 @@ Choose **Esc → Flyby → Share** to send a friend your view. They can paste th
 
 ## Controls
 
-**Flight model** · You start in the air. Assisted controls limit pitch and bank, and terrain protection keeps you above the ground. Extending the flaps lowers the minimum and maximum speeds. Landing gear animations don't affect handling. Tailfin doesn't simulate takeoffs, landings, crashes, stalls or spins.
+**Flight model** · You start in the air. Terrain protection keeps all aircraft except the F-35B above the ground. Extending the flaps lowers maximum speed. Tailfin doesn't simulate crashes, stalls or spins.
+
+**F-35B powered lift** · Press <kbd>V</kbd> to enter STOVL, disengage autopilot and slow down. Hold <kbd>=</kbd> to climb or <kbd>-</kbd> to descend. Release to hold altitude. At low speed use <kbd>W</kbd> / <kbd>S</kbd> to move forward and back, <kbd>A</kbd> / <kbd>D</kbd> to slide sideways and <kbd>Q</kbd> / <kbd>E</kbd> to turn. Release the stick to settle into a hover. On a gamepad use the triggers, left stick and shoulder buttons.
+
+**F-35B landing and taxi** · Choose level ground. The gear extends automatically near touchdown. AGL shows wheel clearance and GND indicates contact. For a rolling landing in conventional mode, hold <kbd>-</kbd> to idle and brake to a stop. Add a little power to taxi and steer with <kbd>Q</kbd> / <kbd>E</kbd>. From rest, press <kbd>V</kbd> to enter STOVL and hold <kbd>=</kbd> to lift off.
 
 In **Aircraft → Livery studio**, rotate the aircraft, choose a paint scheme and edit the airline and social handles. Each aircraft remembers its own finish. On the C-17, the tail emblem also appears on the parachutes. Custom names use the first and last initials, or the first two characters of a single word.
 
@@ -85,7 +89,7 @@ Tap to make small corrections. Hold to keep turning or pitching. When you let go
 | Autopilot                    | <kbd>P</kbd>                                          | <kbd>A</kbd>                                            |
 | Landing gear                 | <kbd>G</kbd>                                          | <kbd>X</kbd>                                            |
 | Flaps                        | <kbd>X</kbd>                                          | <kbd>B</kbd>                                            |
-| Aircraft-specific animation  | <kbd>V</kbd>                                          | <kbd>D-pad</kbd> <kbd>↓</kbd>                           |
+| Aircraft-specific action     | <kbd>V</kbd>                                          | <kbd>D-pad</kbd> <kbd>↓</kbd>                           |
 | Change view                  | <kbd>1–7</kbd>                                        | <kbd>Y</kbd>                                            |
 | Look around                  | <kbd>Drag</kbd>                                       | <kbd>RS</kbd>                                           |
 | Reset                        | <kbd>R</kbd>                                          | —                                                       |

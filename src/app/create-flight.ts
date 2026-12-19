@@ -7,6 +7,7 @@ import { createAtmosphereClouds } from '@/atmosphere/atmosphere-system';
 import { createFlightAudio } from '@/audio/flight-audio';
 import { registerFlightShortcuts } from '@/aircraft/cockpit-interactions';
 import { resolveCamera } from '@/config/camera-profiles';
+import { FEET_TO_METERS } from '@/config/constants';
 import { FLEET } from '@/config/fleet.catalog';
 import { createFlightCapture, createFlightShutter } from '@/capture/flight-shutter';
 import { createFlightQuality } from '@engine/core/flight-quality';
@@ -332,6 +333,13 @@ export async function createFlight(
     }
 
     terrain.update({
+      gearContact:
+        subjectAircraft === 'f-35b'
+          ? {
+              headingDeg: state.lastTelemetry.headingDeg,
+              clearanceM: state.lastTelemetry.aglFt * FEET_TO_METERS,
+            }
+          : undefined,
       dt,
       elapsed,
       cameraPos: camera.position,

@@ -148,6 +148,7 @@ export function createTerrainWorld(options: TerrainWorldOptions = {}): GlobalTer
   activeElevationSampler = atlas.sampleElevation;
 
   const shaderUniforms: TerrainShaderUniforms = {
+    uGearContact: uniform(new THREE.Vector4(0, 0, 0, 0)),
     uElapsed: uniform(0.0),
     uTropical: uniform(0),
     uThermalOrigin: uniform(midwayBasin(atlas.getGeoAtWorld(0, 0))),
@@ -274,6 +275,13 @@ export function createTerrainWorld(options: TerrainWorldOptions = {}): GlobalTer
     captureAltitude = input.aircraftPos.y;
     const acX = input.aircraftPos.x;
     const acZ = input.aircraftPos.z;
+    const contact = input.gearContact;
+    shaderUniforms.uGearContact.value.set(
+      acX,
+      acZ,
+      ((contact?.headingDeg ?? 0) * Math.PI) / 180,
+      contact ? 1 - THREE.MathUtils.smoothstep(contact.clearanceM, 0, 10) : 0,
+    );
     const camX = input.cameraPos.x;
     const camZ = input.cameraPos.z;
 

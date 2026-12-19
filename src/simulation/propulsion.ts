@@ -11,7 +11,7 @@ export function validateFixedWingProfile(profile: FixedWingProfile): void {
   for (const envelope of [profile, profile.fullFlaps]) {
     const { minimumKt, cruiseKt, maximumKt } = envelope;
     if (!(
-      minimumKt > 0 &&
+      (minimumKt > 0 || (minimumKt === 0 && profile.jet?.vectored)) &&
       minimumKt < maximumKt &&
       minimumKt <= cruiseKt &&
       cruiseKt <= maximumKt &&
@@ -83,6 +83,7 @@ export interface Propulsion {
 }
 
 export interface PropulsionInput {
+  onGround?: boolean;
   altitudeM: number;
   stovlConversion: number;
   dt: number;

@@ -124,7 +124,11 @@ export function stepJet(
   const count = Math.ceil(dt * 120);
   const h = dt / count;
   for (let i = 0; i < count; ++i) {
-    if (axis !== 0) state.throttle = clamp(state.throttle + axis * 0.42 * h, idle, 1);
+    if (conversion > 0) {
+      // The lift controller returns to hover thrust when the triggers are released.
+      const target = input.onGround && axis <= 0 ? idle : trim + axis * 0.15;
+      state.throttle = damp(state.throttle, target, 4, h);
+    } else if (axis !== 0) state.throttle = clamp(state.throttle + axis * 0.42 * h, idle, 1);
     else if (input.autopilot) state.throttle = damp(state.throttle, autoLever, 2, h);
 
     // Rate-limited core run-up plus light-off takes about six seconds
@@ -148,8 +152,12 @@ export function stepJet(
       (state.speedMps <= drySpeed
         ? militaryN * (state.speedMps / drySpeed) ** 2
         : militaryN + highSpeedSlope * (state.speedMps - drySpeed));
-    const climb = clamp(verticalSpeedMps / state.speedMps, -1, 1);
-    const acceleration = (axialThrustN - dragN) / massKg - GRAVITY * climb;
+    const climb = state.speedMps > 0 ? clamp(verticalSpeedMps / state.speedMps, -1, 1) : 0;
+    // With no minimum speed, quadratic drag alone would coast indefinitely.
+    const braking = vectored
+      ? ramp(idle + 0.12 - state.throttle, 0, 0.12) * (input.onGround ? 4 : 1.5)
+      : 0;
+    const acceleration = (axialThrustN - dragN) / massKg - GRAVITY * climb - braking;
     // Let flap extension bleed excess speed smoothly, even from full reheat.
     const ceiling = Math.max(maxSpeed, state.speedMps - 9 * h);
     const floor = Math.min(minSpeed, state.speedMps + 3 * h);

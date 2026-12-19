@@ -180,6 +180,13 @@ describe('Portable Flyby', () => {
       altM: 12000,
     });
   });
+  it('preserves F-35B ground and low-level views', () => {
+    for (const altM of [0, 2, 33]) {
+      const token = frameCode({ ...frame, aircraft: 'f-35b', altM });
+      expect(readFrame(token).altM).toBe(altM);
+      expect(decodeFlightCode(token.replace('f-35b', 'f-35c'))).toBeUndefined();
+    }
+  });
   it('rejects invalid or conflicting altitude extensions', () => {
     for (const token of [
       'tf:version=1;lat=0;lon=0;actualAlt=3500',

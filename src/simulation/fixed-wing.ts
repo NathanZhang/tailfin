@@ -34,7 +34,7 @@ import type {
 import {
   copyQuatRotatedLocalY,
   createIdentityQuat,
-  normalizeQuat,
+  restoreTrack,
   quatForward,
   quatToEulerYXZ,
   rotateQuatBody,
@@ -43,6 +43,7 @@ import {
 } from './attitude-quat';
 import { bankTurnFactor, LateralControl, type LateralStep } from './lateral-control';
 import { LongitudinalControl, type LongitudinalStep } from './longitudinal-control';
+import { GEAR_HEIGHT_M, PoweredLift } from './powered-lift';
 import {
   bankLoadFactor,
   cruisePropulsion,
@@ -74,6 +75,8 @@ export function createFixedWingModel(
   const trackEuler = { yawRad: 0, pitchRad: 0, bankRightRad: 0 };
   const airframeEuler = { yawRad: 0, pitchRad: 0, bankRightRad: 0 };
   let engine = cruisePropulsion(profile, previous?.pose.y);
+  const lift = profile.jet?.vectored ? new PoweredLift(sampleElevation) : null;
+  const minimumHeight = lift ? GEAR_HEIGHT_M : HARD_TERRAIN_FLOOR_M;
   const pose: MotionPose = previous
     ? { ...previous.pose }
     : {
@@ -163,6 +166,7 @@ export function createFixedWingModel(
   // During altitude capture and pitch handover a jet spends part of its TAS
   // on vertical motion. Other assisted profiles prescribe horizontal speed.
   function syncTrackVelocity(speedMps: number): void {
+    if (lift?.active) return;
     if (longitudinal.mode === 'pitch' && !profile.jet) {
       pose.vx = forwardVec.x * speedMps;
       pose.vz = forwardVec.z * speedMps;
@@ -199,8 +203,9 @@ export function createFixedWingModel(
       posX: pose.x,
       posY: pose.y,
       posZ: pose.z,
-      groundY,
-      speedMps: engine.speedMps,
+      groundY: lift ? groundY + GEAR_HEIGHT_M : groundY,
+      speedMps: lift?.active ? Math.hypot(pose.vx, pose.vy, pose.vz) : engine.speedMps,
+      onGround: lift?.onGround ?? false,
       verticalSpeedMps: pose.vy,
       yawRad: pose.yawRad,
       pitchRad: pose.pitchRad,
@@ -223,6 +228,9 @@ export function createFixedWingModel(
 
   function resetKinematics(flaps: number): void {
     engine = cruisePropulsion(profile, pose.y);
+    const groundY = Math.max(0, sampleElevation(pose.x, pose.z));
+    lift?.reset(pose, engine, profile, groundY);
+    if (lift?.onGround) autopilot = false;
     setQuatFromEulerYXZ(trackQuat, lateral.trackYawRad, 0, 0);
     pose.pitchRad = 0;
     pose.vy = 0;
@@ -230,9 +238,9 @@ export function createFixedWingModel(
     flapsActual = flaps;
     elevator = 0;
     gLoadSmoothed = 1;
-    longitudinal.reset(pose, engine.speedMps);
+    longitudinal.reset(pose, engine.speedMps, lift?.onGround ? 'pitch' : 'altitude');
     telemetry.inCloud = 0;
-    syncTelemetry(Math.max(0, sampleElevation(pose.x, pose.z)), 1);
+    syncTelemetry(groundY, 1);
   }
 
   function setRegion(region: RegionPreset): void {
@@ -255,7 +263,7 @@ export function createFixedWingModel(
     telemetry.activeWaypoint = options.label.trim().toUpperCase() || 'GLOBAL';
     pose.x = 0;
     pose.z = 0;
-    const floor = Math.max(0, sampleElevation(0, 0)) + HARD_TERRAIN_FLOOR_M;
+    const floor = Math.max(0, sampleElevation(0, 0)) + minimumHeight;
     refreshAltitudeTarget();
     // A shared flight can be outside the autopilot's selectable altitude range.
     if (options.immediate === false) pose.y = Math.max(pose.y, floor);
@@ -278,6 +286,7 @@ export function createFixedWingModel(
   }
 
   function setAutopilot(enabled: boolean): void {
+    if (enabled && (lift?.onGround || engine.jet?.conversion)) return;
     if (autopilot === enabled) return;
     autopilot = enabled;
     if (!enabled) return;
@@ -325,8 +334,18 @@ export function createFixedWingModel(
       );
       return;
     }
-    if (rollAxis !== 0 || pitchAxis !== 0 || rudderAxis !== 0 || level) setAutopilot(false);
+    const converting = !!lift && (input.stovlConversion ?? 0) > 0;
+    if (
+      rollAxis !== 0 ||
+      pitchAxis !== 0 ||
+      rudderAxis !== 0 ||
+      level ||
+      converting ||
+      (lift && throttleAxis !== 0)
+    )
+      setAutopilot(false);
     flapsActual = damp(flapsActual, flapsTarget, 2.8, dt);
+    lift?.prepare(pose, engine, converting, autopilot);
     const initialSpeed = engine.speedMps;
     const loadFactorBase = stepLongitudinalPropulsion(profile, engine, {
       dt,
@@ -336,8 +355,21 @@ export function createFixedWingModel(
       throttleAxis,
       flapsActual,
       bankRightRad: lateral.bankRightRad,
-      verticalSpeedMps: pose.vy,
+      verticalSpeedMps: lift?.active ? 0 : pose.vy,
+      onGround: lift?.onGround ?? false,
     });
+    if (lift?.active) {
+      const groundY = lift.step(pose, engine, input, dt);
+      if (lift.onGround) setAutopilot(false);
+      lateral.reset(pose.yawRad, pose.bankRightRad);
+      setQuatFromEulerYXZ(trackQuat, pose.yawRad, pose.pitchRad, pose.bankRightRad);
+      longitudinal.reset(pose, engine.speedMps, autopilot ? 'altitude' : 'pitch');
+      elevator = damp(elevator, pitchAxis, 7.5, dt);
+      gLoadSmoothed = damp(gLoadSmoothed, 1, 6, dt);
+      refreshAltitudeTarget();
+      syncTelemetry(groundY, 1);
+      return;
+    }
     const turbulence = (getWeatherTurbulenceScale(weather) + inCloud * 0.58) * profile.turbulence;
     const heave = sampleTurbulence(elapsed * 0.55, 2.9) * (0.35 + turbulence * 0.65);
     const rollGust = sampleTurbulence(elapsed * 0.85, 0.7) * 1.05 * DEG_TO_RAD * turbulence;
@@ -434,8 +466,13 @@ export function createFixedWingModel(
       pose.y = MANUAL_CEILING_M;
       if (pose.vy > 0) pose.vy = 0;
     }
-    const hardFloor = groundY + HARD_TERRAIN_FLOOR_M;
-    if (pose.y < hardFloor) {
+    const hardFloor = groundY + minimumHeight + (lift && autopilot ? HARD_TERRAIN_FLOOR_M : 0);
+    if (lift && !autopilot && pose.y <= hardFloor) {
+      lift.touchDown(pose, engine, groundY);
+      lateral.reset(trackEuler.yawRad);
+      setQuatFromEulerYXZ(trackQuat, trackEuler.yawRad, 0, 0);
+      longitudinal.reset(pose, engine.speedMps, 'pitch');
+    } else if (pose.y < hardFloor) {
       pose.y = hardFloor;
       if (pose.vy < 0) pose.vy = 0;
     }
@@ -446,26 +483,7 @@ export function createFixedWingModel(
   }
 
   if (previous) {
-    // Retain the ground track, not any transient yaw from the old model's pedals.
-    const track = pose.vx || pose.vz ? Math.atan2(-pose.vx, -pose.vz) : pose.yawRad;
-    const hasQuat =
-      pose.qx !== undefined &&
-      pose.qy !== undefined &&
-      pose.qz !== undefined &&
-      pose.qw !== undefined;
-    if (
-      hasQuat &&
-      (Math.abs(pose.pitchRad) >= Math.PI * 0.49 ||
-        Math.abs(wrapAngleRad(pose.yawRad - track)) < 1e-12)
-    ) {
-      trackQuat.x = pose.qx!;
-      trackQuat.y = pose.qy!;
-      trackQuat.z = pose.qz!;
-      trackQuat.w = pose.qw!;
-      normalizeQuat(trackQuat);
-    } else {
-      setQuatFromEulerYXZ(trackQuat, track, pose.pitchRad, pose.bankRightRad);
-    }
+    const track = restoreTrack(trackQuat, pose);
     quatForward(trackQuat, forwardVec);
     lateral.reset(track, pose.bankRightRad);
     longitudinal.reset(pose, engine.speedMps, previous.verticalMode, forwardVec.y);
