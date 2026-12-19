@@ -47,14 +47,40 @@ describe('keyboard turns', () => {
     expect(release.min).toBeGreaterThan(-0.01);
     expect(c.bankRightRad).toBeCloseTo(0, 5);
     fly(c, 5, { rollAxis: 1 });
-    expect(c.bankRightRad / degree).toBeCloseTo(30, 2);
-    expect(c.aileron).toBeCloseTo(0, 4);
-    expect(c.rudder).toBeCloseTo(0, 4);
+    expect(c.bankRightRad / degree).toBeGreaterThan(90);
     const reverse = fly(c, 5, { rollAxis: -1 });
     expect(reverse.rate).toBeLessThanOrEqual(22.01);
     expect(reverse.acceleration).toBeLessThanOrEqual(88.01);
-    expect(reverse.peak).toBeLessThan(30.01);
-    expect(c.bankRightRad / degree).toBeCloseTo(-30, 2);
+    expect(c.bankRightRad / degree).toBeLessThan(20);
+  });
+
+  it('rolls freely through 360 degrees and levels via the shortest path', () => {
+    const c = new LateralControl();
+    let crossedInverted = false;
+    let prev = c.bankRightRad;
+    for (let i = 0; i < 60 * 18; i++) {
+      c.step({
+        dt: 1 / 60,
+        speedMps: 213 * KT_TO_MPS,
+        rollAxis: 1,
+        rudderAxis: 0,
+        gustRad: 0,
+        autopilotBankRad: null,
+        tuning: LIGHT_CRUISE.lateral,
+        response: 'standard',
+        autoLevel: false,
+        level: false,
+      });
+      if (prev > Math.PI * 0.75 && c.bankRightRad < -Math.PI * 0.75) crossedInverted = true;
+      expect(Number.isFinite(c.trackYawRad)).toBe(true);
+      expect(Number.isFinite(c.bankRightRad)).toBe(true);
+      prev = c.bankRightRad;
+    }
+    expect(crossedInverted).toBe(true);
+    // From ~150° right bank, auto-level rolls back to 0° smoothly.
+    c.reset(0, 150 * degree);
+    fly(c, 10, { autoLevel: true });
+    expect(c.bankRightRad).toBeCloseTo(0, 3);
   });
 
   it('computes coordinated turns from true speed and rolls through north continuously', () => {
@@ -124,17 +150,18 @@ describe('keyboard turns', () => {
     expect(c.aileron).toBe(0);
   });
 
-  it('gives a widebody a slower roll and a distinct bank limit', () => {
+  it('gives a widebody a slower roll rate than a light aircraft', () => {
     const c = new LateralControl();
     const widebody = { tuning: HEAVY_CRUISE.lateral, speedMps: 488 * KT_TO_MPS };
     fly(c, 0.2, { ...widebody, rollAxis: 1 });
     expect(fly(c, 2, widebody).peak).toBeLessThan(1);
-    fly(c, 6, { ...widebody, rollAxis: -1 });
-    expect(c.bankRightRad / degree).toBeCloseTo(-25, 2);
+    const left = fly(c, 6, { ...widebody, rollAxis: -1 });
+    expect(left.rate).toBeLessThanOrEqual(10.51);
+    expect(c.bankRightRad / degree).toBeLessThan(-50);
     const reversal = fly(c, 7, { ...widebody, rollAxis: 1 });
     expect(reversal.rate).toBeLessThanOrEqual(10.51);
     expect(reversal.acceleration).toBeLessThanOrEqual(32.01);
-    expect(c.bankRightRad / degree).toBeCloseTo(25, 2);
+    expect(c.bankRightRad / degree).toBeGreaterThan(0);
   });
 
   it('holds a selected bank, levels on command and discards the old turn during autopilot', () => {

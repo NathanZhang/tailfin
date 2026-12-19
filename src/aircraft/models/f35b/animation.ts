@@ -163,7 +163,7 @@ export function bindF35BControls(root: THREE.Object3D) {
     // Flaperons combine roll and flap deflection
     setHingeDeg(pivots, 'Pivot_FlaperonL', -24 * aileronDeflection - 26 * flapsActual);
     setHingeDeg(pivots, 'Pivot_FlaperonR', -24 * aileronDeflection + 26 * flapsActual);
-    setHingeDeg(pivots, 'Pivot_Elevators', 24 * elevatorDeflection);
+    setHingeDeg(pivots, 'Pivot_Elevators', -24 * elevatorDeflection);
     setHingeDeg(pivots, 'Pivot_RudderL', -26 * rudderDeflection);
     setHingeDeg(pivots, 'Pivot_RudderR', -26 * rudderDeflection);
     setHingeDeg(pivots, 'Pivot_SlatL', -24 * flapsActual);

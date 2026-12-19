@@ -135,11 +135,15 @@ export function createFlightDynamics(
 
   function syncAircraftTransform(): void {
     model.telemetry.gearActual = gearActual;
-    const { x, y, z, vx, vy, vz, yawRad, pitchRad, bankRightRad } = model.pose;
+    const { x, y, z, vx, vy, vz, yawRad, pitchRad, bankRightRad, qx, qy, qz, qw } = model.pose;
     aircraftPosition.set(x, y, z);
     aircraftVelocity.set(vx, vy, vz);
-    aircraftEuler.set(pitchRad, yawRad, -bankRightRad, 'YXZ');
-    aircraftQuaternion.setFromEuler(aircraftEuler);
+    if (qx !== undefined && qy !== undefined && qz !== undefined && qw !== undefined) {
+      aircraftQuaternion.set(qx, qy, qz, qw).normalize();
+    } else {
+      aircraftEuler.set(pitchRad, yawRad, -bankRightRad, 'YXZ');
+      aircraftQuaternion.setFromEuler(aircraftEuler);
+    }
     aircraftRig.syncTransform(aircraftPosition, aircraftQuaternion);
   }
 

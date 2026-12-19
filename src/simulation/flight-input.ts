@@ -51,7 +51,7 @@ export function readManualFlightAxes(
       1,
     ),
     pitchAxis: clamp(
-      held(keysDown, keys.up) - held(keysDown, keys.down) + (gamepad?.pitchAxis ?? 0),
+      held(keysDown, keys.down) - held(keysDown, keys.up) + (gamepad?.pitchAxis ?? 0),
       -1,
       1,
     ),

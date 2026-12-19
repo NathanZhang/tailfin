@@ -64,8 +64,8 @@ describe('numerical flight model', () => {
       calm.step(step);
     }
     expect(aircraft.pose).toEqual(calm.pose);
-    expect(aircraft.telemetry.rollDeg).toBeCloseTo(13, 2);
-    expect(aircraft.telemetry.tasKt).toBeGreaterThan(135);
+    expect(aircraft.telemetry.rollDeg).toBeGreaterThan(60);
+    expect(aircraft.telemetry.tasKt).toBeGreaterThan(133);
     expect(aircraft.telemetry.tasKt).toBeLessThan(136);
     expect(aircraft.telemetry.rpm).toBeCloseTo(1100, 2);
     expect(aircraft.autopilot).toBe(false);
@@ -174,15 +174,113 @@ describe('numerical flight model', () => {
   it('preserves the magnitude of an analog pitch command up to full deflection', () => {
     const pitchFor = (pitchAxis: number) => {
       const model = createFlightModel(testProfile, environment);
-      advance(model, 480, { pitchAxis });
+      advance(model, 180, { pitchAxis });
       return model.telemetry.pitchDeg;
     };
-    const { noseUp, noseDown } = testProfile.longitudinal;
-    expect(pitchFor(0.001)).toBeCloseTo(0.001 * noseUp);
-    expect(pitchFor(0.5)).toBeCloseTo(0.5 * noseUp);
-    expect(pitchFor(1)).toBeCloseTo(noseUp);
-    expect(pitchFor(-0.5)).toBeCloseTo(-0.5 * noseDown);
-    expect(pitchFor(-1)).toBeCloseTo(-noseDown);
+    const fullUp = pitchFor(1);
+    const halfUp = pitchFor(0.5);
+    const tinyUp = pitchFor(0.001);
+    const halfDown = pitchFor(-0.5);
+    const fullDown = pitchFor(-1);
+    expect(tinyUp).toBeGreaterThan(0);
+    expect(halfUp).toBeCloseTo(fullUp * 0.5, 1);
+    expect(halfDown).toBeCloseTo(fullDown * 0.5, 1);
+    expect(fullDown).toBeCloseTo(-fullUp, 1);
+  });
+
+  it('supports 360-degree free roll and holds inverted attitude when auto-level is off', () => {
+    const model = createFlightModel(LIGHT_CRUISE, environment);
+    model.spawn({ ...spawn, headingDeg: 0, altM: 8000 });
+    const hold = { autoLevel: false };
+    // Roll right past 180 degrees (inverted) and complete a full 360-degree roll.
+    let sawInverted = false;
+    let prevRoll = model.telemetry.rollDeg;
+    let wrapped = false;
+    for (let i = 1; i <= 60 * 18; i++) {
+      model.step({ ...neutral, ...hold, elapsed: i * neutral.dt, rollAxis: 1 });
+      if (Math.abs(model.telemetry.rollDeg) > 150) sawInverted = true;
+      if (prevRoll > 120 && model.telemetry.rollDeg < -120) wrapped = true;
+      prevRoll = model.telemetry.rollDeg;
+    }
+    expect(sawInverted).toBe(true);
+    expect(wrapped).toBe(true);
+    expect(Number.isFinite(model.pose.x)).toBe(true);
+    expect(Number.isFinite(model.pose.y)).toBe(true);
+    expect(Number.isFinite(model.pose.z)).toBe(true);
+  });
+
+  it('pitches relative to aircraft attitude when banked 90 degrees and when inverted', () => {
+    const hold = { autoLevel: false };
+
+    // 1. Banked ~90 degrees right: pulling pitch (+1) turns the nose right horizontally,
+    // rather than pitching up vertically into the sky.
+    const banked = createFlightModel(LIGHT_CRUISE, environment);
+    banked.spawn({ ...spawn, headingDeg: 0, altM: 8000 });
+    // Roll right until close to 90° bank.
+    let frame = 0;
+    while (banked.telemetry.rollDeg < 88 && frame < 600) {
+      frame += 1;
+      banked.step({ ...neutral, ...hold, elapsed: frame * neutral.dt, rollAxis: 1 });
+    }
+    // Settle roll rate to 0 at ~90° bank.
+    advance(banked, 40, hold, frame);
+    frame += 40;
+    const hdgBeforePull = banked.telemetry.headingDeg;
+    const pitchBeforePull = banked.telemetry.pitchDeg;
+    const altBeforePull = banked.pose.y;
+    // Pull stick back for 1 second while knife-edge right.
+    advance(banked, 60, { ...hold, pitchAxis: 1 }, frame);
+    const headingDelta = (banked.telemetry.headingDeg - hdgBeforePull + 360) % 360;
+    // Pulling back at 90° right bank should strongly turn right (heading increases),
+    // with minimal vertical climb compared to upright pull.
+    expect(headingDelta).toBeGreaterThan(15);
+    expect(headingDelta).toBeLessThan(90);
+    expect(Math.abs(banked.telemetry.pitchDeg - pitchBeforePull)).toBeLessThan(6);
+    expect(Math.abs(banked.pose.y - altBeforePull)).toBeLessThan(35);
+
+    // 2. Inverted (~180 degrees bank): pulling pitch (+1) dives toward the ground,
+    // and pushing pitch (-1) climbs toward the sky.
+    const inverted = createFlightModel(LIGHT_CRUISE, environment);
+    inverted.spawn({ ...spawn, headingDeg: 0, altM: 8000 });
+    frame = 0;
+    while (Math.abs(inverted.telemetry.rollDeg) < 175 && frame < 1200) {
+      frame += 1;
+      inverted.step({ ...neutral, ...hold, elapsed: frame * neutral.dt, rollAxis: 1 });
+    }
+    advance(inverted, 40, hold, frame);
+    frame += 40;
+    const altBeforeInvertedPull = inverted.pose.y;
+    advance(inverted, 90, { ...hold, pitchAxis: 1 }, frame);
+    frame += 90;
+    expect(inverted.pose.pitchRad).toBeLessThan(-0.2);
+    expect(inverted.pose.vy).toBeLessThan(0);
+    expect(inverted.pose.y).toBeLessThan(altBeforeInvertedPull - 10);
+
+    // Now push stick (-1) while inverted: nose pitches up toward the sky and climbs.
+    advance(inverted, 180, { ...hold, pitchAxis: -1 }, frame);
+    expect(inverted.pose.pitchRad).toBeGreaterThan(0.15);
+    expect(inverted.pose.vy).toBeGreaterThan(0);
+  });
+
+  it('completes a continuous vertical loop without gimbal lock', () => {
+    const model = createFlightModel(LIGHT_CRUISE, environment);
+    model.spawn({ ...spawn, headingDeg: 0, altM: 9000 });
+    const hold = { autoLevel: false };
+    let sawSteepClimb = false;
+    let sawInvertedTop = false;
+    let sawSteepDive = false;
+    for (let i = 1; i <= 60 * 18; i++) {
+      model.step({ ...neutral, ...hold, elapsed: i * neutral.dt, pitchAxis: 1 });
+      if (model.telemetry.pitchDeg > 70) sawSteepClimb = true;
+      if (Math.abs(model.telemetry.rollDeg) > 150) sawInvertedTop = true;
+      if (model.telemetry.pitchDeg < -70) sawSteepDive = true;
+      expect(Number.isFinite(model.pose.qx)).toBe(true);
+      expect(Number.isFinite(model.pose.qw)).toBe(true);
+      expect(Number.isFinite(model.pose.y)).toBe(true);
+    }
+    expect(sawSteepClimb).toBe(true);
+    expect(sawInvertedTop).toBe(true);
+    expect(sawSteepDive).toBe(true);
   });
 
   it('sustains a pitch command as the stick fluctuates', () => {

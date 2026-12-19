@@ -125,7 +125,7 @@ export function bindCirrusControls(root: THREE.Object3D) {
 
     const elevator = articulatedNodes.get(AIRCRAFT_NODES.Elevator);
     if (elevator) {
-      elevator.object.rotation.x = elevator.restRotation.x + elevatorDeflection * 0.18;
+      elevator.object.rotation.x = elevator.restRotation.x - elevatorDeflection * 0.18;
     }
 
     const rudder = articulatedNodes.get(AIRCRAFT_NODES.Rudder);

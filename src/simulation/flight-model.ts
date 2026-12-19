@@ -19,6 +19,10 @@ export interface MotionPose {
   yawRad: number;
   pitchRad: number;
   bankRightRad: number;
+  qx?: number;
+  qy?: number;
+  qz?: number;
+  qw?: number;
 }
 
 export interface MotionEnvironment {

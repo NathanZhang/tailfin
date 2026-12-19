@@ -1,6 +1,59 @@
 import type { FixedWingProfile } from '@/config/flight-profiles';
 import { clamp, computeClimbThrottleOffset, damp, KT_TO_MPS, MPS_TO_KT } from './flight-atmosphere';
 
+export function validateFixedWingProfile(profile: FixedWingProfile): void {
+  const { lateral, longitudinal, rpm, throttle, pitch, speedResponse, turbulence } = profile;
+  for (const envelope of [profile, profile.fullFlaps]) {
+    const { minimumKt, cruiseKt, maximumKt } = envelope;
+    if (!(
+      minimumKt > 0 &&
+      minimumKt < maximumKt &&
+      minimumKt <= cruiseKt &&
+      cruiseKt <= maximumKt &&
+      Number.isFinite(maximumKt)
+    )) {
+      throw new RangeError('Invalid fixed-wing speed envelope');
+    }
+  }
+  const positive = (n: number) => Number.isFinite(n) && n > 0;
+  if (!(positive(speedResponse) && Number.isFinite(turbulence) && turbulence >= 0)) {
+    throw new RangeError('Invalid speed response or turbulence scale');
+  }
+  if (!(Object.values(lateral).every(positive) && lateral.bank < 90)) {
+    throw new RangeError('Invalid lateral response');
+  }
+  if (!(
+    Object.values(longitudinal).every(positive) &&
+    longitudinal.noseUp < 90 &&
+    longitudinal.noseDown < 90
+  )) {
+    throw new RangeError('Invalid longitudinal response');
+  }
+  const trim = throttle.trim ?? throttle.idle;
+  if (!(
+    trim >= 0.24 &&
+    trim <= 1 &&
+    throttle.idle >= 0.24 &&
+    throttle.range > 0 &&
+    throttle.idle + throttle.range <= 1
+  )) {
+    throw new RangeError('Invalid throttle range');
+  }
+  if (!(
+    Object.values(rpm).every(Number.isFinite) &&
+    rpm.minimum >= 0 &&
+    rpm.minimum <= rpm.initial &&
+    rpm.initial <= rpm.maximum
+  )) {
+    throw new RangeError('Invalid RPM range');
+  }
+  const validPitch =
+    pitch.curve === 'path'
+      ? Number.isFinite(pitch.trimRad)
+      : [pitch.climbDeg, pitch.descentDeg, pitch.exponent].every(positive);
+  if (!validPitch) throw new RangeError('Invalid pitch response');
+}
+
 export interface Propulsion {
   throttle: number;
   targetSpeedKt: number;
@@ -32,7 +85,7 @@ export function computeThrottleForTas(profile: FixedWingProfile, tasKt: number):
 }
 
 export function bankLoadFactor(bankRightRad: number): number {
-  return 1 / Math.max(0.55, Math.cos(bankRightRad));
+  return 1 / Math.max(0.55, Math.abs(Math.cos(bankRightRad)));
 }
 
 export function cruisePropulsion(profile: FixedWingProfile): Propulsion {

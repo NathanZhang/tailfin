@@ -303,13 +303,14 @@ export function createCameraRig(initialProfile: CameraProfile): CameraRigHandle 
 
     if (cameraMode === 'chase') {
       targetFov = 46;
+      const bankSway = Math.sin(bankRightRad);
       if (snap) {
         smoothChaseYaw = yawRad;
-        smoothChaseBank = bankRightRad;
+        smoothChaseBank = bankSway;
       } else {
         const yawDiff = wrapAngleRad(yawRad - smoothChaseYaw);
         smoothChaseYaw = wrapAngleRad(smoothChaseYaw + yawDiff * (1 - Math.exp(-4.2 * dt)));
-        smoothChaseBank = damp(smoothChaseBank, bankRightRad, 4.2, dt);
+        smoothChaseBank = damp(smoothChaseBank, bankSway, 4.2, dt);
       }
 
       tmpEulerA.set(
@@ -414,7 +415,7 @@ export function createCameraRig(initialProfile: CameraProfile): CameraRigHandle 
 
     camera.position.copy(tmpVecC);
     if (cameraMode === 'wing') {
-      camera.up.copy(WORLD_UP).lerp(tmpUp, 0.65).normalize();
+      camera.up.copy(tmpUp);
     } else {
       camera.up.copy(WORLD_UP);
     }

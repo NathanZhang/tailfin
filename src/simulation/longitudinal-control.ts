@@ -11,7 +11,7 @@ import type { FlightModel, MotionPose } from './flight-model';
 
 const VERTICAL_SPEED_RESPONSE = 1.65;
 
-interface LongitudinalStep extends AttitudeStep {
+export interface LongitudinalStep extends AttitudeStep {
   pitchAxis: number;
   speedMps: number;
   targetAltitudeM: number;
@@ -22,28 +22,66 @@ interface LongitudinalStep extends AttitudeStep {
 
 export class LongitudinalControl {
   private readonly pitch = new AttitudeAxis();
-  private transferMps = 0;
+  private _transferMps = 0;
   mode: FlightModel['verticalMode'] = 'altitude';
+
+  get transferMps() {
+    return this._transferMps;
+  }
 
   reset(
     pose: Readonly<MotionPose>,
     speedMps: number,
     mode: FlightModel['verticalMode'] = 'altitude',
+    forwardY = Math.sin(pose.pitchRad),
   ) {
     this.pitch.reset(pose.pitchRad);
-    if (mode === 'pitch') this.takePitch(pose, speedMps);
-    else this.mode = 'altitude';
+    if (mode === 'pitch') this.takePitch(pose, speedMps, forwardY);
+    else {
+      this._transferMps = 0;
+      this.mode = 'altitude';
+    }
   }
 
-  private takePitch(pose: Readonly<MotionPose>, speedMps: number) {
+  takePitch(pose: Readonly<MotionPose>, speedMps: number, forwardY = Math.sin(pose.pitchRad)) {
     // Assisted climbs compress the displayed angle. Carry the excess vertical
     // velocity through the handover without pitching the nose to the path angle.
-    this.transferMps = pose.vy - speedMps * Math.tan(pose.pitchRad);
+    this._transferMps = pose.vy - speedMps * forwardY;
     this.mode = 'pitch';
   }
 
+  dampTransfer(h: number) {
+    this._transferMps = damp(this._transferMps, 0, VERTICAL_SPEED_RESPONSE, h);
+  }
+
+  /** Advance one substep of body-frame pitch rate and altitude-hold vertical speed. */
+  stepSubstep(
+    h: number,
+    pose: MotionPose,
+    input: LongitudinalStep,
+    currentPitchRad: number,
+    currentBankRad: number,
+  ): { previousRate: number; rate: number; demand: number } {
+    const { pitchAxis, speedMps, targetAltitudeM, heaveM } = input;
+    let automaticPitch: number | null = null;
+    if (this.mode === 'altitude') {
+      const desiredVs = computeTargetVerticalSpeedMps(pose.y, targetAltitudeM, heaveM);
+      pose.vy = damp(pose.vy, desiredVs, VERTICAL_SPEED_RESPONSE, h);
+      automaticPitch = clamp(
+        computeFlightPathPitchRad(pose.vy, speedMps, input.pitch),
+        -8.5 * DEG_TO_RAD,
+        10.5 * DEG_TO_RAD,
+      );
+    }
+    const previousRate = this.pitch.rateRadS;
+    const demand = this.pitch.stepRate(h, input, pitchAxis, automaticPitch, currentPitchRad, {
+      projection: Math.cos(currentBankRad),
+    });
+    return { previousRate, rate: this.pitch.rateRadS, demand };
+  }
+
   step(pose: MotionPose, input: LongitudinalStep): number {
-    const { dt, pitchAxis, level, speedMps, targetAltitudeM, heaveM } = input;
+    const { dt, pitchAxis, level, speedMps } = input;
     if (dt <= 0) return 0;
     if (this.mode === 'altitude' && (pitchAxis !== 0 || level)) this.takePitch(pose, speedMps);
 
@@ -52,21 +90,13 @@ export class LongitudinalControl {
     let demand = 0;
     for (let i = 0; i < count; i++) {
       const previousVy = pose.vy;
-      let automaticPitch = null;
-      if (this.mode === 'altitude') {
-        const desiredVs = computeTargetVerticalSpeedMps(pose.y, targetAltitudeM, heaveM);
-        pose.vy = damp(pose.vy, desiredVs, VERTICAL_SPEED_RESPONSE, h);
-        automaticPitch = clamp(
-          computeFlightPathPitchRad(pose.vy, speedMps, input.pitch),
-          -8.5 * DEG_TO_RAD,
-          10.5 * DEG_TO_RAD,
-        );
-      }
-      demand += this.pitch.advance(h, input, pitchAxis, automaticPitch);
+      const sub = this.stepSubstep(h, pose, input, this.pitch.angleRad, pose.bankRightRad);
+      demand += sub.demand;
+      this.pitch.angleRad += (sub.previousRate + sub.rate) * 0.5 * h;
       pose.pitchRad = this.pitch.angleRad;
       if (this.mode === 'pitch') {
-        this.transferMps = damp(this.transferMps, 0, VERTICAL_SPEED_RESPONSE, h);
-        pose.vy = speedMps * Math.tan(pose.pitchRad) + this.transferMps;
+        this.dampTransfer(h);
+        pose.vy = speedMps * Math.sin(pose.pitchRad) + this._transferMps;
       }
       pose.y += (previousVy + pose.vy) * 0.5 * h;
     }

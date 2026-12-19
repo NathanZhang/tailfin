@@ -304,4 +304,92 @@ describe('visual aircraft rig', () => {
     expect(disposed).toHaveLength(buffers.size);
     expect(new Set(disposed)).toEqual(buffers);
   });
+
+  it('deflects elevator trailing edge upward on pull-up for every animated aircraft', async () => {
+    const trailingEdgeY = (node: THREE.Object3D) => {
+      node.updateWorldMatrix(true, true);
+      const hinge = Array.isArray(node.userData['hinge'])
+        ? (node.userData['hinge'] as [number, number, number])
+        : null;
+      const slope = hinge && Math.abs(hinge[0]) > 1e-6 ? hinge[2] / hinge[0] : 0;
+      const pivot = new THREE.Vector3();
+      node.getWorldPosition(pivot);
+      let maxAft = -Infinity;
+      let yAtMaxAft = 0;
+      const v = new THREE.Vector3();
+      node.traverse((child) => {
+        if (!(child instanceof THREE.Mesh)) return;
+        const pos = child.geometry.attributes['position'] as THREE.BufferAttribute | undefined;
+        if (!pos) return;
+        for (let i = 0; i < pos.count; i++) {
+          v.fromBufferAttribute(pos, i).applyMatrix4(child.matrixWorld);
+          const aft = v.z - pivot.z - slope * (v.x - pivot.x);
+          if (aft > maxAft) {
+            maxAft = aft;
+            yAtMaxAft = v.y;
+          }
+        }
+      });
+      return yAtMaxAft;
+    };
+
+    const cases: readonly (readonly [
+      'sr22t' | 'a350-1000' | 'c-17' | 'f-35b',
+      (root: THREE.Object3D) => THREE.Object3D[],
+    ])[] = [
+      ['sr22t', (r) => [r.getObjectByName('Elevator')!]],
+      [
+        'a350-1000',
+        (r) => {
+          const out: THREE.Object3D[] = [];
+          r.traverse((o) => {
+            if (o.name.startsWith('JetPitch') && Array.isArray(o.userData['hinge'])) out.push(o);
+          });
+          return out;
+        },
+      ],
+      [
+        'c-17',
+        (r) => {
+          const out: THREE.Object3D[] = [];
+          r.traverse((o) => {
+            if (o.name.startsWith('JetPitch') && Array.isArray(o.userData['hinge'])) out.push(o);
+          });
+          return out;
+        },
+      ],
+      ['f-35b', (r) => [r.getObjectByName('Pivot_Elevators')!]],
+    ];
+
+    for (const [id, findSurfaces] of cases) {
+      const root = await loadTestModel(id);
+      const rig = createAircraftRig();
+      rig.attach(root, id);
+      const surfaces = findSurfaces(root);
+      expect(surfaces.length, id).toBeGreaterThan(0);
+
+      rig.updateArticulated({
+        ...input,
+        flapsActual: 0,
+        aileronDeflection: 0,
+        elevatorDeflection: 0,
+        rudderDeflection: 0,
+      });
+      const neutral = surfaces.map(trailingEdgeY);
+
+      rig.updateArticulated({
+        ...input,
+        flapsActual: 0,
+        aileronDeflection: 0,
+        elevatorDeflection: 1,
+        rudderDeflection: 0,
+      });
+      const pullUp = surfaces.map(trailingEdgeY);
+
+      for (let i = 0; i < surfaces.length; i++) {
+        expect(pullUp[i]! - neutral[i]!, `${id}:${surfaces[i]!.name}`).toBeGreaterThan(0.01);
+      }
+      rig.dispose();
+    }
+  });
 });

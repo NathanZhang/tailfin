@@ -64,17 +64,18 @@ afterEach(() => {
 describe('flight input sampling', () => {
   it('maps W/S and the arrow keys to pitch, with throttle on = and -', () => {
     const keys = (...codes: string[]) => new Set(codes);
-    for (const code of ['ArrowUp', 'KeyW'])
+    for (const code of ['ArrowDown', 'KeyS'])
       expect(readManualFlightAxes(keys(code))).toMatchObject({
         pitchAxis: 1,
         throttleAxis: 0,
       });
-    for (const code of ['ArrowDown', 'KeyS'])
+    for (const code of ['ArrowUp', 'KeyW'])
       expect(readManualFlightAxes(keys(code))).toMatchObject({
         pitchAxis: -1,
         throttleAxis: 0,
       });
-    expect(readManualFlightAxes(keys('ArrowUp', 'KeyW')).pitchAxis).toBe(1);
+    expect(readManualFlightAxes(keys('ArrowDown', 'KeyS')).pitchAxis).toBe(1);
+    expect(readManualFlightAxes(keys('ArrowUp', 'KeyW')).pitchAxis).toBe(-1);
     expect(readManualFlightAxes(keys('ArrowUp', 'ArrowDown')).pitchAxis).toBe(0);
     expect(readManualFlightAxes(keys('KeyW', 'KeyS')).pitchAxis).toBe(0);
     expect(readManualFlightAxes(keys('Equal'))).toMatchObject({
@@ -147,7 +148,7 @@ describe('flight input sampling', () => {
       key('keyup', code);
     }
     expect(readManualFlightAxes(input.sampleKeys(1 / 60))).toMatchObject({
-      pitchAxis: 1,
+      pitchAxis: -1,
       rollAxis: 1,
       throttleAxis: -1,
       rudderAxis: 0,
@@ -164,7 +165,9 @@ describe('flight input sampling', () => {
     });
     const { input, key } = controls();
     key('keydown', 'ArrowUp');
-    expect(readManualFlightAxes(input.sampleKeys(1 / 60), input.sampleGamepad()).pitchAxis).toBe(1);
+    expect(readManualFlightAxes(input.sampleKeys(1 / 60), input.sampleGamepad()).pitchAxis).toBe(
+      -1,
+    );
     input.dispose();
   });
 

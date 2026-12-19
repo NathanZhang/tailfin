@@ -302,7 +302,7 @@ describe('flight dynamics and presentation', () => {
     key('KeyD', false);
     key('KeyP');
     expect(onAutopilotChange).toHaveBeenLastCalledWith(true);
-    for (let i = 0; i < 480; i++) step();
+    for (let i = 0; i < 720; i++) step();
     const level = step();
     expect(Math.abs(level.rollDeg)).toBeLessThan(Math.abs(turn.rollDeg));
     expect(Math.abs(level.headingDeg - turn.headingDeg)).toBeLessThan(6);
@@ -392,18 +392,38 @@ describe('flight dynamics and presentation', () => {
   it('climbs and descends when the arrow keys are held', () => {
     const { flight, step, key, onAutopilotChange } = simulator();
     const start = flight.getMotion().y;
-    key('ArrowUp');
+    key('ArrowDown');
     for (let i = 0; i < 120; i++) step();
     const climbed = flight.getMotion().y;
     expect(climbed).toBeGreaterThan(start + 40);
     expect(flight.getMotion().pitchRad).toBeGreaterThan(0.4);
     expect(onAutopilotChange).toHaveBeenCalledWith(false);
-    key('ArrowUp', false);
-    key('ArrowDown');
-    for (let i = 0; i < 240; i++) step();
+    key('ArrowDown', false);
+    key('ArrowUp');
+    for (let i = 0; i < 300; i++) step();
     expect(flight.getMotion().y).toBeLessThan(climbed);
     expect(flight.getMotion().pitchRad).toBeLessThan(-0.3);
-    key('ArrowDown', false);
+    key('ArrowUp', false);
+  });
+  it('keeps chase and wing cameras continuous through a full 360-degree roll', () => {
+    for (const mode of ['chase', 'wing'] as const) {
+      const { flight, frame, step, key } = simulator({ initialCameraMode: mode });
+      frame.cameraMode = mode;
+      key('KeyD');
+      let maxJump = 0;
+      let prevPos = frame.camera.position.clone();
+      for (let i = 0; i < 60 * 18; i++) {
+        step();
+        if (i > 0) maxJump = Math.max(maxJump, frame.camera.position.distanceTo(prevPos));
+        prevPos.copy(frame.camera.position);
+        expect(frame.camera.position.toArray().every(Number.isFinite)).toBe(true);
+        expect(frame.camera.quaternion.toArray().every(Number.isFinite)).toBe(true);
+      }
+      key('KeyD', false);
+      // Camera step per 1/60s frame should stay smooth (no wraparound snap).
+      expect(maxJump).toBeLessThan(10);
+      flight.dispose();
+    }
   });
   it('starts in cruise and keeps gear travel independent of flap commands', () => {
     const { flight, frame, step, key } = simulator({ initialAircraft: 'a350-1000' });

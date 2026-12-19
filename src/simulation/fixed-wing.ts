@@ -31,72 +31,34 @@ import type {
   MotionSpawn,
   MotionStep,
 } from './flight-model';
-import { LateralControl } from './lateral-control';
-import { LongitudinalControl } from './longitudinal-control';
-import { bankLoadFactor, cruisePropulsion, stepLongitudinalPropulsion } from './propulsion';
+import {
+  copyQuatRotatedLocalY,
+  createIdentityQuat,
+  normalizeQuat,
+  quatForward,
+  quatToEulerYXZ,
+  rotateQuatBody,
+  rotateQuatWorldY,
+  setQuatFromEulerYXZ,
+} from './attitude-quat';
+import { bankTurnFactor, LateralControl, type LateralStep } from './lateral-control';
+import { LongitudinalControl, type LongitudinalStep } from './longitudinal-control';
+import {
+  bankLoadFactor,
+  cruisePropulsion,
+  stepLongitudinalPropulsion,
+  validateFixedWingProfile,
+} from './propulsion';
 
 const MAX_AUTOPILOT_BANK_RAD = 24 * DEG_TO_RAD;
 const TERRAIN_CLEARANCE_M = 220;
-
-function validateProfile(profile: FixedWingProfile): void {
-  const { lateral, longitudinal, rpm, throttle, pitch, speedResponse, turbulence } = profile;
-  for (const envelope of [profile, profile.fullFlaps]) {
-    const { minimumKt, cruiseKt, maximumKt } = envelope;
-    if (!(
-      minimumKt > 0 &&
-      minimumKt < maximumKt &&
-      minimumKt <= cruiseKt &&
-      cruiseKt <= maximumKt &&
-      Number.isFinite(maximumKt)
-    )) {
-      throw new RangeError('Invalid fixed-wing speed envelope');
-    }
-  }
-  const positive = (n: number) => Number.isFinite(n) && n > 0;
-  if (!(positive(speedResponse) && Number.isFinite(turbulence) && turbulence >= 0)) {
-    throw new RangeError('Invalid speed response or turbulence scale');
-  }
-  if (!(Object.values(lateral).every(positive) && lateral.bank < 90)) {
-    throw new RangeError('Invalid lateral response');
-  }
-  if (!(
-    Object.values(longitudinal).every(positive) &&
-    longitudinal.noseUp < 90 &&
-    longitudinal.noseDown < 90
-  )) {
-    throw new RangeError('Invalid longitudinal response');
-  }
-  const trim = throttle.trim ?? throttle.idle;
-  if (!(
-    trim >= 0.24 &&
-    trim <= 1 &&
-    throttle.idle >= 0.24 &&
-    throttle.range > 0 &&
-    throttle.idle + throttle.range <= 1
-  )) {
-    throw new RangeError('Invalid throttle range');
-  }
-  if (!(
-    Object.values(rpm).every(Number.isFinite) &&
-    rpm.minimum >= 0 &&
-    rpm.minimum <= rpm.initial &&
-    rpm.initial <= rpm.maximum
-  )) {
-    throw new RangeError('Invalid RPM range');
-  }
-  const validPitch =
-    pitch.curve === 'path'
-      ? Number.isFinite(pitch.trimRad)
-      : [pitch.climbDeg, pitch.descentDeg, pitch.exponent].every(positive);
-  if (!validPitch) throw new RangeError('Invalid pitch response');
-}
 
 export function createFixedWingModel(
   profile: FixedWingProfile,
   environment: MotionEnvironment,
   previous?: FlightModel,
 ): FlightModel {
-  validateProfile(profile);
+  validateFixedWingProfile(profile);
   const {
     sampleElevation,
     getMaxElevationNear,
@@ -106,6 +68,11 @@ export function createFixedWingModel(
   } = environment;
 
   const lateral = new LateralControl();
+  const trackQuat = createIdentityQuat();
+  const airframeQuat = createIdentityQuat();
+  const forwardVec = { x: 0, y: 0, z: -1 };
+  const trackEuler = { yawRad: 0, pitchRad: 0, bankRightRad: 0 };
+  const airframeEuler = { yawRad: 0, pitchRad: 0, bankRightRad: 0 };
   let engine = cruisePropulsion(profile);
   const pose: MotionPose = previous
     ? { ...previous.pose }
@@ -119,6 +86,10 @@ export function createFixedWingModel(
         yawRad: 0,
         pitchRad: 0,
         bankRightRad: 0,
+        qx: 0,
+        qy: 0,
+        qz: 0,
+        qw: 1,
       };
   const telemetry = previous
     ? { ...previous.telemetry }
@@ -189,10 +160,26 @@ export function createFixedWingModel(
   }
 
   function syncTelemetry(groundY: number, loadFactorBase: number): void {
-    pose.vx = -Math.sin(lateral.trackYawRad) * engine.speedMps;
-    pose.vz = -Math.cos(lateral.trackYawRad) * engine.speedMps;
-    pose.yawRad = lateral.yawRad;
-    pose.bankRightRad = lateral.bankRightRad;
+    quatForward(trackQuat, forwardVec);
+    quatToEulerYXZ(trackQuat, trackEuler);
+    lateral.trackYawRad = trackEuler.yawRad;
+    lateral.setBankAngle(trackEuler.bankRightRad);
+    copyQuatRotatedLocalY(trackQuat, -lateral.noseRightRad, airframeQuat);
+    quatToEulerYXZ(airframeQuat, airframeEuler);
+    if (longitudinal.mode === 'altitude') {
+      pose.vx = -Math.sin(trackEuler.yawRad) * engine.speedMps;
+      pose.vz = -Math.cos(trackEuler.yawRad) * engine.speedMps;
+    } else {
+      pose.vx = forwardVec.x * engine.speedMps;
+      pose.vz = forwardVec.z * engine.speedMps;
+    }
+    pose.yawRad = airframeEuler.yawRad;
+    pose.pitchRad = airframeEuler.pitchRad;
+    pose.bankRightRad = airframeEuler.bankRightRad;
+    pose.qx = airframeQuat.x;
+    pose.qy = airframeQuat.y;
+    pose.qz = airframeQuat.z;
+    pose.qw = airframeQuat.w;
     const waypoint = GRAND_TOUR_WAYPOINTS[waypointIndex] ?? GRAND_TOUR_WAYPOINTS[0];
     syncAltitudeTelemetry();
     writeFlightTelemetry(telemetry, {
@@ -223,6 +210,7 @@ export function createFixedWingModel(
 
   function resetKinematics(flaps: number): void {
     engine = cruisePropulsion(profile);
+    setQuatFromEulerYXZ(trackQuat, lateral.trackYawRad, 0, 0);
     pose.pitchRad = 0;
     pose.vy = 0;
     flapsTarget = flaps;
@@ -335,7 +323,12 @@ export function createFixedWingModel(
       verticalSpeedMps: pose.vy,
     });
     const turbulence = (getWeatherTurbulenceScale(weather) + inCloud * 0.58) * profile.turbulence;
-    const travelYaw = lateral.step({
+    const heave = sampleTurbulence(elapsed * 0.55, 2.9) * (0.35 + turbulence * 0.65);
+    const rollGust = sampleTurbulence(elapsed * 0.85, 0.7) * 1.05 * DEG_TO_RAD * turbulence;
+    const pitchGust = sampleTurbulence(elapsed * 0.92, 3.1) * 0.85 * DEG_TO_RAD * turbulence;
+    refreshAltitudeTarget();
+
+    const lateralInput: LateralStep = {
       dt,
       speedMps: engine.speedMps,
       rollAxis,
@@ -345,17 +338,9 @@ export function createFixedWingModel(
       response: input.turnResponse,
       autoLevel: input.autoLevel,
       autopilotBankRad: autopilotBank(),
-      gustRad: sampleTurbulence(elapsed * 0.85, 0.7) * 1.05 * DEG_TO_RAD * turbulence,
-    });
-    pose.x -= Math.sin(travelYaw) * engine.speedMps * dt;
-    pose.z -= Math.cos(travelYaw) * engine.speedMps * dt;
-
-    const groundY = Math.max(0, sampleElevation(pose.x, pose.z));
-    refreshAltitudeTarget();
-    const heave = sampleTurbulence(elapsed * 0.55, 2.9) * (0.35 + turbulence * 0.65);
-    const gust = sampleTurbulence(elapsed * 0.92, 3.1) * 0.85 * DEG_TO_RAD * turbulence;
-
-    const pitchDemand = longitudinal.step(pose, {
+      gustRad: rollGust,
+    };
+    const longitudinalInput: LongitudinalStep = {
       dt,
       pitchAxis,
       level,
@@ -366,8 +351,77 @@ export function createFixedWingModel(
       tuning: profile.longitudinal,
       response: input.turnResponse,
       autoLevel: input.autoLevel,
-      gustRad: gust,
-    });
+      gustRad: pitchGust,
+    };
+
+    const count = Math.ceil(dt * 120);
+    const h = dt / count;
+    let pitchDemandSum = 0;
+    for (let i = 0; i < count; i++) {
+      quatToEulerYXZ(trackQuat, trackEuler);
+      quatForward(trackQuat, forwardVec);
+      if (
+        longitudinal.mode === 'altitude' &&
+        (pitchAxis !== 0 || level || (!autopilot && Math.cos(trackEuler.bankRightRad) < 0.5))
+      ) {
+        longitudinal.takePitch(pose, engine.speedMps, forwardVec.y);
+      }
+
+      const prevVx =
+        longitudinal.mode === 'altitude'
+          ? -Math.sin(trackEuler.yawRad) * engine.speedMps
+          : forwardVec.x * engine.speedMps;
+      const prevVy = pose.vy;
+      const prevVz =
+        longitudinal.mode === 'altitude'
+          ? -Math.cos(trackEuler.yawRad) * engine.speedMps
+          : forwardVec.z * engine.speedMps;
+
+      const lat = lateral.stepSubstep(h, lateralInput, trackEuler.bankRightRad);
+      const lon = longitudinal.stepSubstep(
+        h,
+        pose,
+        longitudinalInput,
+        trackEuler.pitchRad,
+        trackEuler.bankRightRad,
+      );
+      pitchDemandSum += lon.demand;
+
+      const meanRollRate = (lat.previousRate + lat.rate) * 0.5;
+      const meanPitchRate = (lon.previousRate + lon.rate) * 0.5;
+      const nextBankEst = trackEuler.bankRightRad + meanRollRate * h;
+      const meanTurn =
+        0.5 * (bankTurnFactor(trackEuler.bankRightRad) + bankTurnFactor(nextBankEst));
+      const turnDeltaYaw =
+        -(GRAVITY * meanTurn * Math.cos(trackEuler.pitchRad) * h) / Math.max(45, engine.speedMps);
+
+      rotateQuatWorldY(trackQuat, turnDeltaYaw);
+      rotateQuatBody(trackQuat, meanPitchRate * h, 0, -meanRollRate * h);
+
+      quatToEulerYXZ(trackQuat, trackEuler);
+      quatForward(trackQuat, forwardVec);
+      let nextVx: number;
+      let nextVz: number;
+      if (longitudinal.mode === 'pitch') {
+        longitudinal.dampTransfer(h);
+        pose.vy = forwardVec.y * engine.speedMps + longitudinal.transferMps;
+        nextVx = forwardVec.x * engine.speedMps;
+        nextVz = forwardVec.z * engine.speedMps;
+      } else {
+        nextVx = -Math.sin(trackEuler.yawRad) * engine.speedMps;
+        nextVz = -Math.cos(trackEuler.yawRad) * engine.speedMps;
+      }
+
+      pose.x += (prevVx + nextVx) * 0.5 * h;
+      pose.y += (prevVy + pose.vy) * 0.5 * h;
+      pose.z += (prevVz + nextVz) * 0.5 * h;
+    }
+
+    const pitchDemand = pitchDemandSum / count;
+    const groundY = Math.max(0, sampleElevation(pose.x, pose.z));
+    lateral.trackYawRad = trackEuler.yawRad;
+    lateral.setBankAngle(trackEuler.bankRightRad);
+    refreshAltitudeTarget();
 
     if (pose.y > MANUAL_CEILING_M) {
       pose.y = MANUAL_CEILING_M;
@@ -387,8 +441,27 @@ export function createFixedWingModel(
   if (previous) {
     // Retain the ground track, not any transient yaw from the old model's pedals.
     const track = pose.vx || pose.vz ? Math.atan2(-pose.vx, -pose.vz) : pose.yawRad;
+    const hasQuat =
+      pose.qx !== undefined &&
+      pose.qy !== undefined &&
+      pose.qz !== undefined &&
+      pose.qw !== undefined;
+    if (
+      hasQuat &&
+      (Math.abs(pose.pitchRad) >= Math.PI * 0.49 ||
+        Math.abs(wrapAngleRad(pose.yawRad - track)) < 1e-12)
+    ) {
+      trackQuat.x = pose.qx!;
+      trackQuat.y = pose.qy!;
+      trackQuat.z = pose.qz!;
+      trackQuat.w = pose.qw!;
+      normalizeQuat(trackQuat);
+    } else {
+      setQuatFromEulerYXZ(trackQuat, track, pose.pitchRad, pose.bankRightRad);
+    }
+    quatForward(trackQuat, forwardVec);
     lateral.reset(track, pose.bankRightRad);
-    longitudinal.reset(pose, engine.speedMps, previous.verticalMode);
+    longitudinal.reset(pose, engine.speedMps, previous.verticalMode, forwardVec.y);
     engine.rpm = telemetry.rpm;
     syncTelemetry(Math.max(0, sampleElevation(pose.x, pose.z)), bankLoadFactor(pose.bankRightRad));
   } else {
