@@ -1,3 +1,4 @@
+import type { JetTelemetry } from '@/config/flight-profiles';
 import type { AircraftActionControls, AircraftActionSound } from '@/gameplay/aircraft-action';
 import type { AircraftId } from '@/config/fleet.catalog';
 import type { AircraftFinish } from '@/config/liveries.catalog';
@@ -194,6 +195,7 @@ export interface GrandTourWaypoint {
 }
 
 export interface FlightTelemetry {
+  jet?: JetTelemetry | undefined;
   iasKt: number;
   tasKt: number;
   altFt: number;

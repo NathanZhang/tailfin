@@ -1,4 +1,4 @@
-import { PISTON_AUDIO, TURBOFAN_AUDIO, type AudioProfile } from './audio-profiles';
+import { FIGHTER_AUDIO, PISTON_AUDIO, TURBOFAN_AUDIO, type AudioProfile } from './audio-profiles';
 import {
   FIGHTER_CAMERA,
   HEAVY_CAMERA,
@@ -9,6 +9,7 @@ import {
 } from './camera-profiles';
 import { AIRCRAFT_NODES } from './cirrus-nodes';
 import {
+  FIGHTER_B_CRUISE,
   FIGHTER_CRUISE,
   HEAVY_CRUISE,
   LIGHT_CRUISE,
@@ -98,15 +99,9 @@ export const FLEET = {
     paintable: false,
     liveries: ['ash'],
     art: F35B,
-    motion: FIGHTER_CRUISE,
+    motion: FIGHTER_B_CRUISE,
     camera: FIGHTER_CAMERA,
-    audio: {
-      ...TURBOFAN_AUDIO,
-      turbofans: { stationsM: [0], blades: 22, gain: 1.18 },
-      cabinGain: 0,
-      flapMotor: false,
-      windRangeKt: 340,
-    },
+    audio: FIGHTER_AUDIO,
     effects: { shadowHalfExtentM: 10, wingLights: { rightM: 5.52, upM: 0.22, aftM: 2.85 } },
     assets: {
       model: `${F35B}/f-35b.glb`,
@@ -159,13 +154,7 @@ export const FLEET = {
     art: F35,
     motion: FIGHTER_CRUISE,
     camera: FIGHTER_CAMERA,
-    audio: {
-      ...TURBOFAN_AUDIO,
-      turbofans: { stationsM: [0], blades: 22, gain: 1.18 },
-      cabinGain: 0,
-      flapMotor: false,
-      windRangeKt: 340,
-    },
+    audio: FIGHTER_AUDIO,
     effects: { shadowHalfExtentM: 10, wingLights: { rightM: 6.55, upM: 0, aftM: 3.15 } },
     assets: {
       model: `${F35}/f-35c.glb`,

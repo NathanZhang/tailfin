@@ -1,4 +1,9 @@
-import type { FixedWingProfile } from '@/config/flight-profiles';
+import {
+  MILITARY_DETENT,
+  type FixedWingProfile,
+  type JetTelemetry,
+} from '@/config/flight-profiles';
+import { cruiseJet, jetRpm, stepJet } from './augmented-turbofan';
 import { clamp, computeClimbThrottleOffset, damp, KT_TO_MPS, MPS_TO_KT } from './flight-atmosphere';
 
 export function validateFixedWingProfile(profile: FixedWingProfile): void {
@@ -30,6 +35,20 @@ export function validateFixedWingProfile(profile: FixedWingProfile): void {
     throw new RangeError('Invalid longitudinal response');
   }
   const trim = throttle.trim ?? throttle.idle;
+  const jet = profile.jet;
+  if (
+    jet &&
+    !(
+      positive(jet.massKg) &&
+      positive(jet.militaryN) &&
+      Number.isFinite(jet.maximumN) &&
+      jet.maximumN > jet.militaryN &&
+      trim > throttle.idle &&
+      trim < MILITARY_DETENT
+    )
+  ) {
+    throw new RangeError('Invalid augmented turbofan profile');
+  }
   if (!(
     trim >= 0.24 &&
     trim <= 1 &&
@@ -55,13 +74,16 @@ export function validateFixedWingProfile(profile: FixedWingProfile): void {
 }
 
 export interface Propulsion {
+  jet?: JetTelemetry | undefined;
   throttle: number;
   targetSpeedKt: number;
   speedMps: number;
   rpm: number;
 }
 
-interface PropulsionInput {
+export interface PropulsionInput {
+  altitudeM: number;
+  stovlConversion: number;
   dt: number;
   autopilot: boolean;
   throttleAxis: number;
@@ -88,12 +110,14 @@ export function bankLoadFactor(bankRightRad: number): number {
   return 1 / Math.max(0.55, Math.abs(Math.cos(bankRightRad)));
 }
 
-export function cruisePropulsion(profile: FixedWingProfile): Propulsion {
+export function cruisePropulsion(profile: FixedWingProfile, altitudeM = 0): Propulsion {
+  const jet = profile.jet ? cruiseJet(profile, altitudeM) : undefined;
   return {
+    jet,
     targetSpeedKt: profile.cruiseKt,
     speedMps: profile.cruiseKt * KT_TO_MPS,
     throttle: profile.throttle.trim ?? computeThrottleForTas(profile, profile.cruiseKt),
-    rpm: profile.rpm.initial,
+    rpm: jet ? jetRpm(profile, jet.spool) : profile.rpm.initial,
   };
 }
 
@@ -106,6 +130,11 @@ export function stepLongitudinalPropulsion(
   const { fullFlaps, rpm } = profile;
   const minKt = profile.minimumKt + flapsActual * (fullFlaps.minimumKt - profile.minimumKt);
   const maxKt = profile.maximumKt + flapsActual * (fullFlaps.maximumKt - profile.maximumKt);
+  const loadFactor = bankLoadFactor(bankRightRad);
+  if (profile.jet) {
+    stepJet(profile, state, input, loadFactor, minKt, maxKt);
+    return loadFactor;
+  }
   const climb = computeClimbThrottleOffset(verticalSpeedMps);
   const limited = profile.throttle.reference === 'flap-limited';
   if (throttleAxis !== 0) {
@@ -134,7 +163,6 @@ export function stepLongitudinalPropulsion(
     );
   }
 
-  const loadFactor = bankLoadFactor(bankRightRad);
   const penaltyKt = (loadFactor - 1) * 10 + flapsActual * 12;
   const equilibriumKt = clamp(
     state.targetSpeedKt - penaltyKt * 0.25,

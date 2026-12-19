@@ -173,6 +173,27 @@ function traceScreens() {
 }
 
 describe('F-35 panoramic and standby displays', () => {
+  it('reports delivered axial thrust and reheat independently of the lever position', () => {
+    const screens = traceScreens();
+    const bag = new DisposableBag();
+    const displays = createFighterDisplays(bag);
+    const labels = screens[0]!.labels;
+    const f = createInitialTelemetry('open-ocean', 1);
+    try {
+      f.jet = { spool: 1, afterburner: 1, conversion: 0, axialThrustN: 124000 };
+      displays.update(f, 1, false, 0);
+      expect(labels).toContain('A/B');
+      expect(labels).toContain('124kN');
+      labels.length = 0;
+      f.jet = { spool: 1, afterburner: 0, conversion: 1, axialThrustN: 0 };
+      displays.update(f, 2, false, 1);
+      expect(labels).not.toContain('A/B');
+      expect(labels).toContain('0kN');
+    } finally {
+      bag.dispose();
+    }
+  });
+
   it('uses current pitch and bank on both displays between system updates and flags lost attitude', () => {
     const screens = traceScreens();
     const bag = new DisposableBag();

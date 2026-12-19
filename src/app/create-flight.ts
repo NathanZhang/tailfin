@@ -152,6 +152,7 @@ export async function createFlight(
     {
       domElement: canvas,
       onAircraftAction: triggerAircraftAction,
+      getStovlConversion: () => fleet.action?.conversion ?? 0,
       onSelectView: releaseView,
       onActionDrag: (dx, dy) => inspectAction((a) => a.orbit(dx, dy)),
       onActionZoom: (delta) => inspectAction((a) => a.zoom(delta)),
@@ -263,6 +264,10 @@ export async function createFlight(
       camera.position.z -= rebase.shiftZ;
     }
 
+    // Advance the nozzle before the solver samples it. Airdrops still need
+    // the updated aircraft velocity and camera after the flight step.
+    const action = fleet.action;
+    if (action?.id === 'stovl') action.step(dt, aircraft.velocity, atmosphere.windVelocity, camera);
     const point = session.step(dt, elapsed);
     const acPos = aircraft.position;
     const geo = subject === aircraft ? point : terrain.getGeoAtWorld(acPos.x, acPos.z);
@@ -282,8 +287,7 @@ export async function createFlight(
 
     const subjectAircraft = subject === aircraft ? params.aircraft : null;
     if (!params.autopilot || !subjectAircraft) releaseView();
-    const action = fleet.action;
-    if (action) {
+    if (action && action.id !== 'stovl') {
       const following = action.following;
       const cut = action.step(dt, aircraft.velocity, atmosphere.windVelocity, camera);
       if (cut || following !== action.following) atmosphere.resetTemporalHistory?.();

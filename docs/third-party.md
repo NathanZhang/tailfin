@@ -36,6 +36,8 @@ The [recording ledger](../public/assets/audio/audio-credits.txt) describes the s
 | Airplane - Piper - Engine Test.wav | [stereostereo](https://freesound.org/people/stereostereo/sounds/614788/) | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). A filtered, looped and repitched layer in the piston engine.   |
 | A350-900 approach to Vienna        | [Marschal](https://freesound.org/people/Marschal/sounds/787790/)         | [CC0](https://creativecommons.org/publicdomain/zero/1.0/). Cropped and processed cabin and flap sounds.                   |
 
+The F-35B and F-35C mix four [FlightGear F-35B samples](https://github.com/FGMEMBERS/F-35B/tree/2726b3bdf3c7c54ea09a5d4a248e86a739604ca7/Sounds/Samples) with synthesized engine noise. The [original WAV files and GPL-3.0 license](../public/assets/audio/f135) are included unchanged. The samples are simulator assets with no confirmed real-engine recording provenance.
+
 See the [sharing guide](sharing.md) for an example of how to credit a recording.
 
 ## Local data and project materials

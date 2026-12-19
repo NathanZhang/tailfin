@@ -12,7 +12,7 @@ export async function assemble(context: AssemblyContext<'f-35b'>): Promise<Airfr
 
   const conversion = () => action.conversion;
   const cockpit = installFighterCockpit(context, byName, conversion);
-  const exhaust = installFighterExhaust(context, byName, conversion);
+  const exhaust = installFighterExhaust(context, byName);
   return {
     root,
     exterior: body,

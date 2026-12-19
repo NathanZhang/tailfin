@@ -35,6 +35,7 @@ export type AssemblyContext<Id extends AircraftId> = AssetContext<(typeof FLEET)
 /** Attached for the active airframe only. The simulation clock is the sole animation clock. */
 export interface AircraftAction {
   readonly id: AircraftActionId;
+  readonly conversion?: number;
   readonly world: THREE.Object3D;
   readonly following: boolean;
   readonly sound?: AircraftActionSound | undefined;

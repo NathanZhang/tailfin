@@ -1,4 +1,5 @@
 import * as THREE from 'three/webgpu';
+import { STOVL_NOZZLE } from '@/config/flight-profiles';
 import { bindCockpitControls } from '../f35/animation';
 import type { AircraftRigUpdateInput } from '../../runtime';
 
@@ -81,7 +82,7 @@ function smoothstep(edge0: number, edge1: number, x: number): number {
 export function applyF35BStovl(root: THREE.Object3D, stovl: number, fanAngleRad: number) {
   const pivots = getPivots(root);
   const doors = smoothstep(0.0, 0.55, stovl);
-  const nozzle = smoothstep(0.35, 1.0, stovl);
+  const nozzle = smoothstep(STOVL_NOZZLE.start, 1.0, stovl);
 
   setHingeDeg(pivots, 'Pivot_DoorFanTop', 80 * doors);
   setHingeDeg(pivots, 'Pivot_DoorFanL', -100 * doors);
@@ -92,7 +93,7 @@ export function applyF35BStovl(root: THREE.Object3D, stovl: number, fanAngleRad:
   setHingeDeg(pivots, 'Pivot_DoorEngineR', 90 * doors);
   setHingeDeg(pivots, 'Pivot_ThrusterL', -95 * doors);
   setHingeDeg(pivots, 'Pivot_ThrusterR', 95 * doors);
-  setHingeDeg(pivots, 'Pivot_NozzleSwivel', 95 * nozzle);
+  setHingeDeg(pivots, 'Pivot_NozzleSwivel', STOVL_NOZZLE.travelDeg * nozzle);
 
   const fan = pivots.get('Rotor_LiftFan');
   if (fan) {

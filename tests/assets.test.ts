@@ -3,7 +3,7 @@ import { basename, extname } from 'node:path';
 import { BoxGeometry, Vector3, type BufferGeometry } from 'three/webgpu';
 import { describe, expect, it } from 'vitest';
 import { isMesh } from '@/aircraft/mesh';
-import { AUDIO_CREDITS, RECORDINGS } from '@/config/audio-profiles';
+import { AUDIO_CREDITS, FIGHTER_SOUND_LICENSE, RECORDINGS } from '@/config/audio-profiles';
 import { ASSET_BASE, CAMERA_SHOTS, CAMERA_MODE_BY_SHOT } from '@/config/constants';
 import {
   DEFAULT_AIRCRAFT,
@@ -64,6 +64,7 @@ describe('Flight assets', () => {
       ...artwork,
       ...recordings,
       AUDIO_CREDITS,
+      FIGHTER_SOUND_LICENSE,
     ]);
     const formats = new Set([...expected].map((name) => extname(name).toLowerCase()));
     const shipped = readdirSync(root, { recursive: true, encoding: 'utf8' })
@@ -165,6 +166,8 @@ describe('Flight assets', () => {
   });
   it('credits each local recording', () => {
     const credits = file(AUDIO_CREDITS).toString();
+    expect(credits).toContain(FIGHTER_SOUND_LICENSE.slice('audio/'.length));
+    expect(file(FIGHTER_SOUND_LICENSE).toString()).toContain('Version 3, 29 June 2007');
     for (const name of recordings) {
       expect(file(name).length, name).toBeGreaterThan(1000);
       expect(credits, name).toContain(basename(name));

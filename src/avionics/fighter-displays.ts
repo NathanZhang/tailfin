@@ -1,6 +1,7 @@
 import type { DisposableBag } from '@engine/core/disposable';
 import { createPaint } from '@engine/three/canvas-texture';
 import { METERS_TO_FEET } from '@/config/constants';
+import { MILITARY_DETENT } from '@/config/flight-profiles';
 import type { FlightTelemetry } from '@/contracts';
 import { trackAttitude } from './attitude';
 import { primary, standby } from './fighter-attitude';
@@ -59,12 +60,17 @@ function status(c: Context, f: FlightTelemetry, ap: boolean, conversion: number 
   const angle = 1.4 * Math.PI;
   const start = 0.8 * Math.PI;
   dial(c, 44, 34, 27, edge, start, start + angle);
+  const detent = start + angle * MILITARY_DETENT;
+  const burn = f.jet?.afterburner ?? 0;
+  const lit = burn >= 0.005;
   if (Number.isFinite(f.throttle)) {
     dial(c, 44, 34, 27, green, start, start + angle * f.throttle, 3);
+    tick(c, 44, 34, detent + Math.PI / 2, 24, 32, cyan, 2);
+    if (lit) dial(c, 44, 34, 31, amber, detent, detent + angle * (1 - MILITARY_DETENT) * burn, 3);
     tick(c, 44, 34, start + angle * f.throttle + Math.PI / 2, 17, 31, white, 2.7);
   }
   text(c, value(f.throttle * 100), 44, 32, green, 15);
-  text(c, 'THR', 44, 54, white, 10);
+  text(c, lit ? 'A/B' : 'THR', 44, 54, lit ? amber : white, 10);
   readout(c, 'TAS', value(f.tasKt), 89, 15, 105);
   readout(c, 'AOA', value(f.aoaDeg, 1), 89, 34, 105);
   readout(c, 'G', value(f.gLoad, 1), 89, 53, 105);
@@ -358,21 +364,19 @@ function miniatures(c: Context, f: FlightTelemetry) {
     stroke(c, 800, 447, 800 + amount, 447, green, 4);
     pointer(c, 800 + amount, 452, -10, green);
   }
-  for (const [i, [label, n]] of (
-    [
-      ['FLAP', f.flaps],
-      ['THR', f.throttle],
-    ] as const
-  ).entries()) {
-    const y = 425 + i * 27;
+  const thrust = (f.jet?.axialThrustN ?? Number.NaN) / 1000;
+  const augmented = (f.jet?.afterburner ?? 0) >= 0.005;
+  function bar(y: number, label: string, fraction: number, reading: string, color = green) {
     text(c, label, 979, y, cyan, 13, 'left');
     box(c, 1048, y - 6, 136, 12, edge);
-    if (Number.isFinite(n)) {
-      c.fillStyle = green;
-      c.fillRect(1051, y - 3, 130 * n, 6);
+    if (Number.isFinite(fraction)) {
+      c.fillStyle = color;
+      c.fillRect(1051, y - 3, 130 * Math.min(1, Math.max(0, fraction)), 6);
     }
-    text(c, value(n * 100) + '%', 1260, y, green, 14, 'right');
+    text(c, reading, 1260, y, color, 13, 'right');
   }
+  bar(425, 'FLAP', f.flaps, value(f.flaps * 100) + '%');
+  bar(452, 'AXIAL', thrust / 200, value(thrust) + 'kN', augmented ? amber : green);
 }
 
 export function createFighterDisplays(bag: DisposableBag) {

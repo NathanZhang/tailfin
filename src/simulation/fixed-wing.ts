@@ -73,7 +73,7 @@ export function createFixedWingModel(
   const forwardVec = { x: 0, y: 0, z: -1 };
   const trackEuler = { yawRad: 0, pitchRad: 0, bankRightRad: 0 };
   const airframeEuler = { yawRad: 0, pitchRad: 0, bankRightRad: 0 };
-  let engine = cruisePropulsion(profile);
+  let engine = cruisePropulsion(profile, previous?.pose.y);
   const pose: MotionPose = previous
     ? { ...previous.pose }
     : {
@@ -182,6 +182,7 @@ export function createFixedWingModel(
     pose.qw = airframeQuat.w;
     const waypoint = GRAND_TOUR_WAYPOINTS[waypointIndex] ?? GRAND_TOUR_WAYPOINTS[0];
     syncAltitudeTelemetry();
+    telemetry.jet = engine.jet;
     writeFlightTelemetry(telemetry, {
       posX: pose.x,
       posY: pose.y,
@@ -209,7 +210,7 @@ export function createFixedWingModel(
   }
 
   function resetKinematics(flaps: number): void {
-    engine = cruisePropulsion(profile);
+    engine = cruisePropulsion(profile, pose.y);
     setQuatFromEulerYXZ(trackQuat, lateral.trackYawRad, 0, 0);
     pose.pitchRad = 0;
     pose.vy = 0;
@@ -316,6 +317,8 @@ export function createFixedWingModel(
     flapsActual = damp(flapsActual, flapsTarget, 2.8, dt);
     const loadFactorBase = stepLongitudinalPropulsion(profile, engine, {
       dt,
+      altitudeM: pose.y,
+      stovlConversion: input.stovlConversion ?? 0,
       autopilot,
       throttleAxis,
       flapsActual,
@@ -462,7 +465,7 @@ export function createFixedWingModel(
     quatForward(trackQuat, forwardVec);
     lateral.reset(track, pose.bankRightRad);
     longitudinal.reset(pose, engine.speedMps, previous.verticalMode, forwardVec.y);
-    engine.rpm = telemetry.rpm;
+    if (!profile.jet) engine.rpm = telemetry.rpm;
     syncTelemetry(Math.max(0, sampleElevation(pose.x, pose.z)), bankLoadFactor(pose.bankRightRad));
   } else {
     setRegion(initialRegion);

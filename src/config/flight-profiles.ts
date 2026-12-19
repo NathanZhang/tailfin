@@ -13,9 +13,25 @@ interface AttitudeResponse {
   readonly autopilot: number;
 }
 
+/** Delivered engine state. Spool runs from flight idle to military power. */
+export interface JetTelemetry {
+  readonly spool: number;
+  readonly afterburner: number;
+  readonly axialThrustN: number;
+  readonly conversion: number;
+}
+
+export interface AugmentedTurbofan {
+  readonly militaryN: number;
+  readonly maximumN: number;
+  readonly massKg: number;
+  readonly vectored: boolean;
+}
+
 /** Assisted flying parameters. Angles are in degrees and time constants in seconds. */
 export interface FixedWingProfile extends SpeedEnvelope {
   readonly model: 'fixed-wing';
+  readonly jet?: AugmentedTurbofan;
   readonly fullFlaps: SpeedEnvelope;
   readonly speedResponse: number;
   readonly turbulence: number;
@@ -149,9 +165,20 @@ export const TRANSPORT_CRUISE = {
   lateral: { ...HEAVY_CRUISE.lateral, bank: 31, rate: 13.5, acceleration: 38 },
 } as const satisfies FlightProfile;
 
-/** Assisted subsonic flight envelope for the F-35C. */
+// Pratt & Whitney F135 Engine Fast Facts, p. 2. These are reference thrust
+// classes. Masses are fixed representative loads for the assisted model.
+const LBF_TO_N = 4.448221615;
+export const MILITARY_DETENT = 0.82;
+export const STOVL_NOZZLE = { start: 0.35, travelDeg: 95 } as const;
+
 export const FIGHTER_CRUISE = {
   ...HEAVY_CRUISE,
+  jet: {
+    militaryN: 28000 * LBF_TO_N,
+    maximumN: 43000 * LBF_TO_N,
+    massKg: 22000,
+    vectored: false,
+  },
   minimumKt: 165,
   cruiseKt: 460,
   maximumKt: 650,
@@ -167,4 +194,14 @@ export const FIGHTER_CRUISE = {
     acceleration: 105,
   },
   lateral: { ...LIGHT_CRUISE.lateral, bank: 60, rate: 65, acceleration: 220, pedal: 2 },
+} as const satisfies FlightProfile;
+
+export const FIGHTER_B_CRUISE = {
+  ...FIGHTER_CRUISE,
+  jet: {
+    militaryN: 27000 * LBF_TO_N,
+    maximumN: 41000 * LBF_TO_N,
+    massKg: 20000,
+    vectored: true,
+  },
 } as const satisfies FlightProfile;

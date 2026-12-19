@@ -19,4 +19,13 @@ https://freesound.org/people/Marschal/sounds/787790/
 CC0 1.0 https://creativecommons.org/publicdomain/zero/1.0/
 Filtered, cropped, faded and levelled cabin and flap sounds. The A350-1000 and C-17 layer these recordings with synthesized wind and two or four turbofans, respectively. The C-17 cargo bay and parachute sounds are synthesized.
 
+f135/engine-intake.wav, engine-exhaust.wav, reheat.wav and reheat-ignite.wav
+FlightGear F-35B project (FGMEMBERS/F-35B), Petar Jedvaj, Detlef Faber,
+F-GTUX, Stuart Cassie, Gary Brown and contributors.
+https://github.com/FGMEMBERS/F-35B/tree/2726b3bdf3c7c54ea09a5d4a248e86a739604ca7/Sounds/Samples
+GPL-3.0, see f135/License.txt. The original WAV source files are included unchanged.
+Tailfin crossfades, filters and varies playback in memory, layering the samples
+with stereo synthesis for both F-35 variants. The source does not establish
+that these sounds were recorded from a real F135.
+
 Online stations stream live from the named broadcasters on selection. Their programs are not included in the project.

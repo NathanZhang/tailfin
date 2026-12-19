@@ -1,6 +1,7 @@
 import { withBaseUrl } from '@engine/core/asset-url';
 import { RECORDINGS } from '@/config/audio-profiles';
 import { ASSET_BASE } from '@/config/constants';
+import { fighterLevels, ignitionDetector } from './fighter-engine';
 import type { AirframeMix } from './listener-mix';
 
 function overlapLoop(ctx: AudioContext, clip: AudioBuffer, seconds: number) {
@@ -38,7 +39,7 @@ export function flightRecordings(
     }
   }
 
-  function texture(name: keyof typeof RECORDINGS, output: AudioNode, overlap: number) {
+  function texture(name: keyof typeof RECORDINGS, output: AudioNode, overlap: number, tau = 0.163) {
     const volume = ctx.createGain();
     volume.gain.value = 0;
     volume.connect(output);
@@ -55,10 +56,57 @@ export function flightRecordings(
     });
     return (now: number, level: number, ratio: number) => {
       if (!active) return;
-      volume.gain.setTargetAtTime(level, now, 0.163);
-      track.playbackRate.setTargetAtTime(ratio, now, 0.134);
+      volume.gain.setTargetAtTime(level, now, tau);
+      track.playbackRate.setTargetAtTime(ratio, now, Math.min(0.134, tau));
     };
   }
+
+  function createFighterLayers() {
+    const intake = texture('intake', external, 0.53, 0.059);
+    const exhaust = texture('exhaust', external, 0.44, 0.056);
+    const reheat = texture('reheat', external, 0.32, 0.028);
+    const ignition = ctx.createGain();
+    ignition.gain.value = 0;
+    ignition.connect(external);
+    const lights = ignitionDetector();
+    let pulse: AudioBuffer | undefined;
+    let playing: AudioBufferSourceNode | undefined;
+    void load('ignition').then((clip) => {
+      if (!abort.signal.aborted) pulse = clip;
+    });
+    return {
+      update(now: number, mix: AirframeMix) {
+        const levels = fighterLevels(mix);
+        intake(now, levels.intake, levels.intakeRate);
+        exhaust(now, levels.exhaust, levels.exhaustRate);
+        reheat(now, levels.reheat, levels.shockRate);
+        ignition.gain.setTargetAtTime(levels.ignition, now, 0.016);
+        if (!lights(now, mix) || !pulse) return;
+        playing?.stop();
+        const hit = ctx.createBufferSource();
+        hit.buffer = pulse;
+        const tail = ctx.createGain();
+        tail.gain.setTargetAtTime(0, now + 0.46, 0.14);
+        hit.connect(tail).connect(ignition);
+        hit.addEventListener(
+          'ended',
+          () => {
+            hit.disconnect();
+            tail.disconnect();
+            if (playing === hit) playing = undefined;
+          },
+          { once: true },
+        );
+        playing = hit;
+        hit.start(now, 0, 1.5);
+      },
+      dispose() {
+        playing?.stop();
+        ignition.disconnect();
+      },
+    };
+  }
+  let fighter: ReturnType<typeof createFighterLayers> | undefined;
   const piston = texture('piston', external, 0.59);
   const cabin = texture('cabin', internal, 1.12);
   const highLift = load('flaps');
@@ -101,6 +149,8 @@ export function flightRecordings(
   }
   return {
     update(now: number, mix: AirframeMix, flaps: number) {
+      if (mix.jet) fighter ??= createFighterLayers();
+      fighter?.update(now, mix);
       if (vehicle !== mix.aircraft) {
         vehicle = mix.aircraft;
         last = undefined;
@@ -122,6 +172,7 @@ export function flightRecordings(
     },
     dispose() {
       abort.abort();
+      fighter?.dispose();
       flapMotor?.disconnect();
       motorGain?.disconnect();
     },
