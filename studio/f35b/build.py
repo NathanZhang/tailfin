@@ -415,6 +415,17 @@ def main():
     eye = group("Pilot_Eye_Anchor", parent=airframe)
     eye.location = fg_to_bl(Vector((-4.82, 0.0, 1.12)))
 
+    # The original "arch" also contains the perimeter and aft fairing. Keep
+    # those, removing only the bow above the two sill junctions. The new bow
+    # belongs to CockpitTub so it gets the same finish and contact bake.
+    arch = ext_by_name["arch"]
+    bow = {
+        i
+        for i, v in enumerate(arch["verts"])
+        if 0.17 < v.y - eye.location.y < 0.32 and v.z - eye.location.z > -0.25
+    }
+    arch["faces"] = [face for face in arch["faces"] if not any(i in bow for i, _, _ in face[0])]
+
     # Static fuselage parts (excluding pylons & animated doors/surfaces)
     static_ext_names = [
         "fuselage",

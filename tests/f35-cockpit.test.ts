@@ -145,6 +145,37 @@ describe.each(['f-35b', 'f-35c'] as const)('%s cockpit', (id) => {
   });
 });
 
+it('keeps the F-35B bow against the glass and the exterior skin behind both side liners', async () => {
+  const root = await loadTestModel('f-35b');
+  root.updateMatrixWorld();
+  const eye = root.getObjectByName('Pilot_Eye_Anchor')!.getWorldPosition(new THREE.Vector3());
+  const cast = new THREE.Raycaster();
+  const inside = root.getObjectByName('Cockpit')!.getObjectsByProperty('isMesh', true);
+  const view = (x: number, y: number, z: number) => {
+    cast.set(eye, new THREE.Vector3(x, y, z).normalize());
+    return cast.intersectObject(root);
+  };
+  for (const side of [-1, 1]) {
+    for (const [x, y, z] of [
+      [0, 0.27, -0.267],
+      [0.43, 0.077, -0.249],
+      [0.603, -0.223, -0.221],
+    ] as const) {
+      const hits = view(side * x, y, z);
+      const glass = hits.find((hit) => hit.object.name === 'Canopy')!;
+      expect(inside).toContain(hits[0]?.object);
+      expect(glass.distance - hits[0]!.distance).toBeLessThan(0.035);
+      expect(hits.some((hit) => hit.object.name === 'F35B_Airframe')).toBe(false);
+    }
+    // Sightlines either side of the bow must stay clear when looking out.
+    for (const z of [-0.42, -0.1]) expect(view(side * 0.55, 0, z)[0]?.object.name).toBe('Canopy');
+    for (const z of [-0.31, -0.12, 0.04, 0.18, 0.28]) {
+      for (const y of [-0.32, -0.4, -0.49])
+        expect(inside).toContain(view(side * 0.59, y, z)[0]?.object);
+    }
+  }
+});
+
 function traceScreens() {
   const screens: { angles: number[]; offsets: number[]; labels: string[] }[] = [];
   const noop = () => {};

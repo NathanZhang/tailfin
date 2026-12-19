@@ -310,6 +310,7 @@ export const messages = {
     exterior: 'Exterior',
     span: 'Wingspan',
     speed: 'Sim cruise',
+    speedLimit: 'Sim speed limits',
     current: 'Current aircraft',
     preparing: 'Preparing aircraft…',
     switch: 'Switch aircraft',

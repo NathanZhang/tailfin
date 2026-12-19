@@ -315,6 +315,7 @@ export const messages = {
     exterior: 'Extérieur',
     span: 'Envergure',
     speed: 'Croisière',
+    speedLimit: 'Limites de vitesse',
     current: 'Appareil actuel',
     preparing: 'Préparation de l’appareil…',
     switch: 'Changer d’appareil',

@@ -314,6 +314,7 @@ export const messages = {
     exterior: 'Снаружи',
     span: 'Размах крыла',
     speed: 'Крейсерская',
+    speedLimit: 'Пределы скорости',
     current: 'Текущий самолёт',
     preparing: 'Подготовка самолёта…',
     switch: 'Сменить самолёт',

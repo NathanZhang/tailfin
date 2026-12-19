@@ -315,6 +315,7 @@ export const messages = {
     exterior: 'Buitenkant',
     span: 'Spanwijdte',
     speed: 'Kruissnelheid',
+    speedLimit: 'Snelheidslimieten',
     current: 'Huidig vliegtuig',
     preparing: 'Vliegtuig voorbereiden…',
     switch: 'Wissel van vliegtuig',

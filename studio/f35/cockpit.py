@@ -6,6 +6,7 @@ import bpy
 from _shared.airframe import TAU, AirframePart, group
 from c17.occlusion import bake
 from f35.panels import lighting, pedestal, shoulders
+from f35b.canopy import build_surround
 
 
 class Part(AirframePart):
@@ -182,20 +183,7 @@ def instrument_panel(p, parent, stovl):
                 )
 
 
-# Sampled lower edges of the two source canopies (half-width, height, station).
-B_SILL = [
-    (0, -0.186, -1.09),
-    (0.2, -0.213, -1.068),
-    (0.29, -0.243, -1.042),
-    (0.414, -0.314, -0.983),
-    (0.521, -0.338, -0.741),
-    (0.584, -0.359, -0.535),
-    (0.63, -0.378, -0.335),
-    (0.667, -0.399, -0.144),
-    (0.698, -0.365, 0.216),
-    (0.715, -0.348, 0.396),
-    (0.747, -0.32, 0.658),
-]
+# Sampled lower edge of the C canopy (half-width, height, station).
 C_SILL = [
     (0, -0.47, -1.383),
     (0.117, -0.434, -1.308),
@@ -215,8 +203,7 @@ C_SILL = [
 
 
 def canopy_bow(p):
-    # C windscreen cross-section at 300 mm ahead of the eye. The B airframe
-    # already supplies its own bow. Sweep the outer flange and the two seals
+    # C windscreen cross-section at 300 mm ahead of the eye. Sweep the flange and seals
     # around the transparency along the measured section normals.
     heights = [
         163,
@@ -275,49 +262,50 @@ def canopy_bow(p):
         p.tube((x, h, a[2]), (x, h, b[2] + 0.002), 0.0036, "Machined", 10)
 
 
+def carrier_sidewall(p, side):
+    # Skin the well continuously from the curved pressure seal down to the footwell.
+    ribs = []
+    for x, h, s in C_SILL:
+        w = min(x * 0.9, 0.465)
+        ribs.append(
+            [
+                (side * u, y, s)
+                for u, y in (
+                    (x, h - 0.044),
+                    (x, h),
+                    (x * 0.976, h + 0.009),
+                    (x * 0.935, h - 0.003),
+                    (x * 0.923, h - 0.068),
+                    (w, min(-0.612, h - 0.089)),
+                    (w * 0.98, -0.895),
+                    (0, -0.895),
+                )
+            ]
+        )
+    indices = [p.row(rib) for rib in ribs]
+    for a, b in zip(indices, indices[1:], strict=False):
+        p.bridge(
+            a,
+            b,
+            lambda i: ("Console", "Chassis", "Chassis", "Glare", "Console", "Gasket", "Gasket")[i],
+            False,
+            reverse=side < 0,
+            closed=False,
+        )
+    p.cable([r[2] for r in ribs], 0.009, "Gasket", 14)
+    p.cable([r[3] for r in ribs], 0.004, "Machined")
+    for a, b in zip(ribs[2:], ribs[3:], strict=False):
+        for i in range(4):
+            x, h, s = (u + (v - u) * (i + 0.5) / 4 for u, v in zip(a[3], b[3], strict=True))
+            p.tube((x, h - 0.03, s), (x - side * 0.007, h - 0.03, s), 0.005, "Machined", 8)
+
+
 def shell(p, stovl):
-    edge = B_SILL if stovl else C_SILL
+    if stovl:
+        build_surround(p)
     for side in (-1, 1):
-        # Skin the well continuously from the curved pressure seal down to the footwell.
-        ribs = []
-        for x, h, s in edge:
-            w = min(x * 0.9, 0.465)
-            ribs.append(
-                [
-                    (side * u, y, s)
-                    for u, y in (
-                        (x, h - 0.044),
-                        (x, h),
-                        (x * 0.976, h + 0.009),
-                        (x * 0.935, h - 0.003),
-                        (x * 0.923, h - 0.068),
-                        (w, min(-0.612, h - 0.089)),
-                        (w * 0.98, -0.895),
-                        (0, -0.895),
-                    )
-                ]
-            )
-        indices = [p.row(rib) for rib in ribs]
-        for a, b in zip(indices, indices[1:], strict=False):
-            p.bridge(
-                a,
-                b,
-                lambda i: ("Console", "Chassis", "Chassis", "Glare", "Console", "Gasket", "Gasket")[
-                    i
-                ],
-                False,
-                reverse=side < 0,
-                closed=False,
-            )
-        p.cable([r[2] for r in ribs], 0.009, "Gasket", 14)
-        p.cable([r[3] for r in ribs], 0.004, "Machined")
-        if stovl:
-            p.cable([(side * (x * 0.941), h + 0.012, s) for x, h, s in edge], 0.014, "Grip", 18)
-            p.cable([(side * (x * 0.939), h + 0.024, s) for x, h, s in edge], 0.004, "Glare", 14)
-        for a, b in zip(ribs[2:], ribs[3:], strict=False):
-            for i in range(4):
-                x, h, s = (u + (v - u) * (i + 0.5) / 4 for u, v in zip(a[3], b[3], strict=True))
-                p.tube((x, h - 0.03, s), (x - side * 0.007, h - 0.03, s), 0.005, "Machined", 8)
+        if not stovl:
+            carrier_sidewall(p, side)
         # Raised side consoles with inset switch panels, guarded toggles and vent louvers.
         x = side * 0.354
         p.box((x, -0.738, -0.041), (0.215, 0.3, 0.868), "Casting", 0.022)

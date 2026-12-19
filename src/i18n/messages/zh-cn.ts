@@ -310,6 +310,7 @@ export const messages = {
     exterior: '机外',
     span: '翼展',
     speed: '模拟巡航速度',
+    speedLimit: '模拟速度上限',
     current: '当前机型',
     preparing: '正在准备飞机…',
     switch: '切换机型',

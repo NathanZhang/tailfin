@@ -15,6 +15,7 @@ import { describeFrame, type RevisitControls } from '@/navigation/flight-frame';
 import { createInitialTelemetry } from '@/simulation/flight-atmosphere';
 import { FlybyDialog } from '@/ui/atlas/FlybyDialog';
 import { FlightShortcuts } from '@/ui/menu/FlightShortcuts';
+import { Hangar } from '@/ui/hangar/Hangar';
 import { LiveryStudio } from '@/ui/hangar/LiveryStudio';
 import { PhotoCollage } from '@/ui/album/PhotoCollage';
 import { deferred } from './deferred';
@@ -101,6 +102,33 @@ function flyby() {
 }
 
 describe('Flight menu controls', () => {
+  it('shows the fighter Mach and calibrated airspeed limits in the hangar', async () => {
+    const session = await createLanguageSession({
+      saved: 'zh-CN',
+      languages: ['zh-CN'],
+      save: () => true,
+    });
+    const { handle } = studio();
+    render(
+      <LanguageProvider session={session}>
+        <Hangar
+          aircraft="f-35b"
+          handle={{
+            ...handle,
+            getAircraftCover: vi.fn<FlightRuntime['getAircraftCover']>(),
+            setAircraft: vi.fn<FlightRuntime['setAircraft']>(),
+          }}
+        />
+      </LanguageProvider>,
+    );
+    expect(screen.getAllByText('模拟速度上限')).toHaveLength(2);
+    expect(screen.getByText('Mach 1.6 / 630 KCAS')).toBeDefined();
+    expect(screen.getByText('Mach 1.6 / 700 KCAS')).toBeDefined();
+    expect(screen.getAllByText('模拟巡航速度')).toHaveLength(2);
+    expect(screen.getByText('213 kt')).toBeDefined();
+    expect(screen.getByText('450 kt')).toBeDefined();
+  });
+
   it('keeps the chosen shortcut tab as the controller connects and disconnects', async () => {
     const user = userEvent.setup();
     let connected = false;

@@ -15,13 +15,18 @@ const fleet = HANGAR_AIRCRAFT.map((id) => ({
   name: aircraftName(id),
 }));
 
+type HangarControls = Pick<
+  FlightRuntime,
+  'getFinish' | 'getAircraftCover' | 'setAircraft' | 'applyFinish' | 'inspectAircraft'
+>;
+
 function AircraftCover({
   item,
   handle,
   inside,
 }: {
   item: (typeof fleet)[number];
-  handle: FlightRuntime;
+  handle: HangarControls;
   inside: boolean;
 }) {
   const finish = handle.getFinish(item.id);
@@ -56,7 +61,7 @@ function AircraftCover({
   );
 }
 
-export function Hangar({ handle, aircraft }: { handle: FlightRuntime; aircraft: AircraftId }) {
+export function Hangar({ handle, aircraft }: { handle: HangarControls; aircraft: AircraftId }) {
   const { t, format } = useUi();
   const [studio, setStudio] = useState<AircraftId>();
   const [sessionOnly, setSessionOnly] = useState<AircraftId>();
@@ -102,8 +107,20 @@ export function Hangar({ handle, aircraft }: { handle: FlightRuntime; aircraft: 
                 <dd>{format.number(item.span)} m</dd>
               </div>
               <div>
-                <dt>{t('hangar.speed')}</dt>
-                <dd>{format.number(item.motion.cruiseKt)} kt</dd>
+                {'jet' in item.motion ? (
+                  <>
+                    <dt>{t('hangar.speedLimit')}</dt>
+                    <dd>
+                      Mach {format.number(item.motion.jet.maximumMach)} /{' '}
+                      {format.number(item.motion.maximumKt)} KCAS
+                    </dd>
+                  </>
+                ) : (
+                  <>
+                    <dt>{t('hangar.speed')}</dt>
+                    <dd>{format.number(item.motion.cruiseKt)} kt</dd>
+                  </>
+                )}
               </div>
               {item.paintable && (
                 <div>

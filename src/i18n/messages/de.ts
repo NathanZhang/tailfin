@@ -314,6 +314,7 @@ export const messages = {
     exterior: 'Außenansicht',
     span: 'Spannweite',
     speed: 'Reisetempo',
+    speedLimit: 'Tempogrenzen',
     current: 'Aktuelles Flugzeug',
     preparing: 'Flugzeug wird vorbereitet…',
     switch: 'Flugzeug wechseln',

@@ -313,6 +313,7 @@ export const messages = {
     exterior: 'Exterior',
     span: 'Envergadura',
     speed: 'Cruzeiro',
+    speedLimit: 'Limites de velocidade',
     current: 'Aeronave atual',
     preparing: 'Preparando aeronave…',
     switch: 'Trocar aeronave',

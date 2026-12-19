@@ -310,6 +310,7 @@ export const messages = {
     exterior: '기체 외부',
     span: '날개 폭',
     speed: '순항 속도',
+    speedLimit: '속도 제한',
     current: '현재 항공기',
     preparing: '항공기 준비 중…',
     switch: '항공기 변경',
