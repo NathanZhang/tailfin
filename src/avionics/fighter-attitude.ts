@@ -1,3 +1,4 @@
+import { soundSpeedKt } from '@/simulation/flight-atmosphere';
 import type { FlightTelemetry } from '@/contracts';
 import {
   black,
@@ -152,16 +153,7 @@ export function primary(c: Context, f: FlightTelemetry, glass: CanvasGradient) {
   text(c, value(f.baroInHg, 2), 861, 114, green, 14);
   text(c, 'FT', 927, 114, cyan, 13);
   text(c, 'M', 338, 313, cyan, 13, 'left');
-  // TAS in knots, local speed of sound from the simulated outside air temperature.
-  text(
-    c,
-    value((f.tasKt * 0.514444) / Math.sqrt(1.4 * 287.05 * (f.oatC + 273.15)), 2),
-    338,
-    337,
-    green,
-    15,
-    'left',
-  );
+  text(c, value(f.tasKt / soundSpeedKt(f.oatC), 2), 338, 337, green, 15, 'left');
 }
 
 export function standby(c: Context, f: FlightTelemetry) {

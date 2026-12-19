@@ -25,7 +25,7 @@ export const RAD_TO_DEG = 180 / Math.PI;
 
 const ISA_SEA_LEVEL_TEMP_K = 288.15;
 const ISA_TROPOPAUSE_M = 11000;
-const ISA_TROPOPAUSE_TEMP_K = 216.65;
+const ISA_TROPOPAUSE_TEMP_K = CRUISE_ISA_OAT_C + 273.15;
 const ISA_LAPSE_K_PER_M = 0.0065;
 const ISA_DENSITY_EXP = 4.25588;
 const ISA_TROPOPAUSE_SIGMA = Math.pow(
@@ -146,13 +146,56 @@ export function sampleIsaAtmosphere(altitudeMeters: number): { sigma: number; oa
   if (h <= ISA_TROPOPAUSE_M) {
     const tempRatio = Math.max(0.5, 1 - (ISA_LAPSE_K_PER_M * h) / ISA_SEA_LEVEL_TEMP_K);
     const sigma = Math.pow(tempRatio, ISA_DENSITY_EXP);
-    const oatC = 15 - (h * METERS_TO_FEET * 1.98) / 1000;
+    const oatC = 15 - h * ISA_LAPSE_K_PER_M;
     return { sigma, oatC };
   }
   const dh = h - ISA_TROPOPAUSE_M;
   const sigma =
     ISA_TROPOPAUSE_SIGMA * Math.exp((-GRAVITY * dh) / (GAS_CONSTANT_AIR * ISA_TROPOPAUSE_TEMP_K));
   return { sigma, oatC: CRUISE_ISA_OAT_C };
+}
+
+export function soundSpeedKt(oatC: number): number {
+  return Math.sqrt(1.4 * GAS_CONSTANT_AIR * (oatC + 273.15)) * MPS_TO_KT;
+}
+
+const SEA_LEVEL_SOUND_KT = soundSpeedKt(15);
+
+// SFTE Flight Test Engineering Reference Handbook §§4.1, 4.4. Impact
+// pressure / static pressure, including the normal shock above Mach 1.
+function impactRatio(mach: number): number {
+  const m2 = mach * mach;
+  if (mach <= 1) return (1 + 0.2 * m2) ** 3.5 - 1;
+  return (1.2 * m2) ** 3.5 / ((7 * m2 - 1) / 6) ** 2.5 - 1;
+}
+
+function machFromImpact(ratio: number): number {
+  if (ratio <= impactRatio(1)) return Math.sqrt(5 * ((1 + ratio) ** (2 / 7) - 1));
+  // The supersonic branch is monotonic. Converge to better than 0.001 kt.
+  let lo = 1;
+  let hi = Math.sqrt(1 + ratio);
+  for (let i = 0; i < 24; i++) {
+    const mid = (lo + hi) / 2;
+    if (impactRatio(mid) < ratio) lo = mid;
+    else hi = mid;
+  }
+  return (lo + hi) / 2;
+}
+
+type Atmosphere = ReturnType<typeof sampleIsaAtmosphere>;
+
+function pressureRatio(air: Atmosphere) {
+  return air.sigma * ((air.oatC + 273.15) / ISA_SEA_LEVEL_TEMP_K);
+}
+
+export function calibratedSpeedKt(tasKt: number, air: Atmosphere): number {
+  const impact = impactRatio(tasKt / soundSpeedKt(air.oatC)) * pressureRatio(air);
+  return SEA_LEVEL_SOUND_KT * machFromImpact(impact);
+}
+
+export function trueSpeedKt(casKt: number, air: Atmosphere): number {
+  const impact = impactRatio(casKt / SEA_LEVEL_SOUND_KT) / pressureRatio(air);
+  return soundSpeedKt(air.oatC) * machFromImpact(impact);
 }
 
 export function getWeatherTurbulenceScale(weather: WeatherPreset): number {
@@ -347,9 +390,10 @@ export function writeFlightTelemetry(
   telemetry: FlightTelemetry,
   input: TelemetryWriteInput,
 ): FlightTelemetry {
-  const { sigma, oatC } = sampleIsaAtmosphere(input.posY);
+  const air = sampleIsaAtmosphere(input.posY);
   const tasKt = input.speedMps * MPS_TO_KT;
-  const iasKt = tasKt * Math.sqrt(sigma);
+  // Ideal pitot system for fighters. Slower aircraft retain the EAS approximation.
+  const iasKt = telemetry.jet ? calibratedSpeedKt(tasKt, air) : tasKt * Math.sqrt(air.sigma);
   const speedRatio = clamp(120 / Math.max(70, iasKt), 0.72, 2.2);
   const aoaDeg = clamp(
     1.8 * speedRatio * input.loadFactorBase - input.flapsActual * 1.4,
@@ -378,7 +422,7 @@ export function writeFlightTelemetry(
   telemetry.posY = input.posY;
   telemetry.posZ = input.posZ;
   telemetry.region = input.region;
-  telemetry.oatC = oatC;
+  telemetry.oatC = air.oatC;
   telemetry.baroInHg = STD_BARO_INHG;
   telemetry.activeWaypoint = input.activeWaypoint;
   telemetry.tourWaypointIndex = input.tourWaypointIndex;

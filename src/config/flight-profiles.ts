@@ -1,3 +1,5 @@
+// Speeds are KTAS except for augmented jets, whose limits and full-flap
+// targets are KCAS. Clean cruise is always KTAS.
 interface SpeedEnvelope {
   readonly minimumKt: number;
   readonly cruiseKt: number;
@@ -22,6 +24,7 @@ export interface JetTelemetry {
 }
 
 export interface AugmentedTurbofan {
+  readonly maximumMach: number;
   readonly militaryN: number;
   readonly maximumN: number;
   readonly massKg: number;
@@ -171,9 +174,12 @@ const LBF_TO_N = 4.448221615;
 export const MILITARY_DETENT = 0.82;
 export const STOVL_NOZZLE = { start: 0.35, travelDeg: 95 } as const;
 
+// Lockheed Martin F-35 Fast Facts (May 2020), p. 2, and FlightGlobal's
+// Feb 2013 interview with Billie Flynn (700 KCAS for C, 630 for B).
 export const FIGHTER_CRUISE = {
   ...HEAVY_CRUISE,
   jet: {
+    maximumMach: 1.6,
     militaryN: 28000 * LBF_TO_N,
     maximumN: 43000 * LBF_TO_N,
     massKg: 22000,
@@ -181,7 +187,7 @@ export const FIGHTER_CRUISE = {
   },
   minimumKt: 165,
   cruiseKt: 460,
-  maximumKt: 650,
+  maximumKt: 700,
   fullFlaps: { minimumKt: 125, cruiseKt: 190, maximumKt: 245 },
   speedResponse: 0.55,
   turbulence: 0.7,
@@ -198,7 +204,9 @@ export const FIGHTER_CRUISE = {
 
 export const FIGHTER_B_CRUISE = {
   ...FIGHTER_CRUISE,
+  maximumKt: 630,
   jet: {
+    ...FIGHTER_CRUISE.jet,
     militaryN: 27000 * LBF_TO_N,
     maximumN: 41000 * LBF_TO_N,
     massKg: 20000,

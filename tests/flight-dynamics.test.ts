@@ -1,3 +1,4 @@
+import { loadTestModel } from './glb';
 import { Group, PerspectiveCamera } from 'three/webgpu';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { CAMERA_SHOTS, METERS_TO_FEET } from '@/config/constants';
@@ -93,6 +94,42 @@ afterEach(() => {
 });
 
 describe('flight dynamics and presentation', () => {
+  it.each(['f-35b', 'f-35c'] as const)(
+    'flies the %s mesh and chase camera at TAS through an origin shift',
+    async (id) => {
+      const mesh = await loadTestModel(id);
+      const { flight, step, frame, key } = simulator({ initialAircraft: id });
+      flight.attachAircraft(mesh, id);
+      flight.teleportToGlobalSpawn({ ...fjord, altM: 6000 });
+      frame.autopilot = false;
+      key('Equal');
+      const startX = mesh.position.x;
+      let integrated = 0;
+      for (let i = 0; i < 1000; i++) {
+        const before = flight.getTelemetry().tasKt;
+        const after = step(0.2).tasKt;
+        integrated += 0.2 * (before + after) * 0.5 * KT_TO_MPS;
+      }
+      expect(mesh.position.x - startX).toBeCloseTo(integrated, 0);
+      key('Equal', false);
+      const f = flight.getTelemetry();
+      const meters = ((f.tasKt * 1852) / 3600) * 10;
+      expect(meters).toBeGreaterThan(4000);
+      const start = mesh.position.clone();
+      const cameraStart = frame.camera.position.clone();
+      const shift = start.clone().setY(0);
+      flight.applyOriginShift(shift.x, shift.z);
+      for (let i = 0; i < 600; i++) step();
+      const end = mesh.getWorldPosition(mesh.position.clone()).add(shift);
+      expect(end.distanceTo(start)).toBeCloseTo(meters, 0);
+      expect(frame.camera.position.clone().add(shift).distanceTo(cameraStart)).toBeCloseTo(
+        meters,
+        0,
+      );
+      expect(mesh.position.toArray()).toEqual([f.posX, f.posY, f.posZ]);
+    },
+  );
+
   it('uses the selected motion before the mesh loads and does not restart for a mesh refresh', () => {
     const factory = vi.fn<FlightModelFactory>(createFlightModel);
     const { flight, step, key } = simulator({ initialAircraft: 'a350-1000' }, factory);

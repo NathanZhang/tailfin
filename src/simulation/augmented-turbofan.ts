@@ -1,9 +1,4 @@
-import {
-  MILITARY_DETENT,
-  STOVL_NOZZLE,
-  type FixedWingProfile,
-  type JetTelemetry,
-} from '@/config/flight-profiles';
+import { MILITARY_DETENT, STOVL_NOZZLE, type FixedWingProfile } from '@/config/flight-profiles';
 import {
   clamp,
   computeClimbThrottleOffset,
@@ -12,6 +7,8 @@ import {
   GRAVITY,
   KT_TO_MPS,
   sampleIsaAtmosphere,
+  soundSpeedKt,
+  trueSpeedKt,
 } from './flight-atmosphere';
 import type { Propulsion, PropulsionInput } from './propulsion';
 
@@ -26,22 +23,58 @@ function coreDemand(lever: number, idle: number) {
   return clamp((lever - idle) / (MILITARY_DETENT - idle), 0, 1);
 }
 
-function lapse(altitudeM: number) {
-  return sampleIsaAtmosphere(altitudeM).sigma ** 0.7;
+// The airframe is limited by calibrated airspeed down low and Mach up high.
+// Keep the assisted dry-power equilibrium subsonic as the TAS limit rises.
+// The dry power transition and drag curve approximate assisted flight.
+const DRY_MACH = 0.98;
+
+function jetEnvelope(
+  profile: FixedWingProfile,
+  altitudeM: number,
+  minKt: number,
+  maxKt: number,
+  flaps: number,
+) {
+  const { militaryN, maximumN, maximumMach } = profile.jet!;
+  const air = sampleIsaAtmosphere(altitudeM);
+  const sound = soundSpeedKt(air.oatC);
+  const minSpeed = trueSpeedKt(minKt, air) * KT_TO_MPS;
+  // Keep full-flap flight subsonic even above the selectable cruise levels.
+  const machLimit = maximumMach + flaps * (DRY_MACH - maximumMach);
+  const maxSpeed = Math.min(trueSpeedKt(maxKt, air), machLimit * sound) * KT_TO_MPS;
+  const drySpeed = Math.min(
+    maxSpeed * Math.sqrt(militaryN / maximumN),
+    DRY_MACH * sound * KT_TO_MPS,
+  );
+  const cruiseKt =
+    profile.cruiseKt + flaps * (trueSpeedKt(profile.fullFlaps.cruiseKt, air) - profile.cruiseKt);
+  const cruiseSpeed = clamp(cruiseKt * KT_TO_MPS, minSpeed, drySpeed);
+  const cruiseN = militaryN * (cruiseSpeed / drySpeed) ** 2;
+  const idleN = militaryN * (minSpeed / drySpeed) ** 2;
+  return { available: air.sigma ** 0.7, minSpeed, maxSpeed, drySpeed, cruiseSpeed, cruiseN, idleN };
 }
 
-export function jetRpm(profile: FixedWingProfile, spool: number) {
+function jetRpm(profile: FixedWingProfile, spool: number) {
   const { idle } = profile.throttle;
   return profile.rpm.base + (idle + spool * (1 - idle)) * profile.rpm.throttleGain;
 }
 
-export function cruiseJet(profile: FixedWingProfile, altitudeM: number): JetTelemetry {
+export function cruiseJet(profile: FixedWingProfile, altitudeM: number): Propulsion {
+  const { available, cruiseN, cruiseSpeed } = jetEnvelope(
+    profile,
+    altitudeM,
+    profile.minimumKt,
+    profile.maximumKt,
+    0,
+  );
+  const throttle = profile.throttle.trim!;
+  const spool = coreDemand(throttle, profile.throttle.idle);
   return {
-    spool: coreDemand(profile.throttle.trim!, profile.throttle.idle),
-    afterburner: 0,
-    axialThrustN:
-      profile.jet!.maximumN * lapse(altitudeM) * (profile.cruiseKt / profile.maximumKt) ** 2,
-    conversion: 0,
+    jet: { spool, afterburner: 0, axialThrustN: cruiseN * available, conversion: 0 },
+    throttle,
+    targetSpeedKt: cruiseSpeed / KT_TO_MPS,
+    speedMps: cruiseSpeed,
+    rpm: jetRpm(profile, spool),
   };
 }
 
@@ -67,23 +100,25 @@ export function stepJet(
     : 0;
   const angle = STOVL_NOZZLE.travelDeg * DEG_TO_RAD * ramp(conversion, STOVL_NOZZLE.start, 1);
   const axial = Math.max(0, Math.cos(angle));
-  const available = lapse(input.altitudeM);
-  // Fit effective quadratic drag to the existing assisted envelope. Scale
-  // dry thrust through idle, level cruise and military power at the detent.
-  const cruiseKt = profile.cruiseKt + flapsActual * (profile.fullFlaps.cruiseKt - profile.cruiseKt);
-  const cruiseN = maximumN * (profile.cruiseKt / profile.maximumKt) ** 2;
-  const idleN = maximumN * (profile.minimumKt / profile.maximumKt) ** 2;
+  const { available, minSpeed, maxSpeed, drySpeed, cruiseSpeed, cruiseN, idleN } = jetEnvelope(
+    profile,
+    input.altitudeM,
+    minKt,
+    maxKt,
+    flapsActual,
+  );
   const trimSpool = coreDemand(trim, idle);
   // The assisted autothrottle targets cruise without lighting the augmentor.
-  const speedError = cruiseKt * KT_TO_MPS - state.speedMps;
+  const speedError = cruiseSpeed - state.speedMps;
   const autoLever = clamp(
-    trim + computeClimbThrottleOffset(verticalSpeedMps) + speedError * 0.005 + 0.08 * flapsActual,
+    trim + computeClimbThrottleOffset(verticalSpeedMps) + speedError * 0.005,
     idle,
     MILITARY_DETENT,
   );
-  const dragScale = maximumN * available * (1 + 0.08 * (loadFactor ** 2 - 1));
-  const maxSpeed = maxKt * KT_TO_MPS;
-  const minSpeed = minKt * KT_TO_MPS;
+  const dragScale = available * (1 + 0.08 * (loadFactor ** 2 - 1));
+  // Above the dry equilibrium, leave some excess thrust to reach the
+  // airframe limit in finite time with full reheat.
+  const highSpeedSlope = (0.7 * (maximumN - militaryN)) / (maxSpeed - drySpeed);
   let { spool, afterburner, axialThrustN } = previous;
 
   const count = Math.ceil(dt * 120);
@@ -108,12 +143,17 @@ export function stepJet(
         ? idleN + (cruiseN - idleN) * (spool / trimSpool)
         : cruiseN + (militaryN - cruiseN) * ((spool - trimSpool) / (1 - trimSpool));
     axialThrustN = (dryN + (maximumN - militaryN) * afterburner) * available * axial;
-    const dragN = dragScale * (state.speedMps / maxSpeed) ** 2;
+    const dragN =
+      dragScale *
+      (state.speedMps <= drySpeed
+        ? militaryN * (state.speedMps / drySpeed) ** 2
+        : militaryN + highSpeedSlope * (state.speedMps - drySpeed));
     const climb = clamp(verticalSpeedMps / state.speedMps, -1, 1);
     const acceleration = (axialThrustN - dragN) / massKg - GRAVITY * climb;
     // Let flap extension bleed excess speed smoothly, even from full reheat.
     const ceiling = Math.max(maxSpeed, state.speedMps - 9 * h);
-    state.speedMps = clamp(state.speedMps + Math.max(-12, acceleration) * h, minSpeed, ceiling);
+    const floor = Math.min(minSpeed, state.speedMps + 3 * h);
+    state.speedMps = clamp(state.speedMps + Math.max(-12, acceleration) * h, floor, ceiling);
   }
   state.jet = { spool, afterburner, axialThrustN, conversion };
   state.rpm = jetRpm(profile, spool);

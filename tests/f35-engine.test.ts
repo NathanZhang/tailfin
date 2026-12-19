@@ -4,6 +4,13 @@ import { fighterLevels, ignitionDetector } from '@/audio/fighter-engine';
 import { listenerMix } from '@/audio/listener-mix';
 import { FLEET } from '@/config/fleet.catalog';
 import { HEAVY_CRUISE, MILITARY_DETENT } from '@/config/flight-profiles';
+import {
+  calibratedSpeedKt,
+  MPS_TO_KT,
+  sampleIsaAtmosphere,
+  soundSpeedKt,
+  trueSpeedKt,
+} from '@/simulation/flight-atmosphere';
 import { createFlightModel, type MotionStep } from '@/simulation/flight-model';
 import {
   cruisePropulsion,
@@ -113,6 +120,105 @@ const controls: MotionStep = {
   throttleAxis: 1,
   level: false,
 };
+describe('fighter air data', () => {
+  it('matches sea level and stays continuous through sonic pitot flow', () => {
+    const sea = sampleIsaAtmosphere(0);
+    const high = sampleIsaAtmosphere(6096);
+    for (const kt of [165, 460, 630, 700]) {
+      expect(calibratedSpeedKt(kt, sea)).toBeCloseTo(kt, 3);
+    }
+    const sound = soundSpeedKt(high.oatC);
+    const readings = [sound - 0.01, sound, sound + 0.01].map((tas) => calibratedSpeedKt(tas, high));
+    expect(readings[0]).toBeLessThan(readings[1]!);
+    expect(readings[1]).toBeLessThan(readings[2]!);
+    expect(readings[2]! - readings[0]!).toBeLessThan(0.03);
+    for (const cas of [245, 630, 700]) {
+      expect(calibratedSpeedKt(trueSpeedKt(cas, high), high)).toBeCloseTo(cas, 3);
+    }
+  });
+});
+
+describe.each([
+  ['f-35b', 630, 800.6, 1.303],
+  ['f-35c', 700, 892.4, 1.453],
+] as const)('%s flight envelope', (id, limit, tasAt20k, machAt20k) => {
+  it('limits level flight by KCAS at sea level and 20,000 ft, then Mach at altitude', () => {
+    for (const [altitude, tas, cas, mach] of [
+      [0, limit, limit, limit / 661.48],
+      [6096, tasAt20k, limit, machAt20k],
+      [12000, 917.7, 533.9, 1.6],
+    ] as const) {
+      const { state, fly } = runEngine(id, altitude, 0.2);
+      const air = sampleIsaAtmosphere(altitude);
+      fly(10);
+      expect(state.speedMps * MPS_TO_KT).toBeCloseTo(460, 6);
+      fly(1, { throttleAxis: 1 });
+      fly(360);
+      const actual = state.speedMps * MPS_TO_KT;
+      expect(actual).toBeCloseTo(tas, 1);
+      expect(calibratedSpeedKt(actual, air)).toBeCloseTo(cas, 1);
+      expect(actual / soundSpeedKt(air.oatC)).toBeCloseTo(mach, 3);
+    }
+  });
+
+  it('keeps dry power subsonic and respects the assisted low-speed and flap limits', () => {
+    const { state, fly } = runEngine(id, 6096, 0.2);
+    const air = sampleIsaAtmosphere(6096);
+    const cas = () => calibratedSpeedKt(state.speedMps * MPS_TO_KT, air);
+    state.throttle = MILITARY_DETENT;
+    expect(fly(240).afterburner).toBe(0);
+    expect(state.speedMps * MPS_TO_KT).toBeLessThan(soundSpeedKt(air.oatC));
+    fly(900, { throttleAxis: -1 });
+    expect(cas()).toBeCloseTo(165, 0);
+    fly(180, { throttleAxis: 1 });
+    const fast = cas();
+    fly(0.2, { flapsActual: 1 });
+    expect(cas()).toBeLessThan(fast);
+    expect(cas()).toBeGreaterThan(fast - 5);
+    fly(120, { flapsActual: 1 });
+    expect(cas()).toBeCloseTo(245, 2);
+    fly(240, { flapsActual: 1, throttleAxis: -1 });
+    expect(cas()).toBeCloseTo(125, 0);
+  });
+
+  it('keeps 3D travel at TAS during altitude changes and pitch handovers', () => {
+    const model = createFlightModel(FLEET[id].motion, { ...environment, initialTargetAltM: 6000 });
+    model.setTargetAltitude(12000);
+    const dt = 1 / 60;
+    let maxError = 0;
+    for (let i = 0; i < 900; i++) {
+      if (i === 420) model.setTargetAltitude(4000);
+      const { x, y, z } = model.pose;
+      const before = model.telemetry.tasKt;
+      model.step({
+        ...controls,
+        dt,
+        elapsed: i * dt,
+        throttleAxis: 0,
+        pitchAxis: i === 360 || i === 800 ? 1 : 0,
+      });
+      const p = model.pose;
+      const distance = Math.hypot(p.x - x, p.y - y, p.z - z);
+      const expected = ((before + model.telemetry.tasKt) * 0.5) / MPS_TO_KT;
+      maxError = Math.max(maxError, Math.abs(distance / dt - expected));
+    }
+    expect(maxError).toBeLessThan(0.05);
+    expect(model.pose.vy).toBeLessThan(0);
+  });
+
+  it('accelerates the aircraft and its cockpit indication together after manual throttle release', () => {
+    const model = createFlightModel(FLEET[id].motion, { ...environment, initialTargetAltM: 6000 });
+    const f = model.telemetry;
+    for (let i = 0; i < 1000; i++) {
+      model.step({ ...controls, elapsed: i * 0.2, dt: 0.2, throttleAxis: i < 5 ? 1 : 0 });
+    }
+    expect(f.iasKt).toBeCloseTo(limit, 1);
+    expect(f.tasKt).toBeGreaterThan(790);
+    expect(Math.hypot(model.pose.vx, model.pose.vz) * MPS_TO_KT).toBeCloseTo(f.tasKt, 5);
+    expect(f.jet?.afterburner).toBeCloseTo(1);
+  });
+});
+
 describe('delivered engine state', () => {
   it('drives motion, light, shock cells and audio together, inhibits reheat before swivel and restores after stowing', () => {
     const model = createFlightModel(FLEET['f-35b'].motion, environment);
@@ -169,6 +275,17 @@ describe('F135 audio', () => {
       0,
       front,
     );
+  it.each(['f-35b', 'f-35c'] as const)(
+    'keeps %s wind responsive past 440 KIAS with steady engine power',
+    (id) => {
+      const wind = (iasKt: number) =>
+        listenerMix(id, 'cockpit', { ...telemetry, iasKt }, 0, 0).speed;
+      expect(wind(440)).toBeLessThan(wind(550));
+      expect(wind(550)).toBeLessThan(wind(630));
+      expect(wind(630)).toBeLessThan(wind(700));
+      expect(wind(NaN)).toBe(0);
+    },
+  );
   it('projects the inlet forward and reheat aft, with a quieter cockpit and a dry fallback', () => {
     const rear = fighterLevels(mix(1));
     const nose = fighterLevels(mix(1, 1));

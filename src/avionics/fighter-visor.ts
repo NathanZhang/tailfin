@@ -2,6 +2,7 @@ import type { DisposableBag } from '@engine/core/disposable';
 import { createPaint } from '@engine/three/canvas-texture';
 import { cameraProjectionMatrix, positionLocal, vec4 } from 'three/tsl';
 import * as THREE from 'three/webgpu';
+import { soundSpeedKt } from '@/simulation/flight-atmosphere';
 import type { FlightTelemetry } from '@/contracts';
 import { HUD_LAYER } from '@/config/constants';
 import { bearing, box, path, rad, text, value, type Context } from './fighter-symbols';
@@ -82,12 +83,16 @@ export function createFighterVisor(bag: DisposableBag) {
     path(c, ink, 2.1, -27, 0, -14, 0, -8, 6, 0, -3, 8, 6, 14, 0, 27, 0);
     box(c, -370, -19, 86, 38, ink, 2.1);
     box(c, 284, -19, 114, 38, ink, 2.1);
+    // Keep the visor data above the panel's TAS and engine readouts.
+    text(c, 'G ' + value(f.gLoad, 1), -362, -92, ink, 15, 'left');
+    text(c, 'AOA ' + value(f.aoaDeg, 1), -362, -66, ink, 15, 'left');
+    text(c, 'KIAS', -327, -37, ink, 13);
+    text(c, 'M ' + value(f.tasKt / soundSpeedKt(f.oatC), 2), -327, 34, ink, 15);
     text(c, value(f.iasKt), -327, 0, ink, 19);
+    text(c, 'R ' + value(f.aglFt), 294, -92, ink, 15, 'left');
+    text(c, value(f.vsiFpm), 294, -66, ink, 15, 'left');
+    text(c, 'FT', 341, -37, ink, 13);
     text(c, value(f.altFt), 341, 0, ink, 19);
-    text(c, 'G ' + value(f.gLoad, 1), -362, 58, ink, 15, 'left');
-    text(c, 'AOA ' + value(f.aoaDeg, 1), -362, 84, ink, 15, 'left');
-    text(c, value(f.vsiFpm), 294, 58, ink, 15, 'left');
-    text(c, 'R ' + value(f.aglFt), 294, 84, ink, 15, 'left');
     if (Number.isFinite(f.headingDeg)) {
       const start = Math.round(f.headingDeg / 5);
       for (let i = start - 3; i <= start + 3; i++) {

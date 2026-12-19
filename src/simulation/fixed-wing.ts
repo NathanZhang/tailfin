@@ -159,6 +159,24 @@ export function createFixedWingModel(
     telemetry.altMode = altitudeMode();
   }
 
+  // Use one velocity for the integrated track, the rendered rig and weather.
+  // During altitude capture and pitch handover a jet spends part of its TAS
+  // on vertical motion. Other assisted profiles prescribe horizontal speed.
+  function syncTrackVelocity(speedMps: number): void {
+    if (longitudinal.mode === 'pitch' && !profile.jet) {
+      pose.vx = forwardVec.x * speedMps;
+      pose.vz = forwardVec.z * speedMps;
+      return;
+    }
+    let horizontal = speedMps;
+    if (profile.jet) {
+      pose.vy = clamp(pose.vy, -speedMps, speedMps);
+      horizontal = Math.sqrt(Math.max(0, speedMps ** 2 - pose.vy ** 2));
+    }
+    pose.vx = -Math.sin(trackEuler.yawRad) * horizontal;
+    pose.vz = -Math.cos(trackEuler.yawRad) * horizontal;
+  }
+
   function syncTelemetry(groundY: number, loadFactorBase: number): void {
     quatForward(trackQuat, forwardVec);
     quatToEulerYXZ(trackQuat, trackEuler);
@@ -166,13 +184,7 @@ export function createFixedWingModel(
     lateral.setBankAngle(trackEuler.bankRightRad);
     copyQuatRotatedLocalY(trackQuat, -lateral.noseRightRad, airframeQuat);
     quatToEulerYXZ(airframeQuat, airframeEuler);
-    if (longitudinal.mode === 'altitude') {
-      pose.vx = -Math.sin(trackEuler.yawRad) * engine.speedMps;
-      pose.vz = -Math.cos(trackEuler.yawRad) * engine.speedMps;
-    } else {
-      pose.vx = forwardVec.x * engine.speedMps;
-      pose.vz = forwardVec.z * engine.speedMps;
-    }
+    syncTrackVelocity(engine.speedMps);
     pose.yawRad = airframeEuler.yawRad;
     pose.pitchRad = airframeEuler.pitchRad;
     pose.bankRightRad = airframeEuler.bankRightRad;
@@ -315,6 +327,7 @@ export function createFixedWingModel(
     }
     if (rollAxis !== 0 || pitchAxis !== 0 || rudderAxis !== 0 || level) setAutopilot(false);
     flapsActual = damp(flapsActual, flapsTarget, 2.8, dt);
+    const initialSpeed = engine.speedMps;
     const loadFactorBase = stepLongitudinalPropulsion(profile, engine, {
       dt,
       altitudeM: pose.y,
@@ -349,6 +362,7 @@ export function createFixedWingModel(
       level,
       speedMps: engine.speedMps,
       targetAltitudeM: effectiveTargetAltM,
+      conserveAirspeed: !!profile.jet,
       heaveM: heave,
       pitch: profile.pitch,
       tuning: profile.longitudinal,
@@ -359,6 +373,9 @@ export function createFixedWingModel(
 
     const count = Math.ceil(dt * 120);
     const h = dt / count;
+    // Interpolate the jet's delivered speed across the attitude substeps so
+    // a long rendered frame does not apply the final speed to the whole path.
+    const speedStep = profile.jet ? (engine.speedMps - initialSpeed) / count : 0;
     let pitchDemandSum = 0;
     for (let i = 0; i < count; i++) {
       quatToEulerYXZ(trackQuat, trackEuler);
@@ -370,15 +387,8 @@ export function createFixedWingModel(
         longitudinal.takePitch(pose, engine.speedMps, forwardVec.y);
       }
 
-      const prevVx =
-        longitudinal.mode === 'altitude'
-          ? -Math.sin(trackEuler.yawRad) * engine.speedMps
-          : forwardVec.x * engine.speedMps;
-      const prevVy = pose.vy;
-      const prevVz =
-        longitudinal.mode === 'altitude'
-          ? -Math.cos(trackEuler.yawRad) * engine.speedMps
-          : forwardVec.z * engine.speedMps;
+      if (i === 0 && !profile.jet) syncTrackVelocity(engine.speedMps);
+      const { vx: prevVx, vy: prevVy, vz: prevVz } = pose;
 
       const lat = lateral.stepSubstep(h, lateralInput, trackEuler.bankRightRad);
       const lon = longitudinal.stepSubstep(
@@ -403,21 +413,15 @@ export function createFixedWingModel(
 
       quatToEulerYXZ(trackQuat, trackEuler);
       quatForward(trackQuat, forwardVec);
-      let nextVx: number;
-      let nextVz: number;
+      const speedMps = engine.speedMps - (count - 1 - i) * speedStep;
       if (longitudinal.mode === 'pitch') {
         longitudinal.dampTransfer(h);
-        pose.vy = forwardVec.y * engine.speedMps + longitudinal.transferMps;
-        nextVx = forwardVec.x * engine.speedMps;
-        nextVz = forwardVec.z * engine.speedMps;
-      } else {
-        nextVx = -Math.sin(trackEuler.yawRad) * engine.speedMps;
-        nextVz = -Math.cos(trackEuler.yawRad) * engine.speedMps;
+        pose.vy = forwardVec.y * speedMps + longitudinal.transferMps;
       }
-
-      pose.x += (prevVx + nextVx) * 0.5 * h;
+      syncTrackVelocity(speedMps);
+      pose.x += (prevVx + pose.vx) * 0.5 * h;
       pose.y += (prevVy + pose.vy) * 0.5 * h;
-      pose.z += (prevVz + nextVz) * 0.5 * h;
+      pose.z += (prevVz + pose.vz) * 0.5 * h;
     }
 
     const pitchDemand = pitchDemandSum / count;

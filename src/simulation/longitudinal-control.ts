@@ -10,10 +10,13 @@ import {
 import type { FlightModel, MotionPose } from './flight-model';
 
 const VERTICAL_SPEED_RESPONSE = 1.65;
+const DESCENT_PITCH = -8.5 * DEG_TO_RAD;
+const CLIMB_PITCH = 10.5 * DEG_TO_RAD;
 
 export interface LongitudinalStep extends AttitudeStep {
   pitchAxis: number;
   speedMps: number;
+  conserveAirspeed?: boolean;
   targetAltitudeM: number;
   heaveM: number;
   tuning: FixedWingProfile['longitudinal'];
@@ -65,12 +68,25 @@ export class LongitudinalControl {
     const { pitchAxis, speedMps, targetAltitudeM, heaveM } = input;
     let automaticPitch: number | null = null;
     if (this.mode === 'altitude') {
-      const desiredVs = computeTargetVerticalSpeedMps(pose.y, targetAltitudeM, heaveM);
+      let desiredVs = computeTargetVerticalSpeedMps(pose.y, targetAltitudeM, heaveM);
+      // For thrust-driven flight the climb must fit both the available TAS
+      // and the autopilot attitude limits, including the trimmed angle of attack.
+      const trim = input.pitch.curve === 'path' ? input.pitch.trimRad : 0;
+      if (input.conserveAirspeed) {
+        desiredVs = clamp(
+          desiredVs,
+          speedMps * Math.sin(DESCENT_PITCH - trim),
+          speedMps * Math.sin(CLIMB_PITCH - trim),
+        );
+      }
       pose.vy = damp(pose.vy, desiredVs, VERTICAL_SPEED_RESPONSE, h);
+      const horizontal = input.conserveAirspeed
+        ? Math.sqrt(Math.max(0, speedMps ** 2 - pose.vy ** 2))
+        : speedMps;
       automaticPitch = clamp(
-        computeFlightPathPitchRad(pose.vy, speedMps, input.pitch),
-        -8.5 * DEG_TO_RAD,
-        10.5 * DEG_TO_RAD,
+        computeFlightPathPitchRad(pose.vy, horizontal, input.pitch),
+        DESCENT_PITCH,
+        CLIMB_PITCH,
       );
     }
     const previousRate = this.pitch.rateRadS;

@@ -1,5 +1,6 @@
 import * as THREE from 'three/webgpu';
 import { uniform } from 'three/tsl';
+import { sampleIsaAtmosphere } from '@/simulation/flight-atmosphere';
 import type { FlightTelemetry } from '@/contracts';
 import type { AssemblyContext } from '../../runtime';
 import { createPlume, createThroat } from './exhaust-shader';
@@ -11,15 +12,14 @@ const { clamp, smoothstep } = THREE.MathUtils;
 const fixed = { parent: 'Airframe', y: -0.169, z: 6.245, radius: 0.369 };
 const swivel = { parent: 'Pivot_NozzleSwivel', y: 0.219, z: 1.66, radius: 0.398 };
 
-type EngineData = Pick<FlightTelemetry, 'jet' | 'throttle' | 'rpm' | 'iasKt' | 'tasKt'>;
+type EngineData = Pick<FlightTelemetry, 'jet' | 'throttle' | 'rpm' | 'posY'>;
 
 export function exhaustState(f: EngineData) {
   const power = smoothstep(f.jet?.spool ?? 0, 0, 1);
   const burn = clamp(f.jet?.afterburner ?? 0, 0, 1);
-  // IAS/TAS is sqrt(relative density) in this simulator. Use it as a
-  // bounded proxy for expansion, independent of aircraft Mach number.
-  const ratio = f.iasKt / f.tasKt;
-  const expansion = Number.isFinite(ratio) && ratio > 0 ? 1 - clamp(ratio, 0.3, 1) : 0;
+  // Pitot readings vary with Mach even at constant density.
+  const ratio = Math.sqrt(sampleIsaAtmosphere(f.posY).sigma);
+  const expansion = Number.isFinite(ratio) ? 1 - clamp(ratio, 0.3, 1) : 0;
   const spacing = 2.25 + 0.86 * burn + 1.42 * expansion;
   return { power, burn, spacing };
 }

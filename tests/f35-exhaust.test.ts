@@ -12,17 +12,16 @@ import { loadTestModel } from './glb';
 const full = {
   throttle: 1,
   rpm: FIGHTER_CRUISE.rpm.maximum,
-  iasKt: 450,
-  tasKt: 650,
+  posY: 7000,
   jet: { spool: 1, afterburner: 1, axialThrustN: 145000, conversion: 0 },
 };
 
 describe('F135 reheat', () => {
   it('uses delivered power and varies cell spacing with density independently of speed', () => {
-    const dense = exhaustState({ ...full, iasKt: 190, tasKt: 190 });
+    const dense = exhaustState({ ...full, posY: 0 });
     expect(dense.burn).toBe(1);
     expect(dense.spacing).toBeLessThan(exhaustState(full).spacing);
-    expect(exhaustState({ ...full, iasKt: Number.NaN })).toEqual(dense);
+    expect(exhaustState({ ...full, posY: Number.NaN })).toEqual(dense);
     expect(exhaustState({ ...full, jet: { ...full.jet, afterburner: 0.5 } }).burn).toBe(0.5);
     expect(exhaustState({ ...full, jet: undefined }).burn).toBe(0);
   });

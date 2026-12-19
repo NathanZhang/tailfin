@@ -8,7 +8,7 @@ export const METERS_TO_FEET = 1 / FEET_TO_METERS;
 export const CRUISE_ALTITUDE_METERS = 12000;
 export const CRUISE_ALTITUDE_FT = Math.round(CRUISE_ALTITUDE_METERS * METERS_TO_FEET);
 export const CRUISE_FLIGHT_LEVEL = 'FL394';
-export const CRUISE_ISA_OAT_C = -56;
+export const CRUISE_ISA_OAT_C = -56.5;
 
 export const ASSET_BASE = '/assets';
 

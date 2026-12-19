@@ -61,5 +61,6 @@ export const FIGHTER_AUDIO: AudioProfile = {
   flapMotor: false,
   cabinCutoffHz: 1150,
   cabinResonanceDb: 2.4,
-  windRangeKt: 340,
+  // Leave headroom through 700 KIAS with the mixer’s 45 kt onset and 1.16 cap.
+  windRangeKt: 570,
 };

@@ -3,7 +3,7 @@ import {
   type FixedWingProfile,
   type JetTelemetry,
 } from '@/config/flight-profiles';
-import { cruiseJet, jetRpm, stepJet } from './augmented-turbofan';
+import { cruiseJet, stepJet } from './augmented-turbofan';
 import { clamp, computeClimbThrottleOffset, damp, KT_TO_MPS, MPS_TO_KT } from './flight-atmosphere';
 
 export function validateFixedWingProfile(profile: FixedWingProfile): void {
@@ -39,6 +39,7 @@ export function validateFixedWingProfile(profile: FixedWingProfile): void {
   if (
     jet &&
     !(
+      positive(jet.maximumMach) &&
       positive(jet.massKg) &&
       positive(jet.militaryN) &&
       Number.isFinite(jet.maximumN) &&
@@ -111,13 +112,12 @@ export function bankLoadFactor(bankRightRad: number): number {
 }
 
 export function cruisePropulsion(profile: FixedWingProfile, altitudeM = 0): Propulsion {
-  const jet = profile.jet ? cruiseJet(profile, altitudeM) : undefined;
+  if (profile.jet) return cruiseJet(profile, altitudeM);
   return {
-    jet,
     targetSpeedKt: profile.cruiseKt,
     speedMps: profile.cruiseKt * KT_TO_MPS,
     throttle: profile.throttle.trim ?? computeThrottleForTas(profile, profile.cruiseKt),
-    rpm: jet ? jetRpm(profile, jet.spool) : profile.rpm.initial,
+    rpm: profile.rpm.initial,
   };
 }
 

@@ -1,6 +1,6 @@
 import { LIGHT_CRUISE } from '@/config/flight-profiles';
 import { computeThrottleForTas } from '@/simulation/propulsion';
-import { CRUISE_ALTITUDE_METERS, CRUISE_ISA_OAT_C, METERS_TO_FEET } from '@/config/constants';
+import { CRUISE_ALTITUDE_METERS, CRUISE_ISA_OAT_C } from '@/config/constants';
 import { GRAND_TOUR_WAYPOINTS, REAL_EARTH_REGIONS, REGION_SPAWNS } from '@/config/regions.catalog';
 import {
   clamp,
@@ -55,8 +55,7 @@ describe('Cirrus SR22T ISA atmosphere & flight math', () => {
     expect(sea.oatC).toBeCloseTo(15.0, 6);
 
     const fiveKm = sampleIsaAtmosphere(5000);
-    const expectedOat5k = 15 - (5000 * METERS_TO_FEET * 1.98) / 1000;
-    expect(fiveKm.oatC).toBeCloseTo(expectedOat5k, 6);
+    expect(fiveKm.oatC).toBeCloseTo(-17.5, 6);
     expect(fiveKm.sigma).toBeGreaterThan(0.5);
     expect(fiveKm.sigma).toBeLessThan(0.7);
 
@@ -73,6 +72,7 @@ describe('Cirrus SR22T ISA atmosphere & flight math', () => {
 
     expect(below.sigma).toBeCloseTo(at.sigma, 4);
     expect(above.sigma).toBeCloseTo(at.sigma, 4);
+    expect(at.oatC).toBeCloseTo(above.oatC, 6);
     expect(above.oatC).toBe(CRUISE_ISA_OAT_C);
 
     let prevSigma = Number.POSITIVE_INFINITY;

@@ -1,6 +1,6 @@
 import type { DisposableBag } from '@engine/core/disposable';
 import * as THREE from 'three/webgpu';
-import { cockpitView } from '@/config/fleet.catalog';
+import { cockpitView, FLEET } from '@/config/fleet.catalog';
 import type { AtmosphereUpdateInput } from '@/contracts';
 import type { AtmosphereUniforms } from '../atmosphere-uniforms';
 import {
@@ -107,7 +107,14 @@ export function createFlightPrecipitation(
       vaporVolume.uVaporOpacity.value = 0;
     }
 
-    const speedNorm = THREE.MathUtils.clamp(input.aircraftVel.length() / 108.0, 0.25, 1.35);
+    // Keep canopy flow responsive through the fighter's supersonic range.
+    // World particles above already move relative to the actual velocity.
+    const fighter = input.aircraft !== null && FLEET[input.aircraft].family === 'fighter';
+    const speedNorm = THREE.MathUtils.clamp(
+      input.aircraftVel.length() / (fighter ? 370 : 108),
+      0.25,
+      1.35,
+    );
     uniforms.uAircraftSpeedNorm.value = speedNorm;
 
     uniforms.uCockpitRainStrength.value = windshieldRain.update({

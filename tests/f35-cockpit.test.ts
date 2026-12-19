@@ -78,6 +78,9 @@ describe.each(['f-35b', 'f-35c'] as const)('%s cockpit', (id) => {
       f.rollDeg = -24;
       f.pitchDeg = 7;
       f.altFt = 12500;
+      f.tasKt = 917.7;
+      f.iasKt = 533.9;
+      f.oatC = -56.5;
       params.cameraMode = 'cockpit';
       update(f, 0, 0, 0, 0);
       const visor = root.getObjectByName('F35_Visor');
@@ -88,7 +91,11 @@ describe.each(['f-35b', 'f-35c'] as const)('%s cockpit', (id) => {
       expect((visor as THREE.Mesh).material).toMatchObject({ depthTest: false, depthWrite: false });
       expect(nodes.get('Canopy')?.visible).toBe(false);
       expect(screens[2]?.angles[0]).toBeCloseTo((24 * Math.PI) / 180);
-      for (const screen of screens) expect(screen.labels).toContain('12500');
+      for (const screen of screens) {
+        expect(screen.labels).toContain('12500');
+        expect(screen.labels).toContain('534');
+      }
+      expect(screens[2]?.labels).toEqual(expect.arrayContaining(['KIAS', 'M 1.60']));
       const preview = root.clone();
       prepareFighterPreview(preview);
       expect(preview.getObjectByName('F35_Visor')).toBeUndefined();
