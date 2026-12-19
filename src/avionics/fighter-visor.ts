@@ -1,6 +1,6 @@
 import type { DisposableBag } from '@engine/core/disposable';
 import { createPaint } from '@engine/three/canvas-texture';
-import { cameraPosition, modelWorldMatrixInverse, positionLocal, vec4 } from 'three/tsl';
+import { cameraProjectionMatrix, positionLocal, vec4 } from 'three/tsl';
 import * as THREE from 'three/webgpu';
 import type { FlightTelemetry } from '@/contracts';
 import { HUD_LAYER } from '@/config/constants';
@@ -62,14 +62,13 @@ export function createFighterVisor(bag: DisposableBag) {
       toneMapped: false,
     }),
   );
-  // Cancel head translation while keeping the aircraft axes. The forward-only
-  // approximation drops out of sight when looking at the consoles.
-  material.positionNode = positionLocal.add(
-    modelWorldMatrixInverse.mul(vec4(cameraPosition, 1)).xyz,
-  );
+  // Lock the helmet visor to camera view space so the HUD follows the pilot's
+  // head orientation and stays centered in the field of view.
+  material.vertexNode = cameraProjectionMatrix.mul(vec4(positionLocal, 1));
   const mesh = new THREE.Mesh(surface, material);
   mesh.name = 'F35_Visor';
   mesh.visible = false;
+  mesh.frustumCulled = false;
   mesh.layers.set(HUD_LAYER);
   mesh.renderOrder = 999;
   c.translate(512, 256);

@@ -82,6 +82,7 @@ describe.each(['f-35b', 'f-35c'] as const)('%s cockpit', (id) => {
       update(f, 0, 0, 0, 0);
       const visor = root.getObjectByName('F35_Visor');
       expect(visor?.visible).toBe(true);
+      expect(visor?.frustumCulled).toBe(false);
       expect(visor?.layers.isEnabled(HUD_LAYER)).toBe(true);
       expect(visor?.layers.isEnabled(0)).toBe(false);
       expect((visor as THREE.Mesh).material).toMatchObject({ depthTest: false, depthWrite: false });
