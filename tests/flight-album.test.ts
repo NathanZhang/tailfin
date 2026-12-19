@@ -63,7 +63,12 @@ describe('Local flight album', () => {
     const pending = capture();
     telemetry.lat = 42;
     const first = await pending;
-    expect(first).toMatchObject({ lat: latitude, width: 3840, height: 2160, aircraft: 'sr22t' });
+    expect(first).toMatchObject({
+      lat: latitude,
+      width: 3840,
+      height: 2160,
+      aircraft: DEFAULT_FLIGHT_SETTINGS.aircraft,
+    });
     expect(first?.thumbnail.type).toBe('image/webp');
     expect(canvas).toMatchObject({ width: 560, height: 315 });
     expect(close).toHaveBeenCalledOnce();

@@ -12,6 +12,9 @@ export const CRUISE_ISA_OAT_C = -56;
 
 export const ASSET_BASE = '/assets';
 
+/** Dedicated Three.js render layer for cockpit HUD overlays rendered above clouds and post-processing. */
+export const HUD_LAYER = 1;
+
 export const DEFAULT_FLIGHT_SETTINGS: FlightSettings = {
   turnResponse: 'standard',
   autoLevel: true,

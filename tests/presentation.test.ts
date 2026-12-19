@@ -41,7 +41,8 @@ describe('Vehicle presentation', () => {
       expect(effects.shadowHalfExtentM).toBeGreaterThan(0);
       expect(audio.windRangeKt).toBeGreaterThan(0);
       const rotors = FLEET[id].assets.requiredNodes.filter((name) => name.startsWith('Rotor_'));
-      expect(audio.turbofans?.stationsM.length ?? 0).toBe(rotors.length);
+      // The fighter's fan is enclosed in the fuselage and has no visible rotor mesh.
+      expect(audio.turbofans?.stationsM.length ?? 0).toBe(id === 'f-35c' ? 1 : rotors.length);
       expect(camera.formationSpanM).toBeGreaterThan(0);
       for (const { mode } of CAMERA_SHOTS) {
         const enabled = (mode !== 'wing' && mode !== 'cockpit') || camera[mode] !== null;

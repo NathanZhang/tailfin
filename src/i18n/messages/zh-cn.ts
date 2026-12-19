@@ -181,6 +181,8 @@ export const messages = {
   action: {
     airdrop: '空投物资',
     airdropBusy: '正在空投',
+    stovl: '切换垂直起降模式 (STOVL)',
+    stovlBusy: '正在切换垂直起降模式',
     camera: '自动跟拍',
     autopilot: '自动驾驶时生效',
   },
@@ -303,6 +305,7 @@ export const messages = {
   hangar: {
     piston: '单发活塞式飞机',
     transport: '重型运输机',
+    fighter: '隐身战斗机',
     widebody: '双发宽体客机',
     exterior: '机外',
     span: '翼展',

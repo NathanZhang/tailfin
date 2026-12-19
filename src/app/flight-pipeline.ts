@@ -1,4 +1,5 @@
 import type { ThreeWebGPUContext } from '@engine/three/ThreeWebGPUViewport';
+import { HUD_LAYER } from '@/config/constants';
 import type { AtmosphereCloudsHandle } from '@/contracts';
 import * as THREE from 'three/webgpu';
 import { bloom } from 'three/examples/jsm/tsl/display/BloomNode.js';
@@ -12,6 +13,7 @@ import {
   renderOutput,
   screenSize,
   screenUV,
+  texture,
   vec2,
   vec4,
 } from 'three/tsl';
@@ -42,18 +44,57 @@ export function createFlightPipeline(ctx: ThreeWebGPUContext, atmosphere: Atmosp
     max(mask(-0.8, -0.8), mask(0.8, -0.8)),
     max(mask(-0.8, 0.8), mask(0.8, 0.8)),
   );
-  renderPipeline.outputNode = vec4(
-    mix(display.rgb, antialiased.rgb, max(display.a, silhouette)),
-    1,
+  const hudTarget = new THREE.RenderTarget(1, 1, {
+    type: THREE.HalfFloatType,
+    depthBuffer: false,
+    minFilter: THREE.LinearFilter,
+    magFilter: THREE.LinearFilter,
+  });
+  const hudSize = new THREE.Vector2();
+  const prevClearColor = new THREE.Color();
+  const hudSample = texture(hudTarget.texture, screenUV);
+  const hudSrgb = renderOutput(
+    vec4(hudSample.rgb.div(max(hudSample.a, 0.0001)), 1),
+    THREE.NoToneMapping,
+    renderer.outputColorSpace,
   );
+  const baseRgb = mix(display.rgb, antialiased.rgb, max(display.a, silhouette));
+  renderPipeline.outputNode = vec4(mix(baseRgb, hudSrgb.rgb, hudSample.a), 1);
 
   disposables.add(() => {
+    hudTarget.dispose();
     display.dispose();
     bloomPass.dispose();
     cloudTex.dispose();
     scenePass.dispose();
     renderPipeline.dispose();
   });
+
+  function renderHudOverlay() {
+    renderer.getDrawingBufferSize(hudSize);
+    const width = Math.max(1, hudSize.x);
+    const height = Math.max(1, hudSize.y);
+    if (hudTarget.width !== width || hudTarget.height !== height) {
+      hudTarget.setSize(width, height);
+    }
+    const prevTarget = renderer.getRenderTarget();
+    const prevMask = camera.layers.mask;
+    const prevBackground = scene.background;
+    const prevClearAlpha = renderer.getClearAlpha();
+    renderer.getClearColor(prevClearColor);
+    camera.layers.set(HUD_LAYER);
+    scene.background = null;
+    renderer.setRenderTarget(hudTarget);
+    renderer.setClearColor(0x000000, 0);
+    try {
+      renderer.render(scene, camera);
+    } finally {
+      renderer.setClearColor(prevClearColor, prevClearAlpha);
+      renderer.setRenderTarget(prevTarget);
+      scene.background = prevBackground;
+      camera.layers.mask = prevMask;
+    }
+  }
 
   // Match the live sample count, lights and depth format while compiling
   // transient materials, without presenting the preparation frame.
@@ -65,6 +106,13 @@ export function createFlightPipeline(ctx: ThreeWebGPUContext, atmosphere: Atmosp
     } finally {
       renderer.setRenderTarget(target);
     }
+    renderHudOverlay();
   }
-  return { drawOffscreen, render: () => renderPipeline.render() };
+  return {
+    drawOffscreen,
+    render: () => {
+      renderHudOverlay();
+      renderPipeline.render();
+    },
+  };
 }

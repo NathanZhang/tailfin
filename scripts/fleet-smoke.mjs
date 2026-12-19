@@ -29,7 +29,7 @@ assert(
 );
 
 const {
-  module: { FLEET, DEFAULT_AIRCRAFT, supportsCamera },
+  module: { FLEET, DEFAULT_AIRCRAFT, HANGAR_AIRCRAFT, supportsCamera },
 } = await runnerImport('./src/config/fleet.catalog.ts');
 const {
   module: { CAMERA_SHOTS, ASSET_BASE },
@@ -155,7 +155,7 @@ async function inspect(cdp) {
   );
   assert.deepEqual(
     cards.toSorted(),
-    ids.toSorted(),
+    HANGAR_AIRCRAFT.toSorted(),
     'Opened build and local aircraft catalog disagree.',
   );
   await run('window.__STAGE__.setControlsOpen(false)');
@@ -191,6 +191,27 @@ async function inspect(cdp) {
       if (!action) {
         assert.equal(await run("window.__STAGE__.call('getAircraftAction')"), null);
         assert.equal(await run("window.__STAGE__.call('triggerAircraftAction')"), false);
+        return;
+      }
+      if (action === 'stovl') {
+        const conversion = await run(`(async()=>{
+          const stage = window.__STAGE__;
+          stage.call('setShot', 2);
+          const started = stage.call('triggerAircraftAction');
+          await stage.stepFrame(0.1);
+          const active = stage.call('getAircraftAction');
+          await stage.stepFrame(0);
+          const paused = stage.call('getAircraftAction');
+          const reversed = stage.call('triggerAircraftAction');
+          await stage.stepFrame(0.1);
+          return {started, active, paused, reversed, end: stage.call('getAircraftAction'),
+            camera: stage.call('getMetrics').cameraMode};
+        })()`);
+        assert(conversion.started && conversion.active.busy && !conversion.active.following);
+        assert.deepEqual(conversion.paused, conversion.active);
+        assert(conversion.reversed && !conversion.end.busy && conversion.end.elapsedSeconds === 0);
+        assert.equal(conversion.camera, 'cockpit');
+        console.log('PASS', id, 'STOVL cockpit view, pause and reversal');
         return;
       }
       const result = await run(`(async()=>{

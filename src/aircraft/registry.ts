@@ -6,6 +6,8 @@ import { FLEET } from '@/config/fleet.catalog';
 import type { AircraftId } from '@/contracts';
 import { bindAirbusControls } from './models/a350/animation';
 import { bindTransportControls } from './models/c17/animation';
+import { bindFighterControls } from './models/f35/animation';
+import { bindF35BControls } from './models/f35b/animation';
 import { bindCirrusControls } from './models/sr22t/animation';
 import type {
   AircraftRigUpdateInput,
@@ -28,6 +30,14 @@ export const AIRCRAFT_MODULES: { readonly [Id in AircraftId]: AircraftModule<Id>
   sr22t: {
     load: () => import('./models/sr22t/assemble'),
     bindControls: bindCirrusControls,
+  },
+  'f-35b': {
+    load: () => import('./models/f35b/assemble'),
+    bindControls: bindF35BControls,
+  },
+  'f-35c': {
+    load: () => import('./models/f35/assemble'),
+    bindControls: bindFighterControls,
   },
   'a350-1000': {
     load: () => import('./models/a350/assemble'),

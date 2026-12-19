@@ -207,6 +207,7 @@ export interface FlightTelemetry {
   aoaDeg: number;
   gLoad: number;
   flaps: number;
+  gearActual: number;
   stall: boolean;
   onGround: boolean;
   weather: WeatherPreset;

@@ -251,7 +251,7 @@ try {
   await snap('livery');
   await click('.tf-paint .tf-primary');
   await wait("document.querySelector('[data-airframe=sr22t] img').src.startsWith('data:image/')");
-  await click('[data-airframe="a350-1000"] .tf-jet-actions [aria-haspopup=dialog]');
+  await click('[data-airframe="c-17"] .tf-jet-actions [aria-haspopup=dialog]');
   await wait("!!document.querySelector('.tf-studio[data-open] .tf-primary:enabled')");
   const marks = () =>
     run(
@@ -267,7 +267,7 @@ try {
   await snap('tail');
   await esc();
   await wait("!!document.querySelector('.tf-dialog[open]')&&!document.querySelector('.tf-studio')");
-  assert.equal(await run("localStorage.getItem('tailfin:finish:v1:a350-1000')"), null);
+  assert.equal(await run("localStorage.getItem('tailfin:finish:v1:c-17')"), null);
   await click('.tf-storage-trigger');
   await wait("document.querySelector('[data-area=photos] h3').innerText.includes('1')");
   await snap('local-storage');

@@ -8,7 +8,9 @@
 }
 .tf-hangar {
   grid-template-columns: repeat(3, minmax(0, 1fr));
-  max-height: calc(min(19vw, 360px) + clamp(244px, 30vh, 308px));
+  height: auto;
+  max-height: none;
+  align-content: start;
 }
 .tf-split {
   gap: 0;
@@ -511,8 +513,13 @@
 }
 .tf-jet {
   display: grid;
-  grid-template-rows: minmax(193px, 1fr) auto;
+  grid-template-rows: auto 1fr;
   padding: 0;
+  overflow: hidden;
+}
+.tf-hangar-view {
+  aspect-ratio: 16 / 9;
+  min-height: 193px;
 }
 .tf-hangar-view span,
 .tf-view-toggle,
@@ -547,6 +554,8 @@
   object-position: 50% 53%;
 }
 .tf-hangar-info {
+  display: flex;
+  flex-direction: column;
   padding: var(--tf-inset);
 }
 .tf-hangar-info h2,
@@ -575,6 +584,7 @@
   flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
+  margin-top: auto;
 }
 .tf-jet-actions button {
   flex-shrink: 1;
@@ -716,6 +726,9 @@
   .tf-jet {
     grid-template-columns: 42% 1fr;
     grid-template-rows: auto;
+  }
+  .tf-hangar-view {
+    aspect-ratio: auto;
   }
   .tf-hangar-info {
     align-self: center;

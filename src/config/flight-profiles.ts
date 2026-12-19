@@ -148,3 +148,23 @@ export const TRANSPORT_CRUISE = {
   longitudinal: { ...HEAVY_CRUISE.longitudinal, rate: 10.5, acceleration: 29, noseUp: 18 },
   lateral: { ...HEAVY_CRUISE.lateral, bank: 31, rate: 13.5, acceleration: 38 },
 } as const satisfies FlightProfile;
+
+/** Assisted subsonic flight envelope for the F-35C. */
+export const FIGHTER_CRUISE = {
+  ...HEAVY_CRUISE,
+  minimumKt: 165,
+  cruiseKt: 460,
+  maximumKt: 650,
+  fullFlaps: { minimumKt: 125, cruiseKt: 190, maximumKt: 245 },
+  speedResponse: 0.55,
+  turbulence: 0.7,
+  throttle: { ...HEAVY_CRUISE.throttle, trim: 0.66 },
+  longitudinal: {
+    ...LIGHT_CRUISE.longitudinal,
+    noseUp: 35,
+    noseDown: 30,
+    rate: 33,
+    acceleration: 105,
+  },
+  lateral: { ...LIGHT_CRUISE.lateral, bank: 60, rate: 65, acceleration: 220, pedal: 2 },
+} as const satisfies FlightProfile;

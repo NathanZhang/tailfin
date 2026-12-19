@@ -184,6 +184,8 @@ export const messages = {
   action: {
     airdrop: 'Сбросить груз',
     airdropBusy: 'Идёт сброс груза',
+    stovl: 'Переключить режим СВВП (STOVL)',
+    stovlBusy: 'Переключение режима СВВП',
     camera: 'Следить за действием',
     autopilot: 'На автопилоте',
   },
@@ -307,6 +309,7 @@ export const messages = {
   hangar: {
     piston: 'Одномоторный поршневой',
     transport: 'Тяжёлый транспортный самолёт',
+    fighter: 'Истребитель-невидимка',
     widebody: 'Двухдвигательный широкофюзеляжный',
     exterior: 'Снаружи',
     span: 'Размах крыла',

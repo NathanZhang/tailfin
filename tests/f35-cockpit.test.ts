@@ -1,0 +1,231 @@
+import { DisposableBag } from '@engine/core/disposable';
+import * as THREE from 'three/webgpu';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { isMesh } from '@/aircraft/mesh';
+import { installFighterCockpit, prepareFighterPreview } from '@/aircraft/models/f35/cockpit';
+import { DEFAULT_FLIGHT_SETTINGS, HUD_LAYER } from '@/config/constants';
+import { AIRCRAFT_MODULES } from '@/aircraft/registry';
+import * as symbols from '@/avionics/fighter-symbols';
+import { createFighterDisplays } from '@/avionics/fighter-displays';
+import { createInitialTelemetry } from '@/simulation/flight-atmosphere';
+import { loadTestModel } from './glb';
+
+afterEach(() => {
+  vi.unstubAllGlobals();
+  vi.restoreAllMocks();
+});
+
+describe.each(['f-35b', 'f-35c'] as const)('%s cockpit', (id) => {
+  it('keeps both faces upright, at scale and clear of the coaming through head movement', async () => {
+    const root = await loadTestModel(id);
+    root.updateMatrixWorld();
+    const eye = root.getObjectByName('Pilot_Eye_Anchor')!.getWorldPosition(new THREE.Vector3());
+    const cast = new THREE.Raycaster();
+    for (const [name, width, height] of [
+      ['PCD', 0.508, 0.2032],
+      ['SFD', 0.074, 0.074],
+    ] as const) {
+      const mesh = root.getObjectByName(name);
+      if (!mesh || !isMesh(mesh)) throw Error('Missing screen ' + name);
+      const { position, uv } = mesh.geometry.attributes;
+      if (!position || !uv) throw Error('Missing face attributes');
+      const corner = (u: number, v: number) => {
+        for (let i = 0; i < uv.count; i++) {
+          if (Math.abs(uv.getX(i) - u) < 0.001 && Math.abs(uv.getY(i) - v) < 0.001)
+            return new THREE.Vector3()
+              .fromBufferAttribute(position, i)
+              .applyMatrix4(mesh.matrixWorld);
+        }
+        throw Error('Missing UV corner');
+      };
+      const top = corner(0, 0);
+      const right = corner(1, 0).sub(top);
+      const down = corner(0, 1).sub(top);
+      expect(right.x).toBeCloseTo(width, 4);
+      expect(down.y).toBeLessThan(0);
+      expect(down.length()).toBeCloseTo(height, 4);
+      expect(right.dot(down)).toBeCloseTo(0, 5);
+      for (const offset of [-0.03, 0, 0.02]) {
+        const origin = eye.clone();
+        origin.y += offset;
+        for (const u of [0.01, 0.5, 0.99])
+          for (const v of [0.01, 0.5, 0.99]) {
+            const point = top.clone().addScaledVector(right, u).addScaledVector(down, v);
+            cast.set(origin, point.sub(origin).normalize());
+            const hit = cast.intersectObject(root)[0];
+            expect(hit?.object.name, name + ' at ' + u + ', ' + v).toBe(name);
+          }
+      }
+    }
+  });
+
+  it('registers the forward visor with the pilot view and keeps it out of the hangar and chase views', async () => {
+    const root = await loadTestModel(id);
+    const nodes = new Map<string, THREE.Object3D>();
+    root.traverse((node) => {
+      if (node.name) nodes.set(node.name, node);
+    });
+    const bag = new DisposableBag();
+    const screens = traceScreens();
+    const params = { ...DEFAULT_FLIGHT_SETTINGS };
+    try {
+      const update = installFighterCockpit(
+        { params, bag },
+        nodes,
+        id === 'f-35b' ? () => 0 : undefined,
+      );
+      const f = createInitialTelemetry('open-ocean', 0.7);
+      f.rollDeg = -24;
+      f.pitchDeg = 7;
+      f.altFt = 12500;
+      params.cameraMode = 'cockpit';
+      update(f, 0, 0, 0, 0);
+      const visor = root.getObjectByName('F35_Visor');
+      expect(visor?.visible).toBe(true);
+      expect(visor?.layers.isEnabled(HUD_LAYER)).toBe(true);
+      expect(visor?.layers.isEnabled(0)).toBe(false);
+      expect((visor as THREE.Mesh).material).toMatchObject({ depthTest: false, depthWrite: false });
+      expect(nodes.get('Canopy')?.visible).toBe(false);
+      expect(screens[2]?.angles[0]).toBeCloseTo((24 * Math.PI) / 180);
+      for (const screen of screens) expect(screen.labels).toContain('12500');
+      const preview = root.clone();
+      prepareFighterPreview(preview);
+      expect(preview.getObjectByName('F35_Visor')).toBeUndefined();
+      expect(preview.getObjectByName('Canopy')?.visible).toBe(true);
+      expect(visor?.visible).toBe(true);
+      params.cameraMode = 'chase';
+      update(f, 0, 0, 0, 0);
+      expect(visor?.visible).toBe(false);
+      expect(nodes.get('Canopy')?.visible).toBe(true);
+    } finally {
+      bag.dispose();
+    }
+  });
+
+  it('moves the right grip aft and right, slides the left throttle, and lowers the gear lever', async () => {
+    const root = await loadTestModel(id);
+    const stick = root.getObjectByName('Pivot_Stick')!;
+    const lever = root.getObjectByName('Pivot_GearHandle')!;
+    const slider = root.getObjectByName('Pivot_Throttle')!;
+    const idle = slider.position.clone();
+    const update = AIRCRAFT_MODULES[id].bindControls(root);
+    const input = {
+      dt: 0.01,
+      elapsed: 0,
+      weather: 'sky-clear',
+      cameraMode: 'cockpit',
+      rpm: 0,
+      flapsActual: 0,
+      rudderDeflection: 0,
+      gearActual: 1,
+      throttle: 1,
+      aileronDeflection: 1,
+      elevatorDeflection: 1,
+    } as const;
+    update(input);
+    expect(slider.position.x).toBeLessThan(0);
+    expect(slider.position.z).toBeCloseTo(idle.z - 0.15);
+    expect(slider.quaternion.w).toBeCloseTo(1);
+    expect(stick.position.x).toBeGreaterThan(0);
+    const grip = new THREE.Vector3(0, 1, 0).applyQuaternion(stick.quaternion);
+    expect(grip.x).toBeGreaterThan(0);
+    expect(grip.z).toBeGreaterThan(0);
+    expect(lever.rotation.x).toBeGreaterThan(0);
+    update({ ...input, gearActual: 0, throttle: 0 });
+    expect(lever.rotation.x).toBeLessThan(0);
+    expect(slider.position.distanceTo(idle)).toBeCloseTo(0);
+  });
+});
+
+function traceScreens() {
+  const screens: { angles: number[]; offsets: number[]; labels: string[] }[] = [];
+  const noop = () => {};
+  const log = new Map<CanvasRenderingContext2D, string[]>();
+  const draw = symbols.text;
+  vi.spyOn(symbols, 'text').mockImplementation((ctx, s, ...args) => {
+    log.get(ctx)?.push(s);
+    draw(ctx, s, ...args);
+  });
+  vi.stubGlobal('document', {
+    createElement() {
+      const angles: number[] = [],
+        offsets: number[] = [],
+        labels: string[] = [];
+      screens.push({ angles, offsets, labels });
+      const ctx = new Proxy(
+        {
+          rotate(angle: number) {
+            angles.push(angle);
+          },
+          translate(x: number, y: number) {
+            if (x === 0) offsets.push(y);
+          },
+          createLinearGradient: () => ({ addColorStop: noop }),
+        },
+        { get: (o, k): unknown => Reflect.get(o, k) ?? noop },
+      );
+      log.set(ctx as unknown as CanvasRenderingContext2D, labels);
+      return { getContext: () => ctx };
+    },
+  });
+  return screens;
+}
+
+describe('F-35 panoramic and standby displays', () => {
+  it('uses current pitch and bank on both displays between system updates and flags lost attitude', () => {
+    const screens = traceScreens();
+    const bag = new DisposableBag();
+    const displays = createFighterDisplays(bag);
+    const f = createInitialTelemetry('swiss-alps', 0.6);
+    try {
+      displays.update(f, 1, false, null);
+      const version = displays.primary.version;
+      displays.update(f, 1, false, null);
+      expect(displays.primary.version).toBe(version);
+      for (const roll of [-37, 0, 52]) {
+        for (const screen of screens) screen.angles.length = 0;
+        f.rollDeg = roll;
+        f.pitchDeg = roll / 2;
+        displays.update(f, 1.01, false, null);
+        for (const screen of screens) {
+          expect(screen.angles[0]).toBeCloseTo((-roll * Math.PI) / 180);
+          expect(screen.offsets.at(-1)).toBeCloseTo(f.pitchDeg * 6);
+        }
+      }
+      expect(displays.standby.version).toBe(version + 3);
+      f.pitchDeg = NaN;
+      displays.update(f, 1.02, false, null);
+      for (const screen of screens) expect(screen.labels).toContain('ATT');
+      f.pitchDeg = -6;
+      displays.update(f, 1.03, false, null);
+      for (const screen of screens) expect(screen.offsets.at(-1)).toBe(-36);
+    } finally {
+      bag.dispose();
+    }
+  });
+  it('updates the B conversion and gear status when paused and refreshes after changing view', () => {
+    const screens = traceScreens();
+    const bag = new DisposableBag();
+    const displays = createFighterDisplays(bag);
+    const labels = screens[0]!.labels;
+    const f = createInitialTelemetry('open-ocean', 0.65);
+    try {
+      displays.update(f, 1, true, 0);
+      expect(labels).toContain('STOVL');
+      const standby = displays.standby.version;
+      labels.length = 0;
+      f.gearActual = 0.4;
+      displays.update(f, 1, true, 0.45);
+      expect(labels).toContain('TRANS');
+      expect(labels).toContain('45%');
+      expect(displays.standby.version).toBe(standby);
+      labels.length = 0;
+      f.headingDeg = 359.8;
+      displays.update(f, 1, true, 0.45, true);
+      expect(labels).toContain('000°');
+      expect(displays.standby.version).toBe(standby + 1);
+    } finally {
+      bag.dispose();
+    }
+  });
+});

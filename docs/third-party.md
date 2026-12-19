@@ -40,6 +40,12 @@ See the [sharing guide](sharing.md) for an example of how to credit a recording.
 
 ## Local data and project materials
 
+The [F-35 Lightning II model](https://sketchfab.com/3d-models/f-35-lightning-ii-fighter-jet-free-b1ab1c0090e34b0fbfe667e706023e6d) by [bohmerang](https://sketchfab.com/bohmerang) is licensed under [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/). Tailfin rescales and reorients the downloaded mesh, repacks its textures, replaces the cockpit and adds a pilot camera anchor for the F-35C. The imported model and its adaptations retain that license.
+
+The F-35B uses the [FlightGear F-35B](https://github.com/FGMEMBERS/F-35B) by FlightGear UK and pjedvaj under [GPL-3.0](https://www.gnu.org/licenses/gpl-3.0.html). The [importer](../studio/f35b/build.py) converts the airframe and textures, replaces the cockpit and rigs the gear, flight controls and lift-system animation. The adapted aircraft retains its source license.
+
+The [cockpit reference photographs](assets.md#f-35b-and-f-35c-pilot-stations) are visual references only. Tailfin ships its own instrument graphics and geometry.
+
 The [C-17 model and relief cargo](../studio/c17), animated parachutes and cargo sounds were authored for Tailfin. The [photo references](assets.md#c-17-visual-references) retain their original licenses. They are not distributed with the aircraft.
 
 On this browser, IndexedDB stores photos and view metadata. Local storage holds language choice, settings, per-aircraft paint and handles, recent places and bookmarks. Cache Storage keeps a bounded set of terrain and image tiles. Open **Esc → Local storage** to inspect estimates, clear the map cache, remove recent places or manage the album. Clearing all browser data may erase every collection. Export originals first.

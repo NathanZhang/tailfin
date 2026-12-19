@@ -289,7 +289,7 @@ describe('flight dynamics and presentation', () => {
     expect(climb.posY).toBeLessThan(6100);
   });
   it('gives a manual turn control once and preserves its course on re-engagement', () => {
-    const { flight, step, key, onAutopilotChange } = simulator();
+    const { flight, step, key, onAutopilotChange } = simulator({ initialAircraft: 'sr22t' });
     flight.teleportToGlobalSpawn(fjord);
     key('KeyD');
     step(0);
@@ -366,7 +366,7 @@ describe('flight dynamics and presentation', () => {
     expect(frame.camera.far).toBeGreaterThan(frame.camera.near);
   });
   it('resets a global flight back to the tour and releases all controls', () => {
-    const { flight, frame, step, key } = simulator();
+    const { flight, frame, step, key } = simulator({ initialAircraft: 'sr22t' });
     frame.region = 'norwegian-fjords';
     expect(step().region).toBe('norwegian-fjords');
     flight.setAutopilot(false);

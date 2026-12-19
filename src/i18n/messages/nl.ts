@@ -185,6 +185,8 @@ export const messages = {
   action: {
     airdrop: 'Goederen droppen',
     airdropBusy: 'Dropping bezig',
+    stovl: 'VTOL / STOVL-modus schakelen',
+    stovlBusy: 'VTOL / STOVL-modus schakelen',
     camera: 'Acties met camera volgen',
     autopilot: 'Op de automatische piloot',
   },
@@ -308,6 +310,7 @@ export const messages = {
   hangar: {
     piston: 'Eenmotorig zuigervliegtuig',
     transport: 'Zwaar transportvliegtuig',
+    fighter: 'Stealthjager',
     widebody: 'Tweemotorige widebody',
     exterior: 'Buitenkant',
     span: 'Spanwijdte',

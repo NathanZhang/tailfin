@@ -67,6 +67,17 @@ export const TRANSPORT_CAMERA: CameraProfile = {
   wing: { kind: 'wing', eyeM: [-27.59, -0.99, -3.68], targetM: [-3.75, 0.32, -7.33], fov: 58 },
 };
 
+export const FIGHTER_CAMERA: CameraProfile = {
+  formationSpanM: 15.73,
+  exterior: {
+    chase: { distance: 1.45, lead: 1.25 },
+    airToAir: { distance: 1.6, lead: 1.35 },
+    valley: { distance: 1.45, lead: 1.35 },
+  },
+  cockpit: { pitchDeg: -16, fov: 61, shadowHalfExtentM: 2.4, eyeOffsetM: [0, 0, 0] },
+  wing: { kind: 'wing', eyeM: [-9.1, 1.4, 3.4], targetM: [0, 0, -3.5], fov: 54 },
+};
+
 export function resolveCamera(profile: CameraProfile, mode: CameraMode): CameraMode {
   if ((mode === 'cockpit' || mode === 'wing') && !profile[mode]) return 'chase';
   return mode;

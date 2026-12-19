@@ -12,10 +12,24 @@ These commands replace the corresponding files in `public/assets/aircraft/`. The
 python3 studio/sr22t/build.py
 python3 studio/a350/build.py
 python3 studio/c17/build.py
-pnpm exec vitest run tests/assets.test.ts tests/c17-clearance.test.ts
+blender -b --python studio/f35/build.py -- /path/to/f-35.glb
+blender -b --python studio/f35b/build.py -- /path/to/FGMEMBERS-F-35B/Models
+pnpm exec vitest run tests/assets.test.ts tests/c17-clearance.test.ts tests/f35-cockpit.test.ts tests/f35b-stovl.test.ts
 ```
 
 To rebuild the piano bank, run `python3 studio/audio/build_piano.py Samples` with FFmpeg and the [Salamander Grand Piano v3 recordings](third-party.md#sound).
+
+## F-35B and F-35C pilot stations
+
+The importers use [separate airframe sources](third-party.md) and share a [Blender cockpit](../studio/f35/cockpit.py) and [switch panels](../studio/f35/panels.py). Both importers require Blender with glTF Draco support and `cwebp`. They rebuild the GLB and the exterior cover. Capture `cockpit.webp` from shot 2 in the running simulator with the interface hidden. The screens and visor are painted at runtime.
+
+The [Lockheed Martin mission systems paper, pp. 13–14](https://www.f35.com/content/dam/lockheed-martin/eo/documents/webt/F-35_Mission_Systems_Design_Development_and_Verification.pdf#page=14) gives the panoramic screen dimensions, pixel count and window concept. The model uses a 508 × 203.2 mm active face and a 2560 × 1024 texture. Positions relative to the pilot, the smaller standby screen and the surrounding hardware were estimated from photographs. The [front view](https://www.militaryaerospace.com/sensors/article/14276510/panoramic-display-f-35-cockpit-avionics) shows the lighting panel, gear lever and guards. The [simulator photograph](https://www.aereo.jor.br/2020/08/20/simuladores-do-f-35-podem-se-unir-a-outros-simuladores-para-combate-virtual/) and [F-35B simulator report](https://australianaviation.com.au/2018/08/jump-jet-flying-the-f35b-simulator/) informed the side consoles, linear throttle and stick. The [pilot view](https://www.slashgear.com/1903211/f35-cockpit-inside-view/) informed the green forward symbols.
+
+The [instrument layout](../src/avionics/fighter-displays.ts) is a fixed flight-oriented arrangement with a double-width attitude window, a heading-up grid and an airframe diagram. The lettering and colors are original approximations. The primary and standby attitude displays use the same simulation state. Lost attitude data produce an ATT flag. The [visor](../src/avionics/fighter-visor.ts) projects forward flight cues only. Head tracking, full avionics pages, touchscreen operation and switch logic are outside the simulation.
+
+The [F-35C dimensions](https://www.lockheedmartin.com/content/dam/lockheed-martin/aero/f35/documents/F-35C%20Product%20Card.pdf) correspond to the supplied carrier variant. Its exterior gear switches between the two supplied poses and its exterior control surfaces remain static. The F-35B displays its animated lift-system conversion. Both aircraft use Tailfin’s assisted fixed-wing flight model, including during conversion. The conversion animation does not enable hovering.
+
+For a live check, bank in both directions and pitch through level in shot 2. Compare the sky boundary with the visor and both screens, then try a night scene and look down at the controls. Cycle the gear and the B conversion, pause mid-travel, switch aircraft and return. Verify the exterior canopy reappears in chase view.
 
 ## C-17 visual references
 

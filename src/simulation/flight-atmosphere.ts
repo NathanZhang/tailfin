@@ -270,6 +270,7 @@ export function createInitialTelemetry(
     aoaDeg: 2.2,
     gLoad: 1.0,
     flaps: 0,
+    gearActual: 0,
     stall: false,
     onGround: false,
     weather: 'golden-cumulus',

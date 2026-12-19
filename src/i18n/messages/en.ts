@@ -181,6 +181,8 @@ export const messages = {
   action: {
     airdrop: 'Airdrop supplies',
     airdropBusy: 'Airdrop in progress',
+    stovl: 'Toggle VTOL / STOVL mode',
+    stovlBusy: 'Switching VTOL / STOVL mode',
     camera: 'Follow aircraft actions',
     autopilot: 'On autopilot',
   },
@@ -303,6 +305,7 @@ export const messages = {
   hangar: {
     piston: 'Single-engine piston',
     transport: 'Heavy transport',
+    fighter: 'Stealth fighter',
     widebody: 'Twin-engine widebody',
     exterior: 'Exterior',
     span: 'Wingspan',

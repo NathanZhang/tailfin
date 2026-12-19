@@ -1,4 +1,4 @@
-import { aircraftName, FLEET, supportsCamera } from '@/config/fleet.catalog';
+import { aircraftName, FLEET, HANGAR_AIRCRAFT, supportsCamera } from '@/config/fleet.catalog';
 import { useUi } from '@/i18n/LanguageProvider';
 import { Button } from '@ui-sdk/react/button';
 import { LiveryStudio } from './LiveryStudio';
@@ -9,7 +9,7 @@ import { useEffect, useState } from 'react';
 import type { AircraftId, FlightRuntime } from '@/contracts';
 import { artwork } from '../Controls';
 
-const fleet = (Object.keys(FLEET) as AircraftId[]).map((id) => ({
+const fleet = HANGAR_AIRCRAFT.map((id) => ({
   id,
   ...FLEET[id],
   name: aircraftName(id),
@@ -26,7 +26,7 @@ function AircraftCover({
 }) {
   const finish = handle.getFinish(item.id);
   const [saved, setSaved] = useState<{ finish: typeof finish; url: string }>();
-  const stock = sameFinish(finish, factoryFinish(item.id));
+  const stock = !item.paintable || sameFinish(finish, factoryFinish(item.id));
   useEffect(() => {
     if (inside || stock || saved?.finish === finish) return;
     const controller = new AbortController();
@@ -105,21 +105,25 @@ export function Hangar({ handle, aircraft }: { handle: FlightRuntime; aircraft: 
                 <dt>{t('hangar.speed')}</dt>
                 <dd>{format.number(item.motion.cruiseKt)} kt</dd>
               </div>
-              <div>
-                <dt>{t('studio.paint')}</dt>
-                <dd>{LIVERIES[handle.getFinish(item.id).livery].name}</dd>
-              </div>
+              {item.paintable && (
+                <div>
+                  <dt>{t('studio.paint')}</dt>
+                  <dd>{LIVERIES[handle.getFinish(item.id).livery].name}</dd>
+                </div>
+              )}
             </dl>
             <div className="tf-jet-actions">
-              <Button
-                className="tf-secondary"
-                disabled={busy !== undefined}
-                aria-haspopup="dialog"
-                onClick={() => setStudio(item.id)}
-              >
-                <Paintbrush size={17} />
-                {t('studio.edit')}
-              </Button>
+              {item.paintable && (
+                <Button
+                  className="tf-secondary"
+                  disabled={busy !== undefined}
+                  aria-haspopup="dialog"
+                  onClick={() => setStudio(item.id)}
+                >
+                  <Paintbrush size={17} />
+                  {t('studio.edit')}
+                </Button>
+              )}
               {item.id === aircraft ? (
                 <span className="tf-current-aircraft">
                   <Check size={16} />

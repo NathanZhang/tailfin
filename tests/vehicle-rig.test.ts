@@ -11,7 +11,7 @@ import type { AircraftRigUpdateInput } from '@/aircraft/runtime';
 import { ASSET_BASE } from '@/config/constants';
 import { FLEET } from '@/config/fleet.catalog';
 import { DisposableBag } from '@engine/core/disposable';
-import { glbMetadata } from './glb';
+import { glbMetadata, loadTestModel } from './glb';
 
 const input: AircraftRigUpdateInput = {
   dt: 0.01,
@@ -33,6 +33,27 @@ function part(name: string) {
 }
 
 describe('visual aircraft rig', () => {
+  it('keeps the imported F-35C at full scale and shows one landing gear pose at a time', async () => {
+    const root = await loadTestModel('f-35c');
+    const hull = root.getObjectByName('F35_Airframe')!;
+    const size = new THREE.Box3().setFromObject(hull, true).getSize(new THREE.Vector3());
+    expect(size.x).toBeCloseTo(FLEET['f-35c'].span, 2);
+    expect(size.z).toBeCloseTo(15.73, 2);
+    const rig = createAircraftRig();
+    rig.attach(root, 'f-35c');
+    expect(rig.pilotEyeLocal.z).toBeLessThan(-4);
+    const gearUp = root.getObjectByName('GearUp')!;
+    const gearDown = root.getObjectByName('GearDown')!;
+    const landingLight = root.getObjectByName('LandingLight')!;
+    for (const gearActual of [0, 0.3, 0.8, 1, 0.4, 0]) {
+      rig.updateArticulated({ ...input, gearActual });
+      expect(gearUp.visible).toBe(gearActual < 0.5);
+      expect(gearDown.visible).toBe(gearActual >= 0.5);
+      expect(landingLight.visible).toBe(gearDown.visible);
+    }
+    rig.dispose();
+  });
+
   it('selects controls by aircraft ID, even if both model conventions appear in one scene', () => {
     const rig = createAircraftRig();
     const root = new THREE.Group();

@@ -1,5 +1,6 @@
 import { PISTON_AUDIO, TURBOFAN_AUDIO, type AudioProfile } from './audio-profiles';
 import {
+  FIGHTER_CAMERA,
   HEAVY_CAMERA,
   LIGHT_CAMERA,
   TRANSPORT_CAMERA,
@@ -8,6 +9,7 @@ import {
 } from './camera-profiles';
 import { AIRCRAFT_NODES } from './cirrus-nodes';
 import {
+  FIGHTER_CRUISE,
   HEAVY_CRUISE,
   LIGHT_CRUISE,
   TRANSPORT_CRUISE,
@@ -16,16 +18,17 @@ import {
 import type { LiveryId } from './liveries.catalog';
 import type { CameraMode } from '@/contracts';
 
-export type AircraftActionId = 'airdrop';
+export type AircraftActionId = 'airdrop' | 'stovl';
 
 export interface AircraftDefinition {
   readonly manufacturer: string;
   readonly model: string;
   readonly tag: string;
-  readonly family: 'piston' | 'widebody' | 'transport' | null;
+  readonly family: 'piston' | 'widebody' | 'transport' | 'fighter' | null;
   readonly action: AircraftActionId | null;
   readonly span: number;
   readonly retractableGear: boolean;
+  readonly paintable: boolean;
   readonly liveries: readonly [LiveryId, ...LiveryId[]];
   readonly art: string;
   readonly motion: FlightProfile;
@@ -49,6 +52,8 @@ export interface AircraftDefinition {
 const SR22T = 'aircraft/sr22t';
 const C17 = 'aircraft/c-17';
 const A350 = 'aircraft/a350-1000';
+const F35 = 'aircraft/f-35c';
+const F35B = 'aircraft/f-35b';
 const cirrusTexture = <Name extends string>(name: Name) =>
   `${SR22T}/textures/${name}.webp` as const;
 
@@ -61,6 +66,7 @@ export const FLEET = {
     action: null,
     span: 11.67,
     retractableGear: false,
+    paintable: true,
     liveries: ['cobalt', 'glacier', 'meridian'],
     art: SR22T,
     motion: LIGHT_CRUISE,
@@ -81,6 +87,107 @@ export const FLEET = {
       requiredNodes: Object.values(AIRCRAFT_NODES),
     },
   },
+  'f-35b': {
+    manufacturer: 'Lockheed Martin',
+    model: 'F-35B Lightning II',
+    tag: 'VM-01',
+    family: 'fighter',
+    action: 'stovl',
+    span: 11.24,
+    retractableGear: true,
+    paintable: false,
+    liveries: ['ash'],
+    art: F35B,
+    motion: FIGHTER_CRUISE,
+    camera: FIGHTER_CAMERA,
+    audio: {
+      ...TURBOFAN_AUDIO,
+      turbofans: { stationsM: [0], blades: 22, gain: 1.18 },
+      cabinGain: 0,
+      flapMotor: false,
+      windRangeKt: 340,
+    },
+    effects: { shadowHalfExtentM: 10, wingLights: { rightM: 5.52, upM: 0.22, aftM: 2.85 } },
+    assets: {
+      model: `${F35B}/f-35b.glb`,
+      textures: {},
+      requiredNodes: [
+        'Airframe',
+        'F35B_Airframe',
+        'Cockpit',
+        'PCD',
+        'SFD',
+        'Pivot_Stick',
+        'Pivot_Throttle',
+        'Pivot_GearHandle',
+        'Canopy',
+        'Pilot_Eye_Anchor',
+        'Rotor_LiftFan',
+        'Pivot_DoorFanTop',
+        'Pivot_DoorFanL',
+        'Pivot_DoorFanR',
+        'Pivot_DoorAuxL',
+        'Pivot_DoorAuxR',
+        'Pivot_DoorEngineL',
+        'Pivot_DoorEngineR',
+        'Pivot_ThrusterL',
+        'Pivot_ThrusterR',
+        'Pivot_NozzleSwivel',
+        'Pivot_FlaperonL',
+        'Pivot_FlaperonR',
+        'Pivot_Elevators',
+        'Pivot_RudderL',
+        'Pivot_RudderR',
+        'Pivot_SlatL',
+        'Pivot_SlatR',
+        'Pivot_GearNose',
+        'Pivot_GearMainL',
+        'Pivot_GearMainR',
+      ],
+    },
+  },
+  'f-35c': {
+    manufacturer: 'Lockheed Martin',
+    model: 'F-35C Lightning II',
+    tag: 'F-35C',
+    family: 'fighter',
+    action: null,
+    span: 13.16,
+    retractableGear: true,
+    paintable: false,
+    liveries: ['ash'],
+    art: F35,
+    motion: FIGHTER_CRUISE,
+    camera: FIGHTER_CAMERA,
+    audio: {
+      ...TURBOFAN_AUDIO,
+      turbofans: { stationsM: [0], blades: 22, gain: 1.18 },
+      cabinGain: 0,
+      flapMotor: false,
+      windRangeKt: 340,
+    },
+    effects: { shadowHalfExtentM: 10, wingLights: { rightM: 6.55, upM: 0, aftM: 3.15 } },
+    assets: {
+      model: `${F35}/f-35c.glb`,
+      textures: {},
+      requiredNodes: [
+        'Airframe',
+        'F35_Airframe',
+        'Cockpit',
+        'PCD',
+        'SFD',
+        'Pivot_Stick',
+        'Pivot_Throttle',
+        'Pivot_GearHandle',
+        'Canopy',
+        'Pilot_Eye_Anchor',
+        'GearUp',
+        'GearDown',
+        'LandingLight',
+      ],
+    },
+  },
+  // Retained for existing shared flights and photo album entries.
   'a350-1000': {
     manufacturer: 'Airbus',
     model: 'A350-1000',
@@ -89,6 +196,7 @@ export const FLEET = {
     action: null,
     span: 64.75,
     retractableGear: true,
+    paintable: true,
     liveries: ['midnight', 'glacier', 'meridian'],
     art: A350,
     motion: HEAVY_CRUISE,
@@ -135,6 +243,7 @@ export const FLEET = {
     action: 'airdrop',
     span: 51.8,
     retractableGear: true,
+    paintable: true,
     liveries: ['ash', 'glacier', 'meridian'],
     art: C17,
     motion: TRANSPORT_CRUISE,
@@ -197,7 +306,13 @@ export const FLEET = {
 } as const satisfies Record<string, AircraftDefinition>;
 
 export type AircraftId = keyof typeof FLEET;
-export const DEFAULT_AIRCRAFT: AircraftId = 'sr22t';
+export const DEFAULT_AIRCRAFT: AircraftId = 'f-35b';
+export const HANGAR_AIRCRAFT = [
+  'sr22t',
+  'f-35b',
+  'f-35c',
+  'c-17',
+] as const satisfies readonly AircraftId[];
 
 export function cockpitView(id: AircraftId | null, mode: CameraMode) {
   return id !== null && mode === 'cockpit' ? FLEET[id].camera.cockpit : null;

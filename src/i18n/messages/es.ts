@@ -184,6 +184,8 @@ export const messages = {
   action: {
     airdrop: 'Lanzar suministros',
     airdropBusy: 'Lanzamiento en curso',
+    stovl: 'Cambiar modo VTOL / STOVL',
+    stovlBusy: 'Cambiando modo VTOL / STOVL',
     camera: 'Seguir acciones con la cámara',
     autopilot: 'Con piloto automático',
   },
@@ -307,6 +309,7 @@ export const messages = {
   hangar: {
     piston: 'Monomotor de pistón',
     transport: 'Transporte pesado',
+    fighter: 'Caza furtivo',
     widebody: 'Bimotor de fuselaje ancho',
     exterior: 'Exterior',
     span: 'Envergadura',

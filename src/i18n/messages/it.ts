@@ -184,6 +184,8 @@ export const messages = {
   action: {
     airdrop: 'Lancia aiuti',
     airdropBusy: 'Lancio in corso',
+    stovl: 'Commuta modalità VTOL / STOVL',
+    stovlBusy: 'Commutazione modalità VTOL / STOVL',
     camera: 'Segui le azioni con la camera',
     autopilot: 'Con pilota automatico',
   },
@@ -307,6 +309,7 @@ export const messages = {
   hangar: {
     piston: 'Monomotore a pistoni',
     transport: 'Trasporto pesante',
+    fighter: 'Caccia stealth',
     widebody: 'Bimotore a fusoliera larga',
     exterior: 'Esterno',
     span: 'Apertura alare',

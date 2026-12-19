@@ -184,6 +184,8 @@ export const messages = {
   action: {
     airdrop: 'Hilfsgüter abwerfen',
     airdropBusy: 'Abwurf läuft',
+    stovl: 'VTOL-/STOVL-Modus umschalten',
+    stovlBusy: 'VTOL-/STOVL-Modus wird umgeschaltet',
     camera: 'Aktionen mit Kamera verfolgen',
     autopilot: 'Mit Autopilot',
   },
@@ -307,6 +309,7 @@ export const messages = {
   hangar: {
     piston: 'Einmotoriges Kolbenflugzeug',
     transport: 'Schweres Transportflugzeug',
+    fighter: 'Tarnkappenjäger',
     widebody: 'Zweistrahliges Großraumflugzeug',
     exterior: 'Außenansicht',
     span: 'Spannweite',

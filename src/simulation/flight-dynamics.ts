@@ -122,6 +122,7 @@ export function createFlightDynamics(
   function resetGear(): void {
     gearDown = !FLEET[aircraft].retractableGear;
     gearActual = Number(gearDown);
+    model.telemetry.gearActual = gearActual;
   }
 
   const aircraftPosition = new THREE.Vector3();
@@ -133,6 +134,7 @@ export function createFlightDynamics(
   const isControlled = () => controlled && (options.isControlled?.() ?? true);
 
   function syncAircraftTransform(): void {
+    model.telemetry.gearActual = gearActual;
     const { x, y, z, vx, vy, vz, yawRad, pitchRad, bankRightRad } = model.pose;
     aircraftPosition.set(x, y, z);
     aircraftVelocity.set(vx, vy, vz);
