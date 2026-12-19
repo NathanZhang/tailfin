@@ -2,6 +2,7 @@ import { readFileSync } from 'node:fs';
 import * as THREE from 'three/webgpu';
 import { describe, expect, it } from 'vitest';
 import { createAircraftRig } from '@/aircraft/aircraft-rig';
+import { isMesh } from '@/aircraft/mesh';
 import {
   createAirbusLandingGear,
   LANDING_GEAR_NAMES,
@@ -318,8 +319,8 @@ describe('visual aircraft rig', () => {
       let yAtMaxAft = 0;
       const v = new THREE.Vector3();
       node.traverse((child) => {
-        if (!(child instanceof THREE.Mesh)) return;
-        const pos = child.geometry.attributes['position'] as THREE.BufferAttribute | undefined;
+        if (!isMesh(child)) return;
+        const pos = child.geometry.getAttribute('position');
         if (!pos) return;
         for (let i = 0; i < pos.count; i++) {
           v.fromBufferAttribute(pos, i).applyMatrix4(child.matrixWorld);

@@ -93,4 +93,5 @@ export function prepareFighterPreview(model: THREE.Object3D) {
   const canopy = model.getObjectByName('Canopy');
   if (canopy) canopy.visible = true;
   model.getObjectByName('F35_Visor')?.removeFromParent();
+  model.getObjectByName('F135_Exhaust')?.removeFromParent();
 }

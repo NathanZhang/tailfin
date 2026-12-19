@@ -1,6 +1,7 @@
 import type { Airframe, AssemblyContext } from '../../runtime';
 import { applyF35BGear, applyF35BStovl } from './animation';
 import { createStovlAction } from './stovl';
+import { installFighterExhaust } from '../f35/exhaust';
 import { installFighterCockpit, prepareFighterPreview } from '../f35/cockpit';
 
 export async function assemble(context: AssemblyContext<'f-35b'>): Promise<Airframe> {
@@ -9,6 +10,9 @@ export async function assemble(context: AssemblyContext<'f-35b'>): Promise<Airfr
   applyF35BGear(body, 0);
   const action = createStovlAction(body);
 
+  const conversion = () => action.conversion;
+  const cockpit = installFighterCockpit(context, byName, conversion);
+  const exhaust = installFighterExhaust(context, byName, conversion);
   return {
     root,
     exterior: body,
@@ -19,6 +23,9 @@ export async function assemble(context: AssemblyContext<'f-35b'>): Promise<Airfr
       applyF35BStovl(model, 0, 0);
       prepareFighterPreview(model);
     },
-    update: installFighterCockpit(context, byName, () => action.conversion),
+    update(f, dt, elapsed, wetness, rain) {
+      cockpit(f, dt, elapsed, wetness, rain);
+      exhaust(f, elapsed);
+    },
   };
 }

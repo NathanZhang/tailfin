@@ -6,6 +6,14 @@ import { createStovlAction } from '@/aircraft/models/f35b/stovl';
 import { loadTestModel } from './glb';
 
 describe('F-35B Lightning II', () => {
+  it('uses the same non-emissive metal on the exposed swivel sleeve and nozzle', async () => {
+    const root = await loadTestModel('f-35b');
+    const nozzle = root.getObjectByName('NozzleAssembly') as THREE.Mesh;
+    const sleeve = root.getObjectByName('NozzleReheat') as THREE.Mesh;
+    expect(sleeve.material).toBe(nozzle.material);
+    expect(sleeve.material).toMatchObject({ emissive: new THREE.Color(0) });
+  });
+
   it('matches real-world wingspan and animates STOVL doors, lift fan, nozzle, controls and gear', async () => {
     const root = await loadTestModel('f-35b');
     const airframe = root.getObjectByName('Airframe')!;

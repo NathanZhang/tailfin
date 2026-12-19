@@ -6,13 +6,13 @@ Run with Blender:
   blender -b --python studio/f35b/build.py -- /path/to/FGMEMBERS-F-35B/Models
 """
 
-from collections import deque
 import json
 import math
 import struct
 import subprocess
 import sys
 import tempfile
+from collections import deque
 from pathlib import Path
 
 import bmesh
@@ -194,9 +194,6 @@ def make_material(
     metallic=0.25,
     roughness=0.52,
     alpha=1.0,
-    emission_image=None,
-    emission_color=None,
-    emission_strength=0.0,
     double_sided=False,
 ):
     mat = bpy.data.materials.new(name)
@@ -216,15 +213,6 @@ def make_material(
         tex = nodes.new("ShaderNodeTexImage")
         tex.image = image
         links.new(tex.outputs["Color"], bsdf.inputs["Base Color"])
-
-    if emission_image is not None and emission_strength > 0:
-        etex = nodes.new("ShaderNodeTexImage")
-        etex.image = emission_image
-        links.new(etex.outputs["Color"], bsdf.inputs["Emission Color"])
-        bsdf.inputs["Emission Strength"].default_value = emission_strength
-    elif emission_color is not None and emission_strength > 0:
-        bsdf.inputs["Emission Color"].default_value = emission_color
-        bsdf.inputs["Emission Strength"].default_value = emission_strength
 
     return mat
 
@@ -412,15 +400,6 @@ def main():
     mat_engine = make_material(
         "F35B_Engine", image=engine_img, metallic=0.72, roughness=0.34, double_sided=True
     )
-    mat_reheat = make_material(
-        "F35B_Reheat",
-        base_color=(0.18, 0.14, 0.12, 1.0),
-        metallic=0.5,
-        roughness=0.4,
-        emission_color=(1.0, 0.42, 0.08, 1.0),
-        emission_strength=0.6,
-        double_sided=True,
-    )
     mat_gear = make_material(
         "F35B_Gear", image=gear_img, metallic=0.30, roughness=0.46, double_sided=True
     )
@@ -583,8 +562,9 @@ def main():
     if nozzle_parts:
         attach_to_pivot(build_mesh_object("NozzleAssembly", nozzle_parts, mat_engine), piv_nozzle)
     if "ReheatL" in engine_by_name:
+        # The swivel exposes this section as the outer nozzle sleeve in STOVL.
         attach_to_pivot(
-            build_mesh_object("NozzleReheat", [engine_by_name["ReheatL"]], mat_reheat), piv_nozzle
+            build_mesh_object("NozzleReheat", [engine_by_name["ReheatL"]], mat_engine), piv_nozzle
         )
 
     # --- Control Surfaces ---
