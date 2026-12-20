@@ -1,5 +1,6 @@
 import type { FixedWingProfile } from '@/config/flight-profiles';
 import { AttitudeAxis, type AttitudeStep } from './attitude-axis';
+import { setQuatFromEulerYXZ, type EulerAttitude, type UnitQuat } from './attitude-quat';
 import {
   clamp,
   computeFlightPathPitchRad,
@@ -25,7 +26,23 @@ export interface LongitudinalStep extends AttitudeStep {
 export class LongitudinalControl {
   private readonly pitch = new AttitudeAxis();
   private _transferMps = 0;
+  private _roundOutRad = 0;
   mode: FlightModel['verticalMode'] = 'altitude';
+
+  get roundOutRad() {
+    return this._roundOutRad;
+  }
+
+  // Protection has already stopped the descent. Discard the blocked dive
+  // and its rate so the next pull acts on the level track immediately.
+  // Preserve the airframe attitude at contact and ease the nose up separately.
+  arrestDive(track: UnitQuat, angles: Readonly<EulerAttitude>) {
+    if (this.mode !== 'pitch' || angles.pitchRad >= 0) return;
+    this._roundOutRad = Math.min(this._roundOutRad, angles.pitchRad);
+    this._transferMps = 0;
+    if (this.pitch.rateRadS * Math.cos(angles.bankRightRad) < 0) this.pitch.reset();
+    setQuatFromEulerYXZ(track, angles.yawRad, 0, angles.bankRightRad);
+  }
 
   get transferMps() {
     return this._transferMps;
@@ -38,6 +55,7 @@ export class LongitudinalControl {
     forwardY = Math.sin(pose.pitchRad),
   ) {
     this.pitch.reset(pose.pitchRad);
+    this._roundOutRad = 0;
     if (mode === 'pitch') this.takePitch(pose, speedMps, forwardY);
     else {
       this._transferMps = 0;
@@ -64,6 +82,11 @@ export class LongitudinalControl {
     currentBankRad: number,
   ): { previousRate: number; rate: number; demand: number } {
     const { pitchAxis, speedMps, targetAltitudeM, heaveM } = input;
+    if (this._roundOutRad < 0) {
+      const maxRise = 2 * input.tuning.rate * DEG_TO_RAD * h;
+      this._roundOutRad = Math.min(this._roundOutRad + maxRise, damp(this._roundOutRad, 0, 4, h));
+      if (this._roundOutRad > -1e-6) this._roundOutRad = 0;
+    }
     let automaticPitch: number | null = null;
     if (this.mode === 'altitude') {
       let desiredVs = computeTargetVerticalSpeedMps(pose.y, targetAltitudeM, heaveM);

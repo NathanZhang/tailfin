@@ -86,15 +86,35 @@ export class PoweredLift {
       else if (input.gearActual !== 1)
         this.protectionM = clamp(aglFt * FEET_TO_METERS, 1, HARD_TERRAIN_FLOOR_M);
     }
-    if (this.active) return;
-    // Decouple attitude from the descent path as we approach the floor.
-    if (!converting && engine.speedMps >= 55) {
-      if (autopilot || pose.vy > 0 || (pose.vy === 0 && input.pitchAxis >= 0)) return;
-      const floor = Math.max(0, this.sampleElevation(pose.x, pose.z)) + GEAR_HEIGHT_M;
-      if (pose.y - (floor + this.protectionM) > -pose.vy) return;
+    // Recheck the conventional flare every frame. A pull-up or a receding
+    // ridge must restore wing control even while the aircraft is descending.
+    const wingSpeed = this.active ? ROTATION_MPS : 55;
+    if (
+      !converting &&
+      !this.onGround &&
+      !this.transition &&
+      engine.speedMps >= wingSpeed &&
+      (autopilot || !this.needsFlare(pose, input))
+    ) {
+      if (this.active) this.releaseToWing(engine, pose);
+      return;
     }
+    if (this.active) return;
     this.active = true;
     engine.speedMps = Math.hypot(pose.vx, pose.vz);
+  }
+
+  private needsFlare(pose: MotionPose, input: MotionStep) {
+    if (input.pitchAxis > 0 || input.level || pose.vy > 0) return false;
+    if (pose.vy === 0 && input.pitchAxis === 0) return false;
+    const floor = Math.max(0, this.sampleElevation(pose.x, pose.z)) + GEAR_HEIGHT_M;
+    return pose.y + pose.vy <= floor + this.protectionM;
+  }
+
+  private releaseToWing(engine: Propulsion, pose: MotionPose) {
+    this.active = false;
+    this.transition = null;
+    engine.speedMps = Math.hypot(engine.speedMps, pose.vy);
   }
 
   touchDown(
@@ -311,9 +331,7 @@ export class PoweredLift {
       pose.vy >= 0 &&
       !holdingDescent
     ) {
-      this.active = false;
-      this.transition = null;
-      engine.speedMps = Math.hypot(engine.speedMps, pose.vy);
+      this.releaseToWing(engine, pose);
     }
     return contact.floor - GEAR_HEIGHT_M;
   }

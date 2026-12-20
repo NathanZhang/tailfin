@@ -91,10 +91,6 @@ export function createFixedWingModel(
         yawRad: 0,
         pitchRad: 0,
         bankRightRad: 0,
-        qx: 0,
-        qy: 0,
-        qz: 0,
-        qw: 1,
       };
   const telemetry = previous
     ? { ...previous.telemetry }
@@ -176,11 +172,15 @@ export function createFixedWingModel(
   }
 
   function syncTelemetry(groundY: number, loadFactorBase: number): void {
-    quatForward(trackQuat, forwardVec);
     quatToEulerYXZ(trackQuat, trackEuler);
     lateral.trackYawRad = trackEuler.yawRad;
     lateral.setBankAngle(trackEuler.bankRightRad);
-    copyQuatRotatedLocalY(trackQuat, -lateral.noseRightRad, airframeQuat);
+    const { yawRad, pitchRad, bankRightRad } = trackEuler;
+    const pitch = pitchRad + longitudinal.roundOutRad;
+    const body = longitudinal.roundOutRad
+      ? setQuatFromEulerYXZ(airframeQuat, yawRad, pitch, bankRightRad)
+      : trackQuat;
+    copyQuatRotatedLocalY(body, -lateral.noseRightRad, airframeQuat);
     quatToEulerYXZ(airframeQuat, airframeEuler);
     syncTrackVelocity(engine.speedMps);
     pose.yawRad = airframeEuler.yawRad;
@@ -321,7 +321,11 @@ export function createFixedWingModel(
   function syncLiftPose() {
     lateral.reset(pose.yawRad, pose.bankRightRad);
     setQuatFromEulerYXZ(trackQuat, pose.yawRad, pose.pitchRad, pose.bankRightRad);
-    longitudinal.reset(pose, engine.speedMps, autopilot ? 'altitude' : 'pitch');
+    // Match the full wing speed at handover, including any remaining descent.
+    const speed = Math.hypot(pose.vx, pose.vy, pose.vz);
+    longitudinal.reset(pose, speed, autopilot ? 'altitude' : 'pitch');
+    if (lift?.protectionM && !engine.jet?.conversion && pose.vy === 0)
+      longitudinal.arrestDive(trackQuat, pose);
   }
 
   function step(input: MotionStep): void {
@@ -418,34 +422,26 @@ export function createFixedWingModel(
     const speedStep = (engine.speedMps - initialSpeed) / count;
     let pitchDemandSum = 0;
     for (let i = 0; i < count; i++) {
-      quatToEulerYXZ(trackQuat, trackEuler);
-      quatForward(trackQuat, forwardVec);
+      const { pitchRad, bankRightRad } = quatToEulerYXZ(trackQuat, trackEuler);
       if (
         longitudinal.mode === 'altitude' &&
-        (pitchAxis !== 0 || level || (!autopilot && Math.cos(trackEuler.bankRightRad) < 0.5))
+        (pitchAxis !== 0 || level || (!autopilot && Math.cos(bankRightRad) < 0.5))
       ) {
-        longitudinal.takePitch(pose, engine.speedMps, forwardVec.y);
+        longitudinal.takePitch(pose, engine.speedMps, Math.sin(pitchRad));
       }
 
-      const { vx: prevVx, vy: prevVy, vz: prevVz } = pose;
+      const { x, y, z, vx: prevVx, vy: prevVy, vz: prevVz } = pose;
 
-      const lat = lateral.stepSubstep(h, lateralInput, trackEuler.bankRightRad);
-      const lon = longitudinal.stepSubstep(
-        h,
-        pose,
-        longitudinalInput,
-        trackEuler.pitchRad,
-        trackEuler.bankRightRad,
-      );
+      const lat = lateral.stepSubstep(h, lateralInput, bankRightRad);
+      const lon = longitudinal.stepSubstep(h, pose, longitudinalInput, pitchRad, bankRightRad);
       pitchDemandSum += lon.demand;
 
       const meanRollRate = (lat.previousRate + lat.rate) * 0.5;
       const meanPitchRate = (lon.previousRate + lon.rate) * 0.5;
-      const nextBankEst = trackEuler.bankRightRad + meanRollRate * h;
-      const meanTurn =
-        0.5 * (bankTurnFactor(trackEuler.bankRightRad) + bankTurnFactor(nextBankEst));
+      const nextBankEst = bankRightRad + meanRollRate * h;
+      const meanTurn = 0.5 * (bankTurnFactor(bankRightRad) + bankTurnFactor(nextBankEst));
       const turnDeltaYaw =
-        -(GRAVITY * meanTurn * Math.cos(trackEuler.pitchRad) * h) / Math.max(45, engine.speedMps);
+        -(GRAVITY * meanTurn * Math.cos(pitchRad) * h) / Math.max(45, engine.speedMps);
 
       rotateQuatWorldY(trackQuat, turnDeltaYaw);
       rotateQuatBody(trackQuat, meanPitchRate * h, 0, -meanRollRate * h);
@@ -458,15 +454,17 @@ export function createFixedWingModel(
         pose.vy = forwardVec.y * speedMps + longitudinal.transferMps;
       }
       terrainClimb = damp(terrainClimb, climbDemand, climbDemand > terrainClimb ? 8 : 4, h);
-      if (terrainClimb > 0.0001) pose.vy = Math.max(pose.vy, speedMps * terrainClimb);
+      const avoiding = terrainClimb > 0.0001 && pose.vy < speedMps * terrainClimb;
+      if (avoiding) pose.vy = speedMps * terrainClimb;
       syncTrackVelocity(speedMps);
-      const { x, y, z } = pose;
       pose.x += (prevVx + pose.vx) * 0.5 * h;
       pose.y += (prevVy + pose.vy) * 0.5 * h;
       pose.z += (prevVz + pose.vz) * 0.5 * h;
-      if (protectedFlight && pose.y < Math.max(0, surface(pose.x, pose.z)) + clearance) {
+      const blocked = protectedFlight && pose.y < Math.max(0, surface(pose.x, pose.z)) + clearance;
+      if (blocked) {
         constrainTravel(pose, x, y, z, h, surface, clearance, (speedMps - speedStep * 0.5) * h);
       }
+      if (blocked || avoiding) longitudinal.arrestDive(trackQuat, trackEuler);
     }
 
     const pitchDemand = pitchDemandSum / count;
