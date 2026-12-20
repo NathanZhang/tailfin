@@ -16,6 +16,7 @@ from mathutils import Matrix, Vector
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from f35.cockpit import build_cockpit
+from f35.gear import rig_f35c_gear
 
 SOURCE = Path(sys.argv[sys.argv.index("--") + 1]).resolve()
 OUTPUT = Path(__file__).resolve().parents[2] / "public/assets/aircraft/f-35c"
@@ -96,6 +97,7 @@ def main():
     eye.location = (0, 4.65, 0.86)
 
     build_cockpit(airframe, eye, stovl=False)
+    rig_f35c_gear(airframe)
 
     # Keep the color atlas at 2K and the normal and material maps at 1.5K.
     # This keeps the model under Tailfin's per-aircraft download budget.
@@ -136,8 +138,9 @@ def main():
     camera = bpy.data.objects.new("Cover camera", camera_data)
     scene.collection.objects.link(camera)
     scene.camera = camera
-    bpy.data.objects["GearDown"].hide_render = True
-    bpy.data.objects["LandingLight"].hide_render = True
+    for obj in bpy.data.objects:
+        if obj.name.startswith(("GearNose", "GearMain", "DoorNose", "DoorMain")) or obj.name == "LandingLight":
+            obj.hide_render = True
     camera.location = (-18, 13, 8)
     camera_data.type = "ORTHO"
     camera_data.ortho_scale = 21
