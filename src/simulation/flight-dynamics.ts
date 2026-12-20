@@ -31,6 +31,7 @@ export interface CreateFlightDynamicsOptions {
   isPaused: () => boolean;
   /** Real-DEM terrain height sampler in meters (y = 0 m sea level). */
   sampleElevation: (x: number, z: number) => number;
+  sampleGearElevation?: MotionEnvironment['sampleGearElevation'];
   /** Optional fast regional DEM peak lookup for MSA terrain clearance protection. */
   getMaxElevationNear?: (x: number, z: number, radiusM?: number) => number;
   initialRegion?: RegionPreset;
@@ -105,6 +106,7 @@ export function createFlightDynamics(
 
   const environment: MotionEnvironment = {
     sampleElevation,
+    ...(options.sampleGearElevation && { sampleGearElevation: options.sampleGearElevation }),
     ...(getMaxElevationNear && { getMaxElevationNear }),
     initialRegion,
     initialAutopilot,
@@ -292,7 +294,8 @@ export function createFlightDynamics(
         gamepad.lookY * GAMEPAD_LOOK_PIXELS_PER_SECOND * dt,
       );
     }
-    if (aircraft === 'f-35b') {
+    const stovlConversion = options.getStovlConversion?.() ?? 0;
+    if (aircraft === 'f-35b' && stovlConversion > 0) {
       const { aglFt, vsiFpm } = model.telemetry;
       const descent = Math.max(0, -vsiFpm / 60);
       if ((aglFt - descent * GEAR_TRANSIT_SECONDS) * FEET_TO_METERS < 15) gearDown = true;
@@ -313,7 +316,8 @@ export function createFlightDynamics(
       weather,
       inCloud,
       ...controls,
-      stovlConversion: options.getStovlConversion?.() ?? 0,
+      stovlConversion,
+      gearActual,
       turnResponse: input.turnResponse,
       autoLevel: input.autoLevel,
     });

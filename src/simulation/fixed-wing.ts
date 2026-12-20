@@ -75,7 +75,8 @@ export function createFixedWingModel(
   const trackEuler = { yawRad: 0, pitchRad: 0, bankRightRad: 0 };
   const airframeEuler = { yawRad: 0, pitchRad: 0, bankRightRad: 0 };
   let engine = cruisePropulsion(profile, previous?.pose.y);
-  const lift = profile.jet?.vectored ? new PoweredLift(sampleElevation) : null;
+  const surface = (profile.jet?.vectored && environment.sampleGearElevation) || sampleElevation;
+  const lift = profile.jet?.vectored ? new PoweredLift(surface) : null;
   const minimumHeight = lift ? GEAR_HEIGHT_M : HARD_TERRAIN_FLOOR_M;
   const pose: MotionPose = previous
     ? { ...previous.pose }
@@ -199,11 +200,14 @@ export function createFixedWingModel(
     const waypoint = GRAND_TOUR_WAYPOINTS[waypointIndex] ?? GRAND_TOUR_WAYPOINTS[0];
     syncAltitudeTelemetry();
     telemetry.jet = engine.jet;
+    telemetry.forwardMps = engine.jet?.conversion
+      ? -Math.sin(pose.yawRad) * pose.vx - Math.cos(pose.yawRad) * pose.vz
+      : undefined;
     writeFlightTelemetry(telemetry, {
       posX: pose.x,
       posY: pose.y,
       posZ: pose.z,
-      groundY: lift ? groundY + GEAR_HEIGHT_M : groundY,
+      groundY: lift?.onGround ? pose.y : lift ? groundY + GEAR_HEIGHT_M : groundY,
       speedMps: lift?.active ? Math.hypot(pose.vx, pose.vy, pose.vz) : engine.speedMps,
       onGround: lift?.onGround ?? false,
       verticalSpeedMps: pose.vy,
@@ -228,12 +232,13 @@ export function createFixedWingModel(
 
   function resetKinematics(flaps: number): void {
     engine = cruisePropulsion(profile, pose.y);
-    const groundY = Math.max(0, sampleElevation(pose.x, pose.z));
+    const groundY = Math.max(0, surface(pose.x, pose.z));
+    pose.yawRad = lateral.trackYawRad;
+    pose.pitchRad = pose.bankRightRad = 0;
+    pose.vy = 0;
     lift?.reset(pose, engine, profile, groundY);
     if (lift?.onGround) autopilot = false;
-    setQuatFromEulerYXZ(trackQuat, lateral.trackYawRad, 0, 0);
-    pose.pitchRad = 0;
-    pose.vy = 0;
+    setQuatFromEulerYXZ(trackQuat, pose.yawRad, pose.pitchRad, pose.bankRightRad);
     flapsTarget = flaps;
     flapsActual = flaps;
     elevator = 0;
@@ -263,7 +268,7 @@ export function createFixedWingModel(
     telemetry.activeWaypoint = options.label.trim().toUpperCase() || 'GLOBAL';
     pose.x = 0;
     pose.z = 0;
-    const floor = Math.max(0, sampleElevation(0, 0)) + minimumHeight;
+    const floor = Math.max(0, surface(0, 0)) + minimumHeight;
     refreshAltitudeTarget();
     // A shared flight can be outside the autopilot's selectable altitude range.
     if (options.immediate === false) pose.y = Math.max(pose.y, floor);
@@ -319,6 +324,12 @@ export function createFixedWingModel(
     return clamp(-error * 0.85, -MAX_AUTOPILOT_BANK_RAD, MAX_AUTOPILOT_BANK_RAD);
   }
 
+  function syncLiftPose() {
+    lateral.reset(pose.yawRad, pose.bankRightRad);
+    setQuatFromEulerYXZ(trackQuat, pose.yawRad, pose.pitchRad, pose.bankRightRad);
+    longitudinal.reset(pose, engine.speedMps, autopilot ? 'altitude' : 'pitch');
+  }
+
   function step(input: MotionStep): void {
     const dt = flightTimeStep(input.dt);
     const { elapsed, weather, inCloud, rollAxis, pitchAxis, rudderAxis, level, throttleAxis } =
@@ -327,11 +338,12 @@ export function createFixedWingModel(
     telemetry.inCloud = inCloud;
     if (dt <= 0) {
       // Captures can receive better terrain between redraws without advancing the flight.
+      if (lift?.onGround) {
+        lift.touchDown(pose, engine);
+        syncLiftPose();
+      }
       refreshAltitudeTarget();
-      syncTelemetry(
-        Math.max(0, sampleElevation(pose.x, pose.z)),
-        bankLoadFactor(pose.bankRightRad),
-      );
+      syncTelemetry(Math.max(0, surface(pose.x, pose.z)), bankLoadFactor(pose.bankRightRad));
       return;
     }
     const converting = !!lift && (input.stovlConversion ?? 0) > 0;
@@ -345,7 +357,7 @@ export function createFixedWingModel(
     )
       setAutopilot(false);
     flapsActual = damp(flapsActual, flapsTarget, 2.8, dt);
-    lift?.prepare(pose, engine, converting, autopilot);
+    lift?.prepare(pose, engine, input, autopilot, telemetry.aglFt);
     const initialSpeed = engine.speedMps;
     const loadFactorBase = stepLongitudinalPropulsion(profile, engine, {
       dt,
@@ -361,9 +373,7 @@ export function createFixedWingModel(
     if (lift?.active) {
       const groundY = lift.step(pose, engine, input, dt);
       if (lift.onGround) setAutopilot(false);
-      lateral.reset(pose.yawRad, pose.bankRightRad);
-      setQuatFromEulerYXZ(trackQuat, pose.yawRad, pose.pitchRad, pose.bankRightRad);
-      longitudinal.reset(pose, engine.speedMps, autopilot ? 'altitude' : 'pitch');
+      syncLiftPose();
       elevator = damp(elevator, pitchAxis, 7.5, dt);
       gLoadSmoothed = damp(gLoadSmoothed, 1, 6, dt);
       refreshAltitudeTarget();
@@ -457,7 +467,7 @@ export function createFixedWingModel(
     }
 
     const pitchDemand = pitchDemandSum / count;
-    const groundY = Math.max(0, sampleElevation(pose.x, pose.z));
+    const groundY = Math.max(0, surface(pose.x, pose.z));
     lateral.trackYawRad = trackEuler.yawRad;
     lateral.setBankAngle(trackEuler.bankRightRad);
     refreshAltitudeTarget();
@@ -466,12 +476,11 @@ export function createFixedWingModel(
       pose.y = MANUAL_CEILING_M;
       if (pose.vy > 0) pose.vy = 0;
     }
-    const hardFloor = groundY + minimumHeight + (lift && autopilot ? HARD_TERRAIN_FLOOR_M : 0);
-    if (lift && !autopilot && pose.y <= hardFloor) {
-      lift.touchDown(pose, engine, groundY);
-      lateral.reset(trackEuler.yawRad);
-      setQuatFromEulerYXZ(trackQuat, trackEuler.yawRad, 0, 0);
-      longitudinal.reset(pose, engine.speedMps, 'pitch');
+    const hardFloor = groundY + minimumHeight + (lift?.protectionM ?? 0);
+    if (lift && lift.protectionM === 0 && pose.y <= hardFloor) {
+      pose.yawRad = trackEuler.yawRad;
+      lift.touchDown(pose, engine);
+      syncLiftPose();
     } else if (pose.y < hardFloor) {
       pose.y = hardFloor;
       if (pose.vy < 0) pose.vy = 0;
@@ -488,7 +497,7 @@ export function createFixedWingModel(
     lateral.reset(track, pose.bankRightRad);
     longitudinal.reset(pose, engine.speedMps, previous.verticalMode, forwardVec.y);
     if (!profile.jet) engine.rpm = telemetry.rpm;
-    syncTelemetry(Math.max(0, sampleElevation(pose.x, pose.z)), bankLoadFactor(pose.bankRightRad));
+    syncTelemetry(Math.max(0, surface(pose.x, pose.z)), bankLoadFactor(pose.bankRightRad));
   } else {
     setRegion(initialRegion);
   }

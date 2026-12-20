@@ -60,10 +60,11 @@ function setup() {
     progress?.(0.4);
     return { id, frame: frameFor(id) };
   });
+  const params = { ...DEFAULT_FLIGHT_SETTINGS };
   const fleet = createFleet({
     disposables,
     renderer: {} as WebGPURenderer,
-    params: { ...DEFAULT_FLIGHT_SETTINGS },
+    params,
     sampleElevation: () => 0,
     sampleCloudDensity: () => 0,
     getSatelliteMapSource: () => null,
@@ -71,6 +72,7 @@ function setup() {
   const flight = { attachAircraft: vi.fn<FlightDynamicsHandle['attachAircraft']>() };
   return {
     fleet,
+    params,
     frames: { sr22t: frameFor('sr22t'), 'a350-1000': frameFor('a350-1000') },
     disposables,
     disposed,
@@ -95,6 +97,24 @@ function delay(id: AircraftId) {
 }
 
 describe('fleet selection', () => {
+  it('renders late exhaust only for an active fighter in an exterior view', async () => {
+    const { fleet, flight, params, disposables } = setup();
+    try {
+      expect(fleet.exhaustRoot).toBeNull();
+      for (const id of ['f-35c', 'f-35b'] as const) {
+        await fleet.select(id, flight);
+        expect(fleet.exhaustRoot).toBe(fleet.group);
+        params.cameraMode = 'cockpit';
+        expect(fleet.exhaustRoot).toBeNull();
+        params.cameraMode = 'chase';
+      }
+      await fleet.select('sr22t', flight);
+      expect(fleet.exhaustRoot).toBeNull();
+    } finally {
+      disposables.dispose();
+    }
+  });
+
   it('does not report a cached completion to a disposed loading screen', async () => {
     const { fleet, disposables } = setup();
     const progress = vi.fn<(ratio: number) => void>();

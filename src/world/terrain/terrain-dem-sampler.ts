@@ -7,6 +7,8 @@ import {
   float,
   floor,
   Fn,
+  If,
+  ivec2,
   length,
   max,
   min,
@@ -14,6 +16,8 @@ import {
   smoothstep,
   step,
   texture,
+  textureLoad,
+  uniform,
   vec2,
   vec3,
   vec4,
@@ -42,7 +46,6 @@ export interface TerrainShaderUniforms {
   readonly uHorizonWarmColor: THREE.UniformNode<'color'>;
   readonly uElapsed: THREE.UniformNode<'float'>;
   readonly uCamXZ: THREE.UniformNode<'vec2'>;
-  readonly uGearContact: THREE.UniformNode<'vec4'>;
   readonly uSunDir: THREE.UniformNode<'vec3'>;
   readonly uSunColor: THREE.UniformNode<'color'>;
   readonly uSkyColor: THREE.UniformNode<'color'>;
@@ -56,6 +59,8 @@ export interface TerrainShaderUniforms {
 }
 
 export interface TerrainDemSamplers {
+  readonly wheelPatch: THREE.Vector3;
+  readonly terrainVertex: (xz: THREE.Node<'vec2'>) => THREE.Node<'vec3'>;
   readonly computeMidWeightTSL: (xz: THREE.Node<'vec2'>) => THREE.Node<'float'>;
   readonly computeDetailWeightTSL: (xz: THREE.Node<'vec2'>) => THREE.Node<'float'>;
   readonly sampleTerrainSunTSL: (
@@ -169,12 +174,54 @@ export function createTerrainDemSamplers(
     },
   );
 
-  return { computeMidWeightTSL, computeDetailWeightTSL, sampleTerrainDemTSL, sampleTerrainSunTSL };
+  function filteredHeight(
+    xz: THREE.Node<'vec2'>,
+    bounds: THREE.UniformNode<'vec4'>,
+    tex: THREE.DataTexture,
+    size: number,
+  ) {
+    const uv = clamp(xz.sub(bounds.xy).mul(bounds.z), 0, 1).mul(size - 1);
+    const cell = floor(uv);
+    const f = uv.sub(cell);
+    const read = (dx: number, dz: number) => textureLoad(tex, ivec2(cell).add(ivec2(dx, dz)), 0).x;
+    const top = mix(read(0, 0), read(1, 0), f.x);
+    const bottom = mix(read(0, 1), read(1, 1), f.x);
+    return mix(top, bottom, f.y);
+  }
+  const patch = uniform(new THREE.Vector3());
+  const terrainVertex = Fn(([xz]: [THREE.Node<'vec2'>]) => {
+    const y = sampleTerrainDemTSL(xz).x.toVar();
+    // Some adapters round filtered RGBA16F heights to half precision, enough
+    // to leave a tire visibly above an alpine slope. Match the wheel solver
+    // with full-precision interpolation at just the nearby grid vertices.
+    const delta = xz.sub(patch.xy);
+    const radiusSq = dot(delta, delta);
+    If(radiusSq.lessThan(patch.z), () => {
+      const base = filteredHeight(xz, uBaseBounds, baseDemTex, BASE_DEM_SIZE);
+      const mid = filteredHeight(xz, uMidBounds, midDemTex, MID_DEM_SIZE);
+      const detail = filteredHeight(xz, uDetailBounds, detailDemTex, DETAIL_DEM_SIZE);
+      const coarse = mix(base, mid, computeMidWeightTSL(xz));
+      const height = mix(coarse, detail, computeDetailWeightTSL(xz));
+      y.assign(mix(height, y, smoothstep(24 ** 2, patch.z, radiusSq)));
+    });
+    const offset = xz.sub(cameraPosition.xz);
+    const curvature = dot(offset, offset).div(2 * 6_371_000);
+    return vec3(xz.x, max(y, float(0)).sub(curvature), xz.y);
+  });
+
+  return {
+    computeMidWeightTSL,
+    computeDetailWeightTSL,
+    sampleTerrainDemTSL,
+    sampleTerrainSunTSL,
+    terrainVertex,
+    wheelPatch: patch.value,
+  };
 }
 
 export function createTerrainPositionNode(
   uCamXZ: THREE.UniformNode<'vec2'>,
-  sampleTerrainDemTSL: TerrainDemSamplers['sampleTerrainDemTSL'],
+  terrainVertex: TerrainDemSamplers['terrainVertex'],
 ): THREE.Node<'vec3'> {
   return Fn(() => {
     const gPos = attribute('aGridPos', 'vec2');
@@ -231,10 +278,6 @@ export function createTerrainPositionNode(
     const scale = cellSize.mul(mix(float(1), float(OCEAN_RADIUS / outerRadius), extension));
     const wx = ringOriginX.add(morphedGX.mul(scale));
     const wz = ringOriginZ.add(morphedGZ.mul(scale));
-    const dem = sampleTerrainDemTSL(vec2(wx, wz));
-    const offset = vec2(wx, wz).sub(cameraPosition.xz);
-    const curvature = dot(offset, offset).div(2 * 6_371_000);
-
-    return vec3(wx, max(dem.x, float(0)).sub(curvature), wz);
+    return terrainVertex(vec2(wx, wz));
   })();
 }

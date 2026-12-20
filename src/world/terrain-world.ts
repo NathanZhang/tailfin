@@ -28,6 +28,8 @@ import {
   type TerrainShaderUniforms,
 } from './terrain/terrain-dem-sampler';
 import { createClipmapGeometry } from './terrain/terrain-geometry';
+import { createAircraftShadow } from './terrain/ground-occlusion';
+import { createGroundSampler } from './terrain/ground-surface';
 import { createTerrainMaterial } from './terrain/terrain-shader';
 import {
   CLIPMAP_FORWARD_BIAS_M,
@@ -45,6 +47,7 @@ export interface GeoCoord {
 export type OriginRebaseDelta = OriginRebaseResult;
 
 export interface GlobalTerrainWorldHandle extends TerrainWorldHandle {
+  sampleGearElevation(x: number, z: number): number;
   prepareCapture(spanMeters?: number): Promise<FlightMapCoverage>;
   endCaptureTake(): void;
   setCityBudget(count: number): void;
@@ -57,6 +60,7 @@ export interface GlobalTerrainWorldHandle extends TerrainWorldHandle {
 }
 
 export interface TerrainWorldOptions {
+  sunLight?: THREE.DirectionalLight;
   applyAerialPerspective?: AerialPerspectiveApplyFn;
   sampleCloudShadow?: CloudShadowSampleFn;
   sampleCloudReflection?: CloudReflectionSampleFn;
@@ -148,7 +152,6 @@ export function createTerrainWorld(options: TerrainWorldOptions = {}): GlobalTer
   activeElevationSampler = atlas.sampleElevation;
 
   const shaderUniforms: TerrainShaderUniforms = {
-    uGearContact: uniform(new THREE.Vector4(0, 0, 0, 0)),
     uElapsed: uniform(0.0),
     uTropical: uniform(0),
     uThermalOrigin: uniform(midwayBasin(atlas.getGeoAtWorld(0, 0))),
@@ -224,6 +227,9 @@ export function createTerrainWorld(options: TerrainWorldOptions = {}): GlobalTer
   terrainMesh.name = 'RealEarthTerrainClipmap';
   terrainMesh.frustumCulled = false;
   terrainGroup.add(terrainMesh);
+  const aircraftShadow =
+    options.sunLight && createAircraftShadow(options.sunLight, samplers, shaderUniforms.uSunDir);
+  if (aircraftShadow) terrainGroup.add(aircraftShadow.mesh);
 
   const setGlobalOrigin = (lat: number, lon: number, label?: string, heading?: number): void => {
     if (disposed) return;
@@ -275,13 +281,8 @@ export function createTerrainWorld(options: TerrainWorldOptions = {}): GlobalTer
     captureAltitude = input.aircraftPos.y;
     const acX = input.aircraftPos.x;
     const acZ = input.aircraftPos.z;
-    const contact = input.gearContact;
-    shaderUniforms.uGearContact.value.set(
-      acX,
-      acZ,
-      ((contact?.headingDeg ?? 0) * Math.PI) / 180,
-      contact ? 1 - THREE.MathUtils.smoothstep(contact.clearanceM, 0, 10) : 0,
-    );
+    samplers.wheelPatch.set(acX, acZ, input.gearClearanceM === undefined ? 0 : 48 ** 2);
+    aircraftShadow?.update(input, shaderUniforms.uLandVisible.value > 0);
     const camX = input.cameraPos.x;
     const camZ = input.cameraPos.z;
 
@@ -363,6 +364,7 @@ export function createTerrainWorld(options: TerrainWorldOptions = {}): GlobalTer
     }
     clipmapGeo.dispose();
     terrainMat.dispose();
+    aircraftShadow?.dispose();
     terrainGroup.clear();
   };
 
@@ -412,6 +414,7 @@ export function createTerrainWorld(options: TerrainWorldOptions = {}): GlobalTer
     getMaxElevationNear: atlas.getMaxElevationNear,
     setAltitudeMeters,
     sampleElevation: atlas.sampleElevation,
+    sampleGearElevation: createGroundSampler(atlas, shaderUniforms),
     getTileStats: () => atlas.getTileStats(lastAcX, lastAcZ),
     getSatelliteMapSource: atlas.getSatelliteMapSource,
     update,

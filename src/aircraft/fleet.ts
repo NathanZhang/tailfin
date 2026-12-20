@@ -1,5 +1,6 @@
 import type { DisposableBag } from '@engine/core/disposable';
 import * as THREE from 'three/webgpu';
+import { FLEET } from '@/config/fleet.catalog';
 import type { AircraftFinish } from '@/config/liveries.catalog';
 import type { AircraftId, FinishPreview, FlightDynamicsHandle, FlightTelemetry } from '@/contracts';
 import { preferences } from '@/platform/storage/preferences';
@@ -183,6 +184,13 @@ export function createFleet({ disposables, renderer, ...environment }: FleetOpti
 
   return {
     group,
+    get exhaustRoot() {
+      return active &&
+        FLEET[active.id].family === 'fighter' &&
+        environment.params.cameraMode !== 'cockpit'
+        ? group
+        : null;
+    },
     get action() {
       return active?.frame.action;
     },

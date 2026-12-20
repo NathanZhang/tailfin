@@ -19,6 +19,7 @@ export interface AircraftEnvironment {
   readonly params: Readonly<FlightSettings>;
   readonly sampleElevation: (x: number, z: number) => number;
   readonly sampleCloudDensity: AtmosphereCloudsHandle['sampleCloudDensityCPU'];
+  readonly cloudTransmission?: AtmosphereCloudsHandle['cloudTransmission'];
   readonly reflectSky?: AtmosphereCloudsHandle['reflectSky'];
   readonly getSatelliteMapSource: () => SatelliteMapSource | null;
 }

@@ -1,4 +1,7 @@
 import { describe, expect, it } from 'vitest';
+import { DataTexture, DataUtils, Vector4 } from 'three/webgpu';
+import { uniform } from 'three/tsl';
+import { createGroundSampler } from '@/world/terrain/ground-surface';
 import {
   surfaceProjection,
   surfaceTiles,
@@ -25,6 +28,7 @@ import {
 } from '@/world/streaming/tile-scheduler';
 import {
   COLOR_CACHE_MAX_ENTRIES,
+  CLIPMAP_BASE_CELL,
   DEM_CACHE_MAX_ENTRIES,
   EARTH_CIRCUMFERENCE_M,
   ESRI_IMAGERY_URL,
@@ -78,6 +82,31 @@ describe('Cirrus surface maps', () => {
 });
 
 describe('Cirrus terrain cascades', () => {
+  it('places tires on the two rendered triangles as terrain layers arrive', () => {
+    const cell = CLIPMAP_BASE_CELL;
+    const bounds = () => uniform(new Vector4(-2 * cell, -2 * cell, 1 / (4 * cell), 0));
+    const uniforms = { uBaseBounds: bounds(), uMidBounds: bounds(), uDetailBounds: bounds() };
+    const flat = (y: number) =>
+      new DataTexture(new Uint16Array(5 * 5 * 4).fill(DataUtils.toHalfFloat(y)), 5, 5);
+    const detailDemTex = flat(10);
+    // A single high vertex on the diagonal would be smoothed out by bilinear sampling.
+    detailDemTex.image.data![4 * (3 * 5 + 3)] = DataUtils.toHalfFloat(30);
+    const sample = createGroundSampler(
+      { baseDemTex: flat(2), midDemTex: flat(4), detailDemTex, sampleElevation: () => 1 },
+      uniforms,
+    );
+    expect(sample(0, 0)).toBe(1);
+    uniforms.uBaseBounds.value.w = 1;
+    expect(sample(0, 0)).toBe(2);
+    uniforms.uMidBounds.value.w = 1;
+    expect(sample(0, 0)).toBe(4);
+    uniforms.uDetailBounds.value.w = 1;
+    expect(sample(cell / 2, cell / 2)).toBeCloseTo(20);
+    expect(sample(cell * 0.75, cell * 0.25)).toBeCloseTo(15);
+    expect(sample(cell * 0.25, cell * 0.75)).toBeCloseTo(15);
+    expect(sample(-cell / 2, -cell / 2)).toBeCloseTo(10);
+  });
+
   it('interpolates the four adjacent DEM tile centers at a shared corner', () => {
     const geo = createGlobalGeoTransform(0, 0);
     const tiles = [100, 200, 300, 400].map((height) => new Float32Array(TILE_PX ** 2).fill(height));

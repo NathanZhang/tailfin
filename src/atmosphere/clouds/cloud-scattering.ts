@@ -5,6 +5,8 @@ import {
   float,
   Fn,
   If,
+  length,
+  Loop,
   min,
   mix,
   pow,
@@ -100,7 +102,24 @@ export function createCloudOptics(u: AtmosphereUniforms, volume: CloudVolume) {
     },
   );
 
-  return { moisture, localLight };
+  // A close external view spans only tens of metres. Sample the same density
+  // field as the cloud march, stopping at the emitter instead of the terrain.
+  const cloudTransmission = Fn(([to]: [Position]) => {
+    const opticalDepth = float(0).toVar();
+    If(u.uCloudsEnabled.greaterThan(0.5), () => {
+      const step = to.sub(u.uCameraPos).div(3).toConst();
+      Loop(3, ({ i }) => {
+        const point = u.uCameraPos.add(step.mul(float(i).add(0.5)));
+        const parcel = volume.toWeather(point).toConst();
+        const field = volume.sampleField(parcel, volume.cascadeWeight(parcel)).toConst();
+        opticalDepth.addAssign(moisture(parcel, float(0), field));
+      });
+      opticalDepth.mulAssign(length(step).mul(u.uCloudSigma));
+    });
+    return exp(opticalDepth.negate());
+  });
+
+  return { moisture, localLight, cloudTransmission };
 }
 
 // The first scattering order retains the forward peak. Higher orders are

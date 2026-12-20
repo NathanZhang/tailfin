@@ -2,6 +2,7 @@ import * as THREE from 'three/webgpu';
 import { uniform } from 'three/tsl';
 import { sampleIsaAtmosphere } from '@/simulation/flight-atmosphere';
 import type { FlightTelemetry } from '@/contracts';
+import { EXHAUST_LAYER } from '@/config/constants';
 import type { AssemblyContext } from '../../runtime';
 import { createPlume, createThroat } from './exhaust-shader';
 
@@ -25,7 +26,11 @@ export function exhaustState(f: EngineData) {
 }
 
 export function installFighterExhaust(
-  { params, bag }: Pick<AssemblyContext<'f-35b' | 'f-35c'>, 'bag' | 'params'>,
+  {
+    params,
+    bag,
+    cloudTransmission,
+  }: Pick<AssemblyContext<'f-35b' | 'f-35c'>, 'bag' | 'params' | 'cloudTransmission'>,
   nodes: ReadonlyMap<string, THREE.Object3D>,
 ) {
   const lip = nodes.has(swivel.parent) ? swivel : fixed;
@@ -38,8 +43,10 @@ export function installFighterExhaust(
   const engine = uniform(new THREE.Vector4());
   const spill = bag.track(new THREE.PointLight(0xff7632, 0, 3.5));
   spill.position.z = 1.1;
-  const throat = createThroat(engine);
-  const plume = createPlume(engine, bag);
+  const throat = createThroat(engine, cloudTransmission);
+  const plume = createPlume(engine, bag, cloudTransmission);
+  throat.layers.set(EXHAUST_LAYER);
+  plume.layers.set(EXHAUST_LAYER);
   throat.visible = plume.visible = false;
   mount.add(throat, plume, spill);
 

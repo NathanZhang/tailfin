@@ -172,12 +172,14 @@ export function createAtmosphereLightingRig(params: {
     uniforms.uGroundBounceColor.value.copy(palette.groundBounceColor);
 
     const interior = cockpitView(input.aircraft, input.cameraMode);
+    // Ground projection needs the full airframe in the map even from the pilot's seat.
+    const cockpitShadow = input.shadowFocus ? undefined : interior;
     const half =
-      interior?.shadowHalfExtentM ??
+      cockpitShadow?.shadowHalfExtentM ??
       (input.aircraft === null
         ? SHADOW_HALF_EXTENT
         : FLEET[input.aircraft].effects.shadowHalfExtentM);
-    const anchor = interior ? input.camera.position : (input.shadowFocus ?? input.aircraftPos);
+    const anchor = input.shadowFocus ?? (interior ? input.camera.position : input.aircraftPos);
     const shadow = sunLight.shadow;
     if (shadow.camera.right !== half) {
       shadow.camera.left = shadow.camera.bottom = -half;

@@ -55,7 +55,10 @@ function Instruments({ params, telemetry: f }: OptionProps) {
   let guidance = params.autopilot ? 'AP' : t('flight.manual');
   if (f.msaActive) guidance = t('hud.terrain');
   if (f.onGround) guidance = 'GND';
-  if (f.jet?.conversion) guidance = f.onGround ? 'STOVL · GND' : 'STOVL';
+  if (f.jet?.conversion) {
+    guidance = (f.forwardMps ?? 0) < -0.1 ? 'STOVL · REV' : 'STOVL';
+    if (f.onGround) guidance = 'STOVL · GND';
+  }
   return (
     <aside aria-label={t('hud.title')} className="tf-hud">
       <div>

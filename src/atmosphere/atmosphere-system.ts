@@ -42,6 +42,7 @@ import {
 import { VolumetricCloudTemporalNode } from './clouds/cloud-raymarch-pass';
 import { createCloudHistory } from './clouds/cloud-history';
 import { createCloudVolume } from './clouds/cloud-volume';
+import { createCloudOptics } from './clouds/cloud-scattering';
 
 import {
   computeSunDirection,
@@ -452,6 +453,7 @@ export function createAtmosphereClouds(
     applyAerialPerspective,
     sampleCloudShadow,
     sampleCloudReflection: volume.reflection,
+    cloudTransmission: createCloudOptics(uniforms, volume).cloudTransmission,
     reflectSky: (at, ray) => volume.reflection(at, ray, evalSkyRadiance(ray, float(0), float(1))),
     createVolumetricCloudCompositeNode,
     updateCloudPass,

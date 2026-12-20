@@ -196,6 +196,8 @@ export interface GrandTourWaypoint {
 
 export interface FlightTelemetry {
   jet?: JetTelemetry | undefined;
+  /** Signed horizontal velocity along the nose during powered lift. */
+  forwardMps?: number | undefined;
   iasKt: number;
   tasKt: number;
   altFt: number;
@@ -256,9 +258,8 @@ export type CloudShadowSampleFn = (
   groundHeight?: THREE.Node<'float'>,
 ) => THREE.Node<'float'>;
 
-interface SceneStep {
-  dt: number;
-  elapsed: number;
+interface SceneStep extends Pick<FlightDynamicsUpdateInput, 'dt' | 'elapsed'> {
+  attitude: THREE.Quaternion;
   aircraftPos: THREE.Vector3;
 }
 
@@ -267,7 +268,6 @@ export interface AtmosphereUpdateInput extends SceneStep {
   camera: THREE.PerspectiveCamera;
   shadowFocus?: THREE.Vector3 | undefined;
   aircraftVel: THREE.Vector3;
-  attitude: THREE.Quaternion;
   cameraMode: CameraMode;
   weather: WeatherPreset;
   sunElevation: number;
@@ -288,6 +288,7 @@ export interface AtmosphereCloudsHandle {
   readonly sampleCloudShadow: CloudShadowSampleFn;
   readonly sampleCloudReflection: CloudReflectionSampleFn;
   readonly reflectSky: (at: THREE.Node<'vec3'>, ray: THREE.Node<'vec3'>) => THREE.Node<'vec3'>;
+  readonly cloudTransmission: (to: THREE.Node<'vec3'>) => THREE.Node<'float'>;
   createVolumetricCloudCompositeNode(
     sceneColorNode: THREE.Node<'vec4'>,
     sceneDepthNode: THREE.TextureNode,
@@ -335,7 +336,7 @@ export interface SatelliteMapSource {
 }
 
 export interface TerrainWorldUpdateInput extends SceneStep {
-  gearContact?: { headingDeg: number; clearanceM: number } | undefined;
+  gearClearanceM?: number | undefined;
   cameraPos: THREE.Vector3;
   cameraDirection: THREE.Vector3;
   lens: { distance: number; width: number } | undefined;

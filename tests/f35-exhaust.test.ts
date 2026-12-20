@@ -5,7 +5,7 @@ import { isMesh } from '@/aircraft/mesh';
 import { prepareFighterPreview } from '@/aircraft/models/f35/cockpit';
 import { exhaustState, installFighterExhaust } from '@/aircraft/models/f35/exhaust';
 import { applyF35BStovl } from '@/aircraft/models/f35b/animation';
-import { DEFAULT_FLIGHT_SETTINGS } from '@/config/constants';
+import { DEFAULT_FLIGHT_SETTINGS, EXHAUST_LAYER, HUD_LAYER } from '@/config/constants';
 import { FIGHTER_CRUISE } from '@/config/flight-profiles';
 import { loadTestModel } from './glb';
 
@@ -60,9 +60,22 @@ describe.each(['f-35b', 'f-35c'] as const)('%s exhaust', (id) => {
       update(full, 1);
       expect(plume.visible).toBe(true);
       expect(plume.castShadow).toBe(false);
-      expect(plume).toMatchObject({
-        material: { transparent: true, depthTest: true, depthWrite: false },
-      });
+      const throat = exhaust.getObjectByName('F135_Throat')!;
+      for (const emitter of [throat, plume]) {
+        expect(emitter.layers.mask).toBe(1 << EXHAUST_LAYER);
+        expect(emitter.layers.isEnabled(0)).toBe(false);
+        expect(emitter.layers.isEnabled(HUD_LAYER)).toBe(false);
+        expect(emitter).toMatchObject({
+          material: {
+            transparent: true,
+            depthTest: true,
+            depthWrite: false,
+            blendSrcAlpha: THREE.ZeroFactor,
+            blendDstAlpha: THREE.OneFactor,
+          },
+        });
+      }
+      expect(light.layers.isEnabled(0)).toBe(true);
       expect(light.intensity).toBeGreaterThan(1);
       const preview = root.clone();
       prepareFighterPreview(preview);
@@ -80,6 +93,7 @@ describe.each(['f-35b', 'f-35c'] as const)('%s exhaust', (id) => {
       params.cameraMode = 'cockpit';
       update(full, 2);
       expect(plume.visible).toBe(false);
+      expect(throat.visible).toBe(false);
       expect(light.intensity).toBe(0);
       params.cameraMode = 'chase';
       update({ ...full, rpm: Number.NaN }, 3);

@@ -18,10 +18,12 @@ import {
   max,
   min,
   mix,
+  modelWorldMatrix,
   modelWorldMatrixInverse,
   normalize,
   positionLocal,
   positionView,
+  positionWorld,
   screenSize,
   screenUV,
   sin,
@@ -46,17 +48,16 @@ function emissiveMaterial() {
   return new THREE.MeshBasicNodeMaterial({
     transparent: true,
     depthWrite: false,
-    // Emission adds to the scene. Alpha records how much background the
-    // cloud compositor can still cover behind a luminous foreground jet.
+    // Preserve the airframe AA mask in the cloud composite's alpha.
     blending: THREE.CustomBlending,
     blendSrc: THREE.OneFactor,
     blendDst: THREE.OneFactor,
     blendSrcAlpha: THREE.ZeroFactor,
-    blendDstAlpha: THREE.OneMinusSrcAlphaFactor,
+    blendDstAlpha: THREE.OneFactor,
   });
 }
 
-export function createThroat(engine: Engine) {
+export function createThroat(engine: Engine, transmission: (to: Point) => Scalar = () => float(1)) {
   const material = emissiveMaterial();
   material.fragmentNode = Fn(() => {
     const r = length(positionLocal.xy).toConst();
@@ -70,7 +71,7 @@ export function createThroat(engine: Engine) {
       .mul(rings.add(1).sub(struts));
     const dry = vec3(1, 0.106, 0.016).mul(engine.x.mul(engine.x).mul(0.36));
     const lit = vec3(8.4, 2.2, 0.44).mul(engine.y);
-    return vec4(dry.add(lit).mul(glow), 0);
+    return vec4(dry.add(lit).mul(glow).mul(transmission(positionWorld)), 0);
   })();
   const throat = new THREE.Mesh(new THREE.CircleGeometry(1.15, 64), material);
   throat.name = 'F135_Throat';
@@ -157,7 +158,11 @@ function emissionAt(p: Point, turbulent: THREE.Node<'vec4'>, spacing: Scalar, re
   return gas.add(hot).mul(shear).mul(fade);
 }
 
-export function createPlume(engine: Engine, bag: DisposableBag) {
+export function createPlume(
+  engine: Engine,
+  bag: DisposableBag,
+  transmission: (to: Point) => Scalar = () => float(1),
+) {
   const noise = bag.track(noiseVolume());
   const background = new THREE.FramebufferTexture(1, 1);
   background.magFilter = background.minFilter = THREE.LinearFilter;
@@ -184,6 +189,7 @@ export function createPlume(engine: Engine, bag: DisposableBag) {
       .toConst();
     const path = min(pathLength(start, ray), limit).toConst();
     const mid = start.add(ray.mul(path.mul(0.5))).toConst();
+    const visibility = transmission(modelWorldMatrix.mul(vec4(mid, 1)).xyz).toConst();
     const flow = (p: Point, scale: number, speed: number) =>
       texture3DLevel(
         noise,
@@ -199,7 +205,8 @@ export function createPlume(engine: Engine, bag: DisposableBag) {
       .mul(smoothstep(0.74, 1.8, length(mid.xy)).oneMinus())
       .mul(smoothstep(0, 2, path))
       .mul(smoothstep(0, 14, limit.sub(path.mul(0.5))))
-      .mul(power.mul(0.54).add(0.18));
+      .mul(power.mul(0.54).add(0.18))
+      .mul(visibility);
     const distortion = min(0.006, float(0.084).div(length(positionView)));
     const uv = screenUV.add(wake.mul(distortion).mul(haze).mul(screenSize.y).div(screenSize));
     const radiance = vec3(0).toVar();
@@ -220,8 +227,7 @@ export function createPlume(engine: Engine, bag: DisposableBag) {
       });
       radiance.mulAssign(step.mul(burn).mul(1.06));
     });
-    const coverage = smoothstep(0, 1, radiance.r);
-    return vec4(radiance.add(scene.sample(uv).rgb), coverage);
+    return vec4(radiance.mul(visibility).add(scene.sample(uv).rgb), 0);
   })();
   const volume = new THREE.CylinderGeometry(RADIUS, RADIUS, REACH, 48);
   volume.rotateX(Math.PI / 2).translate(0, 0, REACH / 2);

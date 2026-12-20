@@ -4,7 +4,6 @@ import {
   cameraPosition,
   clamp,
   color,
-  cos,
   Discard,
   dot,
   float,
@@ -78,7 +77,7 @@ export function createTerrainMaterial(
     side: THREE.FrontSide,
   });
 
-  terrainMat.positionNode = createTerrainPositionNode(uCamXZ, sampleTerrainDemTSL);
+  terrainMat.positionNode = createTerrainPositionNode(uCamXZ, params.samplers.terrainVertex);
 
   const terrainColorNode = Fn(() => {
     const wp = positionWorld;
@@ -500,19 +499,6 @@ export function createTerrainMaterial(
           footprint,
         ),
       );
-    });
-    // Soft contact occlusion follows the terrain, fading as the wheels lift clear.
-    const contact = params.uniforms.uGearContact;
-    If(contact.w.greaterThan(0), () => {
-      const delta = xz.sub(contact.xy);
-      const right = dot(delta, vec2(cos(contact.z), sin(contact.z)));
-      const aft = dot(delta, vec2(sin(contact.z).negate(), cos(contact.z)));
-      const body = length(vec2(right.div(4.2), aft.div(8.5)));
-      const mains = length(vec2(abs(right).sub(1.97), aft.sub(1.61)));
-      const nose = length(vec2(right, aft.add(4.45)));
-      const tires = smoothstep(0, 0.85, min(mains, nose)).oneMinus().mul(contact.w.pow(8));
-      const occlusion = smoothstep(0, 1, body).oneMinus().mul(0.46).add(tires.mul(0.55));
-      resolved.mulAssign(occlusion.mul(contact.w).oneMinus());
     });
     return applyAerialPerspective(resolved, wp);
   })();

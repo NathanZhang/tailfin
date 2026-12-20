@@ -1,5 +1,5 @@
 import type { ThreeWebGPUContext } from '@engine/three/ThreeWebGPUViewport';
-import { HUD_LAYER } from '@/config/constants';
+import { EXHAUST_LAYER, HUD_LAYER } from '@/config/constants';
 import type { AtmosphereCloudsHandle } from '@/contracts';
 import * as THREE from 'three/webgpu';
 import { bloom } from 'three/examples/jsm/tsl/display/BloomNode.js';
@@ -7,6 +7,8 @@ import { fxaa } from 'three/examples/jsm/tsl/display/FXAANode.js';
 import {
   convert,
   convertToTexture,
+  depth,
+  Fn,
   max,
   mix,
   pass,
@@ -18,16 +20,60 @@ import {
   vec4,
 } from 'three/tsl';
 
-export function createFlightPipeline(ctx: ThreeWebGPUContext, atmosphere: AtmosphereCloudsHandle) {
+// Draw into the resolved HDR target before bloom. Keeping the exhaust out of
+// the scene pass also lets its heat haze refract the clouds behind the jet.
+class CloudCompositePass extends THREE.RTTNode {
+  constructor(
+    composite: THREE.Node<'vec4'>,
+    sceneDepth: THREE.TextureNode,
+    private readonly camera: THREE.PerspectiveCamera,
+    private readonly exhaustRoot: () => THREE.Group | null,
+  ) {
+    super(
+      Fn(() => {
+        // Restore opaque depth (including the tailplanes) for the late draw.
+        depth.assign(sceneDepth.r).toStack();
+        return composite;
+      })(),
+    );
+  }
+
+  override updateBefore(frame: THREE.NodeFrame): undefined {
+    super.updateBefore(frame);
+    const root = this.exhaustRoot();
+    if (!root?.visible) return;
+    const renderer = frame.renderer as THREE.WebGPURenderer;
+    const target = renderer.getRenderTarget();
+    const mask = this.camera.layers.mask;
+    const autoClear = renderer.autoClear;
+    try {
+      this.camera.layers.set(EXHAUST_LAYER);
+      renderer.autoClear = false;
+      renderer.setRenderTarget(this.renderTarget);
+      renderer.render(root, this.camera);
+    } finally {
+      renderer.setRenderTarget(target);
+      renderer.autoClear = autoClear;
+      this.camera.layers.mask = mask;
+    }
+  }
+}
+
+export function createFlightPipeline(
+  ctx: ThreeWebGPUContext,
+  atmosphere: AtmosphereCloudsHandle,
+  exhaustRoot: () => THREE.Group | null,
+) {
   const { renderer, scene, camera, disposables } = ctx;
   const renderPipeline = new THREE.RenderPipeline(renderer);
   const scenePass = pass(scene, camera);
+  const sceneDepth = scenePass.getTextureNode('depth');
   const cloudComposite = atmosphere.createVolumetricCloudCompositeNode(
     scenePass.getTextureNode('output'),
-    scenePass.getTextureNode('depth'),
+    sceneDepth,
     camera,
   );
-  const cloudTex = convertToTexture(cloudComposite);
+  const cloudTex = new CloudCompositePass(cloudComposite, sceneDepth, camera, exhaustRoot);
   const bloomPass = bloom(cloudTex, 0.14, 0.4, 1.55);
   // Depth-gated cloud compositing happens after MSAA. Only smooth airframe
   // edges here so the map, instrument text and ground retain their resolution.

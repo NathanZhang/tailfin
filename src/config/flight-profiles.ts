@@ -173,6 +173,13 @@ export const TRANSPORT_CRUISE = {
 const LBF_TO_N = 4.448221615;
 export const MILITARY_DETENT = 0.82;
 export const STOVL_NOZZLE = { start: 0.35, travelDeg: 95 } as const;
+// Extended tire contact patches measured in metres from the F-35B model origin.
+export const F35B_GEAR = {
+  height: 2.298,
+  halfTrack: 2.07,
+  noseForward: 3.85,
+  mainAft: 1.71,
+} as const;
 
 // Lockheed Martin F-35 Fast Facts (May 2020), p. 2, and FlightGlobal's
 // Feb 2013 interview with Billie Flynn (700 KCAS for C, 630 for B).

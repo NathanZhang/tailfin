@@ -27,6 +27,7 @@ export interface MotionPose {
 
 export interface MotionEnvironment {
   readonly sampleElevation: (x: number, z: number) => number;
+  readonly sampleGearElevation?: (x: number, z: number) => number;
   readonly getMaxElevationNear?: (x: number, z: number, radiusM?: number) => number;
   readonly initialRegion?: RegionPreset;
   readonly initialAutopilot?: boolean;
@@ -52,6 +53,8 @@ export interface MotionControls {
 
 export interface MotionStep extends MotionControls {
   readonly stovlConversion?: number;
+  /** Normalized gear travel. Only 1 permits a conventional touchdown. */
+  readonly gearActual?: number;
   readonly dt: number;
   readonly elapsed: number;
   readonly weather: WeatherPreset;

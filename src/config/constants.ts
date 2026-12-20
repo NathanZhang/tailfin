@@ -3,6 +3,7 @@ import type { CameraMode, CameraShotSpec, FlightSettings } from '@/contracts';
 
 export const FEET_TO_METERS = 0.3048;
 export const METERS_TO_FEET = 1 / FEET_TO_METERS;
+export const GROUND_SHADOW_RANGE_M = 32;
 
 /** Fixed stratospheric high-altitude cruise level (12,000 m = 39,370 ft / FL394). */
 export const CRUISE_ALTITUDE_METERS = 12000;
@@ -14,6 +15,8 @@ export const ASSET_BASE = '/assets';
 
 /** Dedicated Three.js render layer for cockpit HUD overlays rendered above clouds and post-processing. */
 export const HUD_LAYER = 1;
+/** Depth-tested heat distortion and emission over the HDR cloud composite. */
+export const EXHAUST_LAYER = 2;
 
 export const DEFAULT_FLIGHT_SETTINGS: FlightSettings = {
   turnResponse: 'standard',

@@ -3,7 +3,7 @@ import { Group, PerspectiveCamera } from 'three/webgpu';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { CAMERA_SHOTS, METERS_TO_FEET } from '@/config/constants';
 import type { FlightDynamicsUpdateInput } from '@/contracts';
-import { DEG_TO_RAD, KT_TO_MPS } from '@/simulation/flight-atmosphere';
+import { DEG_TO_RAD, HARD_TERRAIN_FLOOR_M, KT_TO_MPS } from '@/simulation/flight-atmosphere';
 import { createFlightModel, type FlightModelFactory } from '@/simulation/flight-model';
 import {
   createFlightDynamics,
@@ -462,7 +462,51 @@ describe('flight dynamics and presentation', () => {
       flight.dispose();
     }
   });
-  it('extends and locks the F-35B gear for touchdown, then releases it after liftoff', () => {
+  it.each([1 / 60, 0.2])(
+    'protects the F-35B until conventional gear travel finishes at dt=%s',
+    (dt) => {
+      const { flight, step, key } = simulator({ initialAircraft: 'f-35b' });
+      flight.teleportToGlobalSpawn({ ...fjord, altM: 110, exactAltitude: true });
+      key('KeyW');
+      for (let i = 0; i < Math.round(3 / dt); i++) step(dt);
+      expect(flight.getGearState()).toEqual({ down: false, position: 0 });
+      expect(flight.getTelemetry()).toMatchObject({ onGround: false, vsiFpm: 0 });
+      expect(Math.abs(flight.getTelemetry().pitchDeg)).toBeLessThan(1);
+      expect(flight.getTelemetry().aglFt).toBeCloseTo(HARD_TERRAIN_FLOOR_M * METERS_TO_FEET);
+      key('KeyG');
+      key('KeyG', false);
+      for (let i = 1; i < Math.round(4 / dt); i++) {
+        const frame = step(dt);
+        expect(frame.gearActual).toBeLessThan(1);
+        expect(frame.onGround).toBe(false);
+        expect(Math.abs(frame.pitchDeg)).toBeLessThan(1);
+        expect(frame.aglFt).toBeCloseTo(HARD_TERRAIN_FLOOR_M * METERS_TO_FEET);
+      }
+      expect(step(dt).gearActual).toBe(1);
+      for (let i = 0; i < Math.round(7 / dt); i++) step(dt);
+      expect(flight.getTelemetry()).toMatchObject({ onGround: true, aglFt: 0 });
+    },
+  );
+  it('arrests descent without jumping up when the pilot retracts below the protection height', () => {
+    const { flight, step, key } = simulator({ initialAircraft: 'f-35b' });
+    flight.toggleGear();
+    for (let i = 0; i < 20; i++) step(0.2);
+    flight.teleportToGlobalSpawn({ ...fjord, altM: 12, exactAltitude: true });
+    const clearance = flight.getTelemetry().aglFt;
+    flight.toggleGear();
+    key('KeyW');
+    for (let i = 0; i < 25; i++) {
+      const frame = step(0.2);
+      expect(frame.aglFt).toBeCloseTo(clearance);
+      expect(frame.onGround).toBe(false);
+    }
+    expect(flight.getGearState()).toEqual({ down: false, position: 0 });
+    key('KeyW', false);
+    key('KeyS');
+    for (let i = 0; i < 5; i++) step(0.2);
+    expect(flight.getTelemetry().aglFt).toBeGreaterThan(clearance);
+  });
+  it('extends and locks the F-35B gear for STOVL touchdown, then releases it after liftoff', () => {
     const { flight, step, key, frame } = simulator({
       initialAircraft: 'f-35b',
       getStovlConversion: () => 1,

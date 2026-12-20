@@ -69,11 +69,13 @@ Choose **Esc → Flyby → Share** to send a friend your view. They can paste th
 
 ## Controls
 
-**Flight model** · You start in the air. Terrain protection keeps all aircraft except the F-35B above the ground. Extending the flaps lowers maximum speed. Tailfin doesn't simulate crashes, stalls or spins.
+**Flight model** · You start in the air. Terrain protection keeps aircraft above the ground unless you're landing the F-35B. Extending the flaps lowers maximum speed. Tailfin doesn't simulate crashes, stalls or spins.
 
-**F-35B powered lift** · Press <kbd>V</kbd> to enter STOVL, disengage autopilot and slow down. Hold <kbd>=</kbd> to climb or <kbd>-</kbd> to descend. Release to hold altitude. At low speed use <kbd>W</kbd> / <kbd>S</kbd> to move forward and back, <kbd>A</kbd> / <kbd>D</kbd> to slide sideways and <kbd>Q</kbd> / <kbd>E</kbd> to turn. Release the stick to settle into a hover. On a gamepad use the triggers, left stick and shoulder buttons.
+**F-35B powered lift** · Press <kbd>V</kbd> to enter STOVL, disengage autopilot and slow down. Hold <kbd>=</kbd> alone to climb or <kbd>-</kbd> to descend. Release to hold altitude. In a hover use <kbd>W</kbd> / <kbd>S</kbd> for small forward and backward adjustments, <kbd>A</kbd> / <kbd>D</kbd> to slide sideways and <kbd>Q</kbd> / <kbd>E</kbd> to turn. On a gamepad use the triggers, left stick and shoulder buttons.
 
-**F-35B landing and taxi** · Choose level ground. The gear extends automatically near touchdown. AGL shows wheel clearance and GND indicates contact. For a rolling landing in conventional mode, hold <kbd>-</kbd> to idle and brake to a stop. Add a little power to taxi and steer with <kbd>Q</kbd> / <kbd>E</kbd>. From rest, press <kbd>V</kbd> to enter STOVL and hold <kbd>=</kbd> to lift off.
+**STOVL acceleration and coasting** · Hold <kbd>=</kbd> with <kbd>W</kbd> or <kbd>S</kbd> to accelerate forward or backward with a slight climb. Accelerating in the opposite direction brakes to a stop before reversing. The HUD shows REV while backing up. Release <kbd>=</kbd> to coast at the same speed and altitude. Press <kbd>-</kbd> to descend while coasting or <kbd>L</kbd> to slow to a hover.
+
+**F-35B landing and taxi** · In conventional flight, press <kbd>G</kbd> to lower the gear. Terrain protection stays active until the gear is fully extended. In STOVL, the gear extends automatically near touchdown. AGL shows wheel clearance and GND indicates contact. On the ground the aircraft pitches and banks with the terrain under the three wheels. For a rolling landing in conventional mode, hold <kbd>-</kbd> to idle and brake to a stop. Add a little power to taxi and steer with <kbd>Q</kbd> / <kbd>E</kbd>. From rest, press <kbd>V</kbd> to enter STOVL and hold <kbd>=</kbd> to lift off.
 
 In **Aircraft → Livery studio**, rotate the aircraft, choose a paint scheme and edit the airline and social handles. Each aircraft remembers its own finish. On the C-17, the tail emblem also appears on the parachutes. Custom names use the first and last initials, or the first two characters of a single word.
 

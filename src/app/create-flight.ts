@@ -7,7 +7,7 @@ import { createAtmosphereClouds } from '@/atmosphere/atmosphere-system';
 import { createFlightAudio } from '@/audio/flight-audio';
 import { registerFlightShortcuts } from '@/aircraft/cockpit-interactions';
 import { resolveCamera } from '@/config/camera-profiles';
-import { FEET_TO_METERS } from '@/config/constants';
+import { FEET_TO_METERS, GROUND_SHADOW_RANGE_M } from '@/config/constants';
 import { FLEET } from '@/config/fleet.catalog';
 import { createFlightCapture, createFlightShutter } from '@/capture/flight-shutter';
 import { createFlightQuality } from '@engine/core/flight-quality';
@@ -64,6 +64,7 @@ export async function createFlight(
   if (disposables.isDisposed) throw new Error('Scene disposed during atmosphere bootstrap');
 
   const terrain = createTerrainWorld({
+    sunLight: atmosphere.sunLight,
     applyAerialPerspective: atmosphere.applyAerialPerspective,
     sampleCloudShadow: atmosphere.sampleCloudShadow,
     sampleCloudReflection: atmosphere.sampleCloudReflection,
@@ -84,6 +85,7 @@ export async function createFlight(
     params,
     sampleElevation: (x, z) => terrain.sampleElevation(x, z),
     sampleCloudDensity: atmosphere.sampleCloudDensityCPU,
+    cloudTransmission: atmosphere.cloudTransmission,
     reflectSky: atmosphere.reflectSky,
     getSatelliteMapSource: () => terrain.getSatelliteMapSource(),
   });
@@ -160,6 +162,7 @@ export async function createFlight(
       isActionView: () => !!fleet.action?.following,
       isPaused: () => viewportControls.state.paused,
       sampleElevation: (x, z) => terrain.sampleElevation(x, z),
+      sampleGearElevation: terrain.sampleGearElevation,
       getMaxElevationNear: (x, z, r) => terrain.getMaxElevationNear(x, z, r),
       ...createFlightSyncCallbacks(params, callbacks),
     },
@@ -208,7 +211,7 @@ export async function createFlight(
     ),
   );
 
-  const renderPipeline = createFlightPipeline(ctx, atmosphere);
+  const renderPipeline = createFlightPipeline(ctx, atmosphere, () => fleet.exhaustRoot);
   const quality = createFlightQuality((status, budget) => {
     terrain.setCityBudget(
       status.level === 'performance' ? 0 : status.level === 'balanced' ? 7 : 13,
@@ -294,13 +297,15 @@ export async function createFlight(
       if (cut || following !== action.following) atmosphere.resetTemporalHistory?.();
     }
     const cameraMode = action?.following ? 'chase' : params.cameraMode;
+    const clearance = state.lastTelemetry.aglFt * FEET_TO_METERS;
+    const groundShadow = subjectAircraft === 'f-35b' && clearance < GROUND_SHADOW_RANGE_M;
     atmosphere.update({
       aircraft: subjectAircraft,
       dt,
       elapsed,
       camera,
       aircraftPos: subject.position,
-      shadowFocus: action?.shadowFocus,
+      shadowFocus: groundShadow ? subject.position : action?.shadowFocus,
       aircraftVel: subject.velocity,
       attitude: subject.attitude,
       cameraMode,
@@ -333,13 +338,8 @@ export async function createFlight(
     }
 
     terrain.update({
-      gearContact:
-        subjectAircraft === 'f-35b'
-          ? {
-              headingDeg: state.lastTelemetry.headingDeg,
-              clearanceM: state.lastTelemetry.aglFt * FEET_TO_METERS,
-            }
-          : undefined,
+      attitude: subject.attitude,
+      gearClearanceM: groundShadow ? clearance : undefined,
       dt,
       elapsed,
       cameraPos: camera.position,
