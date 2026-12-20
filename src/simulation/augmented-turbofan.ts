@@ -1,4 +1,9 @@
-import { MILITARY_DETENT, STOVL_NOZZLE, type FixedWingProfile } from '@/config/flight-profiles';
+import {
+  MILITARY_DETENT,
+  STOVL_NOZZLE,
+  type FixedWingProfile,
+  type JetTelemetry,
+} from '@/config/flight-profiles';
 import {
   clamp,
   computeClimbThrottleOffset,
@@ -163,6 +168,12 @@ export function stepJet(
     const floor = Math.min(minSpeed, state.speedMps + 3 * h);
     state.speedMps = clamp(state.speedMps + Math.max(-12, acceleration) * h, floor, ceiling);
   }
-  state.jet = { spool, afterburner, axialThrustN, conversion };
+  let liftCommand: JetTelemetry['liftCommand'];
+  if (conversion > 0) {
+    if (axis > 0) liftCommand = 'INC';
+    else if (axis < 0) liftCommand = 'DEC';
+    else liftCommand = input.onGround ? 'IDLE' : 'HOLD';
+  }
+  state.jet = { spool, afterburner, axialThrustN, conversion, liftCommand };
   state.rpm = jetRpm(profile, spool);
 }

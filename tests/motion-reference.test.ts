@@ -6,7 +6,7 @@ const start = { headingDeg: 90, altM: 6100, label: 'Lofoten' };
 
 function runManeuver(profile: FlightProfile) {
   const flight = createFlightModel(profile, { sampleElevation: () => 0 });
-  flight.spawn(start);
+  flight.spawn({ ...start, exactAltitude: true });
   flight.setTargetAltitude(7000);
   flight.setFlaps(0.5);
   const dt = 1 / 60;
@@ -43,8 +43,9 @@ describe('fixed-wing flight dynamics invariants', () => {
       expect(replay.telemetry).toEqual(first.telemetry);
 
       const { telemetry, peakRollDeg } = first;
-      expect(telemetry.posY).toBeGreaterThan(start.altM + 100);
-      expect(telemetry.posY).toBeLessThan(7200);
+      const cruiseDistance = (profile.cruiseKt * 1852 * 2.5) / 3600;
+      expect(telemetry.posY - start.altM).toBeGreaterThan(cruiseDistance * 0.08);
+      expect(telemetry.posY - start.altM).toBeLessThan(cruiseDistance * 0.18);
       expect(telemetry.pitchDeg).toBeGreaterThan(0);
       expect(telemetry.headingDeg).toBeGreaterThan(start.headingDeg);
       expect(peakRollDeg).toBeGreaterThan(5);

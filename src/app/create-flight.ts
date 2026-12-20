@@ -232,7 +232,6 @@ export async function createFlight(
   const stepSimulation = (delta: number, elapsed: number) => {
     const dt = flightTimeStep(delta);
     state.lastElapsed = elapsed;
-    if (dt > 0.0005) state.emaFps = state.emaFps * 0.9 + Math.min(240, 1 / dt) * 0.1;
 
     if (params.region !== state.currentRegion) {
       if (directorRef) {
@@ -416,12 +415,15 @@ export async function createFlight(
   lastReportedTileCount = initialTileStats.baseTilesLoaded + initialTileStats.detailTilesLoaded;
   ctx.setTelemetryExtra({ entities: lastReportedTileCount, entityLabel: 'earth tiles' });
 
-  viewportControls.setLoadingProgress(0.9);
-  await precompileSceneAsync(renderer, scene, camera, disposables);
-  if (!disposables.isDisposed) {
+  const render = () => {
     terrain.renderCityLighting(renderer, camera);
     atmosphere.updateCloudPass?.(renderer, camera, null);
     renderPipeline.render();
+  };
+  viewportControls.setLoadingProgress(0.9);
+  await precompileSceneAsync(renderer, scene, camera, disposables);
+  if (!disposables.isDisposed) {
+    render();
     fleet.action?.prepare?.(renderPipeline.drawOffscreen);
   }
   const readyMs = Math.round(performance.now() - setupStartMs);
@@ -455,14 +457,12 @@ export async function createFlight(
     cycleRadio: director.cycleRadio,
   });
 
-  const render = () => {
-    terrain.renderCityLighting(renderer, camera);
-    atmosphere.updateCloudPass?.(renderer, camera, null);
-    renderPipeline.render();
-  };
   const shutter = createFlightShutter(canvas, render, () => disposables.isDisposed);
   const controller: ThreeWebGPUController = {
-    observeFrameTime: quality.observe,
+    observeFrameTime(ms) {
+      if (ms > 0.5) state.emaFps = state.emaFps * 0.9 + Math.min(240, 1000 / ms) * 0.1;
+      quality.observe(ms);
+    },
     update: stepSimulation,
     render() {
       render();

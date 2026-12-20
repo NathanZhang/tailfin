@@ -347,6 +347,8 @@ export function createFlightDynamics(
         turbScale: getWeatherTurbulenceScale(weather),
         inCloud,
         aircraftPosition,
+        groundSpeedMps: Math.hypot(model.pose.vx, model.pose.vz),
+        clearanceM: model.telemetry.aglFt * FEET_TO_METERS,
         aircraftQuaternion,
         pilotEyeLocal: aircraftRig.pilotEyeLocal,
         yawRad: model.pose.yawRad,

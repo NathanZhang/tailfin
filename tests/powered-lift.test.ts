@@ -71,6 +71,93 @@ describe('F-35B powered lift', () => {
     expect(advance(30, { throttleAxis: 1 }).tasKt).toBeGreaterThan(130);
   });
 
+  it.each([1 / 60, 0.1, 0.2])(
+    'brakes from 460 kt to hover in about 8 s including conversion at dt=%s',
+    (dt) => {
+      const { model, advance } = fly(600, dt);
+      const frames = Math.round(3.2 / dt);
+      let speed = model.telemetry.tasKt;
+      expect(speed).toBeCloseTo(460);
+      let convertedKt = speed;
+      let elapsed = 0;
+      for (let i = 1; speed > 0 && i <= Math.round(9 / dt); i++) {
+        const frame = advance(dt, { stovlConversion: Math.min(1, i / frames) });
+        expect(frame.tasKt).toBeLessThan(speed);
+        expect(speed - frame.tasKt).toBeLessThan(76 * dt);
+        expect(frame.posY).toBe(600);
+        if (i === frames) convertedKt = frame.tasKt;
+        speed = frame.tasKt;
+        elapsed = i * dt;
+      }
+      expect(convertedKt).toBeLessThan(345);
+      expect(speed).toBe(0);
+      expect(Math.abs(elapsed - 8)).toBeLessThanOrEqual(0.25);
+      const stopped = model.telemetry.posZ;
+      expect(advance(2, lift)).toMatchObject({ tasKt: 0, posY: 600, posZ: stopped });
+    },
+  );
+
+  it.each([1 / 60, 0.2])('blends out lift according to forward speed on exit at dt=%s', (dt) => {
+    function leave(seconds: number) {
+      const { advance } = fly(600, dt);
+      advance(20, lift);
+      advance(seconds, { ...lift, pitchAxis: -1, throttleAxis: 1 });
+      const start = advance(2, lift);
+      const frames = Math.round(3.2 / dt);
+      for (let i = 1; i < frames; i++) advance(dt, { stovlConversion: 1 - i / frames });
+      const stowed = advance(dt);
+      const after = advance(1, { throttleAxis: 1 });
+      return { drop: start.posY - stowed.posY, vsi: after.vsiFpm, speed: stowed.tasKt };
+    }
+    const hover = leave(0);
+    const slow = leave(3);
+    const fast = leave(6);
+    expect(hover.drop).toBeGreaterThan(8);
+    expect(hover.drop).toBeLessThan(13);
+    expect(hover.vsi).toBeLessThan(slow.vsi);
+    expect(slow.drop).toBeGreaterThan(0);
+    expect(slow.drop).toBeLessThan(hover.drop);
+    expect(slow.vsi).toBeLessThan(0);
+    expect(fast.drop).toBeCloseTo(0);
+    expect(fast.speed).toBeGreaterThan(150);
+  });
+
+  it.each([1 / 60, 0.2])(
+    'holds 15 degree tilt and limits assisted flight to 300 kt at dt=%s',
+    (dt) => {
+      const { advance } = fly(600, dt);
+      advance(20, lift);
+      const forward = { ...lift, pitchAxis: -1, throttleAxis: 1 };
+      const tilt = advance(3, { ...forward, rollAxis: 1 });
+      expect(tilt.pitchDeg).toBeCloseTo(-15);
+      expect(tilt.rollDeg).toBeCloseTo(15);
+      expect(tilt.tasKt).toBeGreaterThan(75);
+      const max = advance(10, forward);
+      expect(max.tasKt).toBeCloseTo(300);
+      const slide = advance(2, { ...lift, throttleAxis: -1, rollAxis: 1 });
+      expect(slide.tasKt).toBeCloseTo(300);
+      expect(slide.posX - max.posX).toBeGreaterThan(14);
+      const braking = advance(3, { ...forward, pitchAxis: 1, rollAxis: -1 });
+      expect(braking.tasKt).toBeLessThan(225);
+      expect(braking.pitchDeg).toBeCloseTo(15);
+      expect(braking.rollDeg).toBeCloseTo(-15);
+    },
+  );
+
+  it('reports lift command immediately while throttle settles, and clears it on exit', () => {
+    const { advance } = fly(0);
+    expect(advance(1, lift).jet?.liftCommand).toBe('IDLE');
+    const climb = advance(6, { ...lift, throttleAxis: 1 });
+    expect(climb.jet?.liftCommand).toBe('INC');
+    expect(climb.throttle).toBeCloseTo(0.81);
+    expect(advance(0.1, lift).jet?.liftCommand).toBe('HOLD');
+    expect(advance(2, lift).throttle).toBeCloseTo(0.66);
+    const descent = advance(1, { ...lift, throttleAxis: -1 });
+    expect(descent.jet?.liftCommand).toBe('DEC');
+    expect(descent.throttle).toBeCloseTo(0.51);
+    expect(advance(0.1).jet?.liftCommand).toBeUndefined();
+  });
+
   it.each([1 / 60, 0.2])('coasts, brakes through zero and descends in reverse at dt=%s', (dt) => {
     const { model, advance } = fly(450, dt);
     const hover = advance(45, lift);

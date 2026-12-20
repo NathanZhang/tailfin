@@ -1,4 +1,5 @@
 import { DisposableBag } from '@engine/core/disposable';
+import { FrameClock, MAX_FRAME_SECONDS } from '@engine/core/frame-clock';
 import { useFlightContext } from '@engine/core/FlightContext';
 import type { TelemetryFrameStats } from '@engine/core/telemetry';
 import { useEffect, useRef, useState } from 'react';
@@ -62,7 +63,7 @@ export interface ThreeWebGPUContext {
 export interface ThreeWebGPUController {
   /** Unscaled timing of visible live frames. Manual capture steps are excluded. */
   observeFrameTime?(milliseconds: number): void;
-  /** Called once per frame with scaled deltaSeconds and elapsedSeconds. */
+  /** Called per simulation step with scaled deltaSeconds and elapsedSeconds. */
   update?: (dt: number, elapsed: number) => void;
   /** Optional custom render/compute pass. Defaults to renderer.render(scene, camera). */
   render?: (dt: number, elapsed: number) => void;
@@ -124,7 +125,9 @@ export function ThreeWebGPUViewport({
     let cancelled = false;
     let initialized = false;
     let rafId = 0;
-    let hiddenPaused = false;
+    const clock = new FrameClock();
+    let hiddenPaused = pauseWhenHidden && document.visibilityState !== 'visible';
+    let paused = viewportControls.state.paused;
     let controller: ThreeWebGPUController | null = null;
     let extraTelemetry: Pick<TelemetryFrameStats, 'entities' | 'entityLabel'> = {};
 
@@ -219,6 +222,10 @@ export function ThreeWebGPUViewport({
         let lastBudget = viewportControls.state.renderBudget;
         disposables.add(
           viewportControls.subscribe(() => {
+            if (viewportControls.state.paused !== paused) {
+              paused = viewportControls.state.paused;
+              clock.reset(performance.now());
+            }
             if (
               viewportControls.state.dprMode !== lastDprMode ||
               viewportControls.state.renderBudget !== lastBudget
@@ -233,6 +240,7 @@ export function ThreeWebGPUViewport({
         if (pauseWhenHidden) {
           disposables.listen(document, 'visibilitychange', () => {
             hiddenPaused = document.visibilityState !== 'visible';
+            clock.reset(performance.now());
           });
         }
 
@@ -280,7 +288,7 @@ export function ThreeWebGPUViewport({
           viewportControls.registerCaptureHandler(() => {
             if (cancelled || !initialized) return null;
             if (controller?.render) {
-              controller.render(0, elapsed);
+              controller.render(0, clock.elapsed);
             } else {
               renderer.render(scene, camera);
             }
@@ -288,17 +296,13 @@ export function ThreeWebGPUViewport({
           }),
         );
 
-        let lastTime = performance.now();
-        let elapsed = 0;
         let manualLoop = false;
 
         const renderStep = (dt: number, rawDeltaMs: number) => {
-          elapsed += dt;
-
-          controller?.update?.(dt, elapsed);
+          clock.advance(dt, controller?.update);
 
           if (controller?.render) {
-            controller.render(dt, elapsed);
+            controller.render(dt, clock.elapsed);
           } else {
             renderer.render(scene, camera);
           }
@@ -317,22 +321,21 @@ export function ThreeWebGPUViewport({
           if (cancelled || manualLoop) return;
           rafId = requestAnimationFrame(tick);
 
-          const rawDeltaMs = now - lastTime;
-          lastTime = now;
           if (hiddenPaused) return;
-
           const vp = viewportControls.state;
-          if (!vp.paused) controller?.observeFrameTime?.(rawDeltaMs);
-          const dt = vp.paused ? 0 : Math.min(rawDeltaMs / 1000, 0.1) * vp.timeScale;
-          renderStep(dt, rawDeltaMs);
+          const { rawMs, dt } = clock.tick(now, vp.paused ? 0 : vp.timeScale);
+          if (!vp.paused) controller?.observeFrameTime?.(rawMs);
+          renderStep(dt, rawMs);
         };
 
         disposables.add(
           viewportControls.registerFrameStepper(
             async (dtSeconds: number) => {
               if (cancelled || !initialized) return;
-              const safeDt =
-                Math.max(0, Math.min(dtSeconds, 0.1)) * viewportControls.state.timeScale;
+              const scaled = dtSeconds * viewportControls.state.timeScale;
+              const safeDt = Number.isFinite(scaled)
+                ? Math.min(MAX_FRAME_SECONDS, Math.max(0, scaled))
+                : 0;
               renderStep(safeDt, safeDt * 1000);
               await new Promise<void>((resolveFrame) => {
                 requestAnimationFrame(() => resolveFrame());
@@ -345,14 +348,14 @@ export function ThreeWebGPUViewport({
                 cancelAnimationFrame(rafId);
                 rafId = 0;
               } else {
-                lastTime = performance.now();
+                clock.reset(performance.now());
                 rafId = requestAnimationFrame(tick);
               }
             },
           ),
         );
 
-        lastTime = performance.now();
+        clock.reset(performance.now());
         rafId = requestAnimationFrame(tick);
       })
       .catch((error) => {

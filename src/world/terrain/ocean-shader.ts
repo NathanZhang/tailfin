@@ -102,7 +102,14 @@ function waveNormal(xz: Pair, footprint: Scalar, time: Scalar, seaState: Scalar,
   ).sub(0.5);
   slope.addAssign(chop.mul(smoothstep(float(3), float(15), footprint).oneMinus().mul(0.16)));
   slope.mulAssign(seaState);
-  return { n: normalize(vec3(slope.x, 1, slope.y)).toVar(), ripples };
+  // Wind rows drift with the water, independent of the aircraft and camera.
+  // Retire them before their narrow axis becomes subpixel.
+  const rows = gustNoise(lanes.mul(vec2(0.024, 0.073)).add(small.mul(1.2)));
+  const detail = rows
+    .sub(0.5)
+    .mul(smoothstep(float(1.2), float(5.0), footprint).oneMinus())
+    .mul(clamp(seaState.mul(1.8), float(0.48), float(1)));
+  return { n: normalize(vec3(slope.x, 1, slope.y)).toVar(), ripples, detail };
 }
 
 export function classifyCoast(
@@ -191,7 +198,7 @@ export function shadeWater(
     .mul(gust.mul(0.75).add(0.68))
     .mul(mix(float(1), float(0.48), lake))
     .toVar();
-  const { n, ripples } = waveNormal(xz, footprint, uElapsed, state, patch);
+  const { n, ripples, detail } = waveNormal(xz, footprint, uElapsed, state, patch);
 
   const sun = uSunColor
     .mul(sunlight)
@@ -285,7 +292,7 @@ export function shadeWater(
   );
   const reflectedSky = sampleReflection(position, envRay, sky);
   const environment = sampleHarbor(reflectedSky, position, n, bank);
-  const surface = mix(body, environment, fresnel).toVar();
+  const surface = mix(body, environment, fresnel).mul(detail.mul(0.76).add(1)).toVar();
 
   // Gaussian slope distribution of unresolved facets. View-dependent masking
   // keeps the glitter path narrow at low sun and finite at the horizon.

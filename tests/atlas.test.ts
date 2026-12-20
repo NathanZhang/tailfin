@@ -74,6 +74,8 @@ function rigFlight(profile = FLEET[DEFAULT_AIRCRAFT].camera) {
     turbScale: 0,
     inCloud: 0,
     aircraftPosition: new Vector3(0, 5000, 0),
+    groundSpeedMps: 240,
+    clearanceM: 5000,
     aircraftQuaternion: new Quaternion(),
     pilotEyeLocal: new Vector3(),
     yawRad: 0,
@@ -89,6 +91,34 @@ function rigFlight(profile = FLEET[DEFAULT_AIRCRAFT].camera) {
 }
 
 describe('Camera mounts', () => {
+  it('widens the chase lens smoothly only on fast low passes and freezes it during pause', () => {
+    const { rig, inputs, camera, ac, frame } = rigFlight(FLEET['f-35b'].camera);
+    inputs.cameraMode = 'chase';
+    inputs.groundSpeedMps = 311;
+    frame();
+    expect(camera.fov).toBe(46);
+    ac.y = inputs.clearanceM = 139;
+    frame();
+    expect(camera.fov).toBeGreaterThan(46);
+    expect(camera.fov).toBeLessThan(46.5);
+    for (let i = 0; i < 180; i++) frame();
+    expect(camera.fov).toBeGreaterThan(55);
+    expect(camera.fov).toBeLessThanOrEqual(56);
+    const lens = camera.fov;
+    inputs.dt = 0;
+    inputs.groundSpeedMps = 0;
+    frame();
+    expect(camera.fov).toBe(lens);
+    inputs.dt = 1 / 60;
+    for (let i = 0; i < 300; i++) frame();
+    expect(camera.fov).toBeCloseTo(46, 2);
+    inputs.groundSpeedMps = 311;
+    inputs.cameraMode = 'cockpit';
+    rig.onCameraModeChanged('cockpit', inputs.profile);
+    frame();
+    expect(camera.fov).toBe(inputs.profile.cockpit?.fov);
+  });
+
   it.each([
     { profile: FLEET.sr22t.camera, pitch: -4.5, cockpit: 60, side: 50, x: -7.95, near: 3.2 },
     { profile: FLEET['a350-1000'].camera, pitch: -13, cockpit: 66, side: 58, x: -3.11, near: 0.18 },

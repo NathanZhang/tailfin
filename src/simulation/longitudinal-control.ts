@@ -16,7 +16,6 @@ const CLIMB_PITCH = 10.5 * DEG_TO_RAD;
 export interface LongitudinalStep extends AttitudeStep {
   pitchAxis: number;
   speedMps: number;
-  conserveAirspeed?: boolean;
   targetAltitudeM: number;
   heaveM: number;
   tuning: FixedWingProfile['longitudinal'];
@@ -47,8 +46,7 @@ export class LongitudinalControl {
   }
 
   takePitch(pose: Readonly<MotionPose>, speedMps: number, forwardY = Math.sin(pose.pitchRad)) {
-    // Assisted climbs compress the displayed angle. Carry the excess vertical
-    // velocity through the handover without pitching the nose to the path angle.
+    // Preserve vertical velocity through handover, including trim and terrain corrections.
     this._transferMps = pose.vy - speedMps * forwardY;
     this.mode = 'pitch';
   }
@@ -69,22 +67,19 @@ export class LongitudinalControl {
     let automaticPitch: number | null = null;
     if (this.mode === 'altitude') {
       let desiredVs = computeTargetVerticalSpeedMps(pose.y, targetAltitudeM, heaveM);
-      // For thrust-driven flight the climb must fit both the available TAS
-      // and the autopilot attitude limits, including the trimmed angle of attack.
-      const trim = input.pitch.curve === 'path' ? input.pitch.trimRad : 0;
-      if (input.conserveAirspeed) {
-        desiredVs = clamp(
-          desiredVs,
-          speedMps * Math.sin(DESCENT_PITCH - trim),
-          speedMps * Math.sin(CLIMB_PITCH - trim),
-        );
-      }
+      // Reserve horizontal speed for forward flight. A path profile includes
+      // the trim angle, while the light aircraft specifies its own pitch limits.
+      const path = input.pitch;
+      const climb = path.curve === 'path' ? CLIMB_PITCH - path.trimRad : path.climbDeg * DEG_TO_RAD;
+      const descent =
+        path.curve === 'path' ? DESCENT_PITCH - path.trimRad : -path.descentDeg * DEG_TO_RAD;
+      desiredVs = clamp(desiredVs, speedMps * Math.sin(descent), speedMps * Math.sin(climb));
       pose.vy = damp(pose.vy, desiredVs, VERTICAL_SPEED_RESPONSE, h);
-      const horizontal = input.conserveAirspeed
-        ? Math.sqrt(Math.max(0, speedMps ** 2 - pose.vy ** 2))
-        : speedMps;
+      const horizontal = Math.sqrt(Math.max(0, speedMps ** 2 - pose.vy ** 2));
       automaticPitch = clamp(
-        computeFlightPathPitchRad(pose.vy, horizontal, input.pitch),
+        path.curve === 'path'
+          ? computeFlightPathPitchRad(pose.vy, horizontal, path)
+          : Math.atan2(pose.vy, horizontal),
         DESCENT_PITCH,
         CLIMB_PITCH,
       );

@@ -367,15 +367,18 @@ function miniatures(c: Context, f: FlightTelemetry) {
   const thrust = (f.jet?.axialThrustN ?? Number.NaN) / 1000;
   const augmented = (f.jet?.afterburner ?? 0) >= 0.005;
   function bar(y: number, label: string, fraction: number, reading: string, color = green) {
-    text(c, label, 979, y, cyan, 13, 'left');
-    box(c, 1048, y - 6, 136, 12, edge);
+    const left = f.jet?.liftCommand ? 1078 : 1048;
+    text(c, label, 979, y, cyan, label.length > 5 ? 12 : 13, 'left');
+    box(c, left, y - 6, 1184 - left, 12, edge);
     if (Number.isFinite(fraction)) {
       c.fillStyle = color;
-      c.fillRect(1051, y - 3, 130 * Math.min(1, Math.max(0, fraction)), 6);
+      c.fillRect(left + 3, y - 3, (1178 - left) * Math.min(1, Math.max(0, fraction)), 6);
     }
     text(c, reading, 1260, y, color, 13, 'right');
   }
-  bar(425, 'FLAP', f.flaps, value(f.flaps * 100) + '%');
+  if (f.jet?.liftCommand) {
+    bar(425, 'THR ' + f.jet.liftCommand, f.throttle, value(f.throttle * 100) + '%');
+  } else bar(425, 'FLAP', f.flaps, value(f.flaps * 100) + '%');
   bar(452, 'AXIAL', thrust / 200, value(thrust) + 'kN', augmented ? amber : green);
 }
 

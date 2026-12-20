@@ -223,10 +223,19 @@ describe('F-35 panoramic and standby displays', () => {
       expect(labels).toContain('A/B');
       expect(labels).toContain('124kN');
       labels.length = 0;
-      f.jet = { spool: 1, afterburner: 0, conversion: 1, axialThrustN: 0 };
+      f.throttle = 0.81;
+      f.jet = { spool: 1, afterburner: 0, conversion: 1, axialThrustN: 0, liftCommand: 'INC' };
       displays.update(f, 2, false, 1);
       expect(labels).not.toContain('A/B');
       expect(labels).toContain('0kN');
+      expect(labels).toContain('THR INC');
+      expect(labels).toContain('81%');
+      labels.length = 0;
+      f.throttle = 0.51;
+      f.jet = { ...f.jet, liftCommand: 'DEC' };
+      displays.update(f, 3, false, 1);
+      expect(labels).toContain('THR DEC');
+      expect(labels).toContain('51%');
     } finally {
       bag.dispose();
     }

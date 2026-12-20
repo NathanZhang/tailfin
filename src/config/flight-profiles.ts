@@ -21,6 +21,8 @@ export interface JetTelemetry {
   readonly afterburner: number;
   readonly axialThrustN: number;
   readonly conversion: number;
+  /** Pilot demand, separate from the lagged throttle and axial thrust. */
+  readonly liftCommand?: 'INC' | 'DEC' | 'HOLD' | 'IDLE' | undefined;
 }
 
 export interface AugmentedTurbofan {

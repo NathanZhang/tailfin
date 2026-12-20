@@ -19,6 +19,8 @@ export interface CameraRigUpdateInput {
   turbScale: number;
   inCloud: number;
   aircraftPosition: THREE.Vector3;
+  groundSpeedMps: number;
+  clearanceM: number;
   aircraftQuaternion: THREE.Quaternion;
   pilotEyeLocal: THREE.Vector3;
   yawRad: number;
@@ -53,6 +55,7 @@ export function createCameraRig(initialProfile: CameraProfile): CameraRigHandle 
 
   let smoothChaseYaw = 0;
   let smoothChaseBank = 0;
+  let lowPass = 0;
   let cameraInitialized = false;
 
   const smoothCamOffset = new THREE.Vector3();
@@ -302,7 +305,13 @@ export function createCameraRig(initialProfile: CameraProfile): CameraRigHandle 
     const desiredTargetOffset = tmpVecB;
 
     if (cameraMode === 'chase') {
-      targetFov = 46;
+      // Show more nearby terrain in the periphery during a fast low pass.
+      // Filter AGL changes from streamed terrain and hold the lens when paused.
+      const speed = THREE.MathUtils.smoothstep(input.groundSpeedMps, 45, 300);
+      const nearGround = 1 - THREE.MathUtils.smoothstep(input.clearanceM, 95, 600);
+      const target = speed * nearGround;
+      lowPass = cameraInitialized ? damp(lowPass, target, 2.4, dt) : target;
+      targetFov = 46 + 10 * lowPass;
       const bankSway = Math.sin(bankRightRad);
       if (snap) {
         smoothChaseYaw = yawRad;
@@ -325,7 +334,11 @@ export function createCameraRig(initialProfile: CameraProfile): CameraRigHandle 
       const overhead = THREE.MathUtils.smoothstep(orbitPitchOffset, 0.06, 0.73);
       const baseDist = baseLen * orbitZoomScale * (1 + 0.105 * overhead);
       const baseAz = Math.atan2(-5.6, 14.2);
-      const baseEl = clamp(Math.asin(3.05 / baseLen) + orbitPitchOffset, -0.35, 0.92);
+      const baseEl = clamp(
+        Math.asin(3.05 / baseLen) + orbitPitchOffset + 0.065 * lowPass * (1 - overhead),
+        -0.35,
+        0.92,
+      );
 
       const cosEl = Math.cos(baseEl);
       desiredOffset
@@ -423,7 +436,7 @@ export function createCameraRig(initialProfile: CameraProfile): CameraRigHandle 
     camera.lookAt(tmpVecC);
 
     if (
-      Math.abs(camera.fov - targetFov) > 0.05 ||
+      Math.abs(camera.fov - targetFov) > 0.001 ||
       Math.abs(camera.near - near) > 0.005 ||
       Math.abs(camera.far - CAMERA_FAR_CLIP) > 100
     ) {

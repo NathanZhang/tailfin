@@ -95,11 +95,14 @@ describe('numerical flight model', () => {
       y: pose.y,
       z: pose.z,
       vy: pose.vy,
-      pitchRad: pose.pitchRad,
-      bankRightRad: pose.bankRightRad,
     });
+    expect(after.pose.pitchRad).toBeCloseTo(pose.pitchRad, 12);
+    expect(after.pose.bankRightRad).toBeCloseTo(pose.bankRightRad, 12);
     expect(after.pose.yawRad).toBeCloseTo(Math.atan2(-pose.vx, -pose.vz), 12);
-    expect(Math.hypot(after.pose.vx, after.pose.vz)).toBeCloseTo(488 * KT_TO_MPS, 10);
+    expect(Math.hypot(after.pose.vx, after.pose.vy, after.pose.vz)).toBeCloseTo(
+      488 * KT_TO_MPS,
+      10,
+    );
     expect(after.telemetry).toMatchObject({
       activeWaypoint: 'EXAMPLE',
       flaps: telemetry.flaps,
@@ -303,7 +306,10 @@ describe('numerical flight model', () => {
     const climbing = createFlightModel(LIGHT_CRUISE, environment, model);
     advance(climbing, 1, { autoLevel: false }, 300);
     expect(climbing.telemetry.pitchDeg).toBeCloseTo(model.telemetry.pitchDeg, 1);
-    expect(Math.abs(climbing.pose.vy / model.pose.vy - 1)).toBeLessThan(0.05);
+    const limit = LIGHT_CRUISE.cruiseKt * KT_TO_MPS;
+    expect(model.pose.vy).toBeGreaterThan(limit);
+    expect(climbing.pose.vy).toBeGreaterThan(limit * 0.95);
+    expect(Math.hypot(climbing.pose.vx, climbing.pose.vy, climbing.pose.vz)).toBeCloseTo(limit, 4);
     advance(model, 600, {}, 300);
     expect(model.telemetry.altMode).toBe('ALT');
     expect(Math.abs(model.pose.vy)).toBeLessThan(1);

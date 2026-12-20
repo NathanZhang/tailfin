@@ -89,6 +89,12 @@ function Instruments({ params, telemetry: f }: OptionProps) {
         </small>
         <span>{format.number(Math.round(f.vsiFpm / 10) * 10 || 0)} fpm</span>
       </div>
+      {f.jet?.liftCommand && (
+        <div className="tf-lift-thrust">
+          <small title={t('keys.throttle')}>THR {f.jet.liftCommand}</small>
+          <span>{format.percent(f.throttle)}</span>
+        </div>
+      )}
       <span className="tf-pill">{guidance}</span>
     </aside>
   );

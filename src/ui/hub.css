@@ -225,6 +225,12 @@
   letter-spacing: 0.11em;
   color: var(--tf-muted);
 }
+.tf-hud .tf-lift-thrust {
+  min-width: 7ch;
+}
+.tf-lift-thrust small {
+  color: var(--tf-accent);
+}
 .tf-pill {
   color: var(--tf-accent);
   font: 600 11px var(--tf-mono);
@@ -321,6 +327,17 @@
   }
   .tf-quick button {
     min-width: 36px;
+  }
+}
+@media (max-width: 380px) {
+  .tf-hud:has(.tf-lift-thrust) {
+    gap: 8px;
+    padding-inline: 8px;
+  }
+  .tf-hud:has(.tf-lift-thrust) .tf-pill {
+    max-width: 6ch;
+    white-space: normal;
+    text-align: center;
   }
 }
 @media (prefers-reduced-motion: reduce) {

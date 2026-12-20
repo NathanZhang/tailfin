@@ -43,6 +43,7 @@ import {
 } from './attitude-quat';
 import { bankTurnFactor, LateralControl, type LateralStep } from './lateral-control';
 import { LongitudinalControl, type LongitudinalStep } from './longitudinal-control';
+import { clearanceClimb, constrainTravel } from './terrain-clearance';
 import { GEAR_HEIGHT_M, PoweredLift } from './powered-lift';
 import {
   bankLoadFactor,
@@ -104,6 +105,7 @@ export function createFixedWingModel(
   let elevator = previous?.elevator ?? 0;
   let gLoadSmoothed = telemetry.gLoad;
   const longitudinal = new LongitudinalControl();
+  let terrainClimb = 0;
 
   const altitude = previous?.getAltitudeState();
   let selectedAltM = altitude?.selectedAltM ?? snapTargetAltitudeM(initialTargetAltM);
@@ -163,21 +165,12 @@ export function createFixedWingModel(
     telemetry.altMode = altitudeMode();
   }
 
-  // Use one velocity for the integrated track, the rendered rig and weather.
-  // During altitude capture and pitch handover a jet spends part of its TAS
-  // on vertical motion. Other assisted profiles prescribe horizontal speed.
+  // Track and telemetry share a single 3D velocity, including during
+  // altitude capture and the transition back to manual pitch.
   function syncTrackVelocity(speedMps: number): void {
     if (lift?.active) return;
-    if (longitudinal.mode === 'pitch' && !profile.jet) {
-      pose.vx = forwardVec.x * speedMps;
-      pose.vz = forwardVec.z * speedMps;
-      return;
-    }
-    let horizontal = speedMps;
-    if (profile.jet) {
-      pose.vy = clamp(pose.vy, -speedMps, speedMps);
-      horizontal = Math.sqrt(Math.max(0, speedMps ** 2 - pose.vy ** 2));
-    }
+    pose.vy = clamp(pose.vy, -speedMps, speedMps);
+    const horizontal = Math.sqrt(Math.max(0, speedMps ** 2 - pose.vy ** 2));
     pose.vx = -Math.sin(trackEuler.yawRad) * horizontal;
     pose.vz = -Math.cos(trackEuler.yawRad) * horizontal;
   }
@@ -231,6 +224,7 @@ export function createFixedWingModel(
   }
 
   function resetKinematics(flaps: number): void {
+    terrainClimb = 0;
     engine = cruisePropulsion(profile, pose.y);
     const groundY = Math.max(0, surface(pose.x, pose.z));
     pose.yawRad = lateral.trackYawRad;
@@ -371,6 +365,7 @@ export function createFixedWingModel(
       onGround: lift?.onGround ?? false,
     });
     if (lift?.active) {
+      terrainClimb = 0;
       const groundY = lift.step(pose, engine, input, dt);
       if (lift.onGround) setAutopilot(false);
       syncLiftPose();
@@ -404,7 +399,6 @@ export function createFixedWingModel(
       level,
       speedMps: engine.speedMps,
       targetAltitudeM: effectiveTargetAltM,
-      conserveAirspeed: !!profile.jet,
       heaveM: heave,
       pitch: profile.pitch,
       tuning: profile.longitudinal,
@@ -413,11 +407,15 @@ export function createFixedWingModel(
       gustRad: pitchGust,
     };
 
+    const protectedFlight = !lift || lift.protectionM > 0;
+    const clearance = minimumHeight + (lift?.protectionM ?? 0);
+    const climbDemand = protectedFlight ? clearanceClimb(pose, surface, clearance) : 0;
+    if (!protectedFlight) terrainClimb = 0;
     const count = Math.ceil(dt * 120);
     const h = dt / count;
-    // Interpolate the jet's delivered speed across the attitude substeps so
+    // Interpolate delivered speed across the attitude substeps so
     // a long rendered frame does not apply the final speed to the whole path.
-    const speedStep = profile.jet ? (engine.speedMps - initialSpeed) / count : 0;
+    const speedStep = (engine.speedMps - initialSpeed) / count;
     let pitchDemandSum = 0;
     for (let i = 0; i < count; i++) {
       quatToEulerYXZ(trackQuat, trackEuler);
@@ -429,7 +427,6 @@ export function createFixedWingModel(
         longitudinal.takePitch(pose, engine.speedMps, forwardVec.y);
       }
 
-      if (i === 0 && !profile.jet) syncTrackVelocity(engine.speedMps);
       const { vx: prevVx, vy: prevVy, vz: prevVz } = pose;
 
       const lat = lateral.stepSubstep(h, lateralInput, trackEuler.bankRightRad);
@@ -460,10 +457,16 @@ export function createFixedWingModel(
         longitudinal.dampTransfer(h);
         pose.vy = forwardVec.y * speedMps + longitudinal.transferMps;
       }
+      terrainClimb = damp(terrainClimb, climbDemand, climbDemand > terrainClimb ? 8 : 4, h);
+      if (terrainClimb > 0.0001) pose.vy = Math.max(pose.vy, speedMps * terrainClimb);
       syncTrackVelocity(speedMps);
+      const { x, y, z } = pose;
       pose.x += (prevVx + pose.vx) * 0.5 * h;
       pose.y += (prevVy + pose.vy) * 0.5 * h;
       pose.z += (prevVz + pose.vz) * 0.5 * h;
+      if (protectedFlight && pose.y < Math.max(0, surface(pose.x, pose.z)) + clearance) {
+        constrainTravel(pose, x, y, z, h, surface, clearance, (speedMps - speedStep * 0.5) * h);
+      }
     }
 
     const pitchDemand = pitchDemandSum / count;
@@ -476,14 +479,10 @@ export function createFixedWingModel(
       pose.y = MANUAL_CEILING_M;
       if (pose.vy > 0) pose.vy = 0;
     }
-    const hardFloor = groundY + minimumHeight + (lift?.protectionM ?? 0);
-    if (lift && lift.protectionM === 0 && pose.y <= hardFloor) {
+    if (lift && !protectedFlight && pose.y <= groundY + minimumHeight) {
       pose.yawRad = trackEuler.yawRad;
       lift.touchDown(pose, engine);
       syncLiftPose();
-    } else if (pose.y < hardFloor) {
-      pose.y = hardFloor;
-      if (pose.vy < 0) pose.vy = 0;
     }
     elevator = damp(elevator, clamp(pitchDemand + (loadFactorBase - 1) * 0.45, -1, 1), 7.5, dt);
     const turbG = sampleTurbulence(elapsed * 2.3, 5.4) * 0.065 * turbulence;

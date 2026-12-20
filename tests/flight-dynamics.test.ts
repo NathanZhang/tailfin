@@ -149,7 +149,7 @@ describe('flight dynamics and presentation', () => {
     expect(factory.mock.calls[1]![2]?.pose).toBe(pose);
     expect(flight.getMotion()).not.toBe(pose);
     expect(flight.getTelemetry().tasKt).toBeCloseTo(213);
-    expect(flight.getMotion().bankRightRad).toBe(pose.bankRightRad);
+    expect(flight.getMotion().bankRightRad).toBeCloseTo(pose.bankRightRad, 12);
   });
 
   it('keeps the old rig and motion together on tuning or binding failure, then permits retry', () => {
