@@ -1,4 +1,4 @@
-import { APP_KEYS, keycap } from '@/config/flight-controls';
+import { APP_KEYS, FLIGHT_KEYS, keycap } from '@/config/flight-controls';
 import { FEET_TO_METERS } from '@/config/constants';
 import { aircraftName } from '@/config/fleet.catalog';
 import { useUi } from '@/i18n/LanguageProvider';
@@ -52,6 +52,7 @@ function Instruments({ params, telemetry: f }: OptionProps) {
   const { t, format } = useUi();
   const clearance = f.aglFt * FEET_TO_METERS;
   const showClearance = params.aircraft === 'f-35b' && (clearance < 300 || !!f.jet?.conversion);
+  const empty = f.cannon?.rounds === 0;
   let guidance = params.autopilot ? 'AP' : t('flight.manual');
   if (f.msaActive) guidance = t('hud.terrain');
   if (f.onGround) guidance = 'GND';
@@ -93,6 +94,14 @@ function Instruments({ params, telemetry: f }: OptionProps) {
         <div className="tf-lift-thrust">
           <small title={t('keys.throttle')}>THR {f.jet.liftCommand}</small>
           <span>{format.percent(f.throttle)}</span>
+        </div>
+      )}
+      {params.aircraft === 'f-35b' && f.cannon && (
+        <div className="tf-gun" data-low={f.cannon.rounds < 50 || undefined}>
+          <small title={t(empty ? 'keys.reloadCannon' : 'keys.cannon')}>
+            GUN <kbd>{keycap(empty ? FLIGHT_KEYS.reloadCannon : FLIGHT_KEYS.cannon)}</kbd>
+          </small>
+          <span>{f.cannon.safe ? 'SAFE' : String(f.cannon.rounds).padStart(3, '0')}</span>
         </div>
       )}
       <span className="tf-pill">{guidance}</span>

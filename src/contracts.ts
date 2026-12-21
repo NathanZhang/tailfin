@@ -1,5 +1,6 @@
+import type { CannonTelemetry } from '@/simulation/gun-pod';
 import type { JetTelemetry } from '@/config/flight-profiles';
-import type { AircraftActionControls, AircraftActionSound } from '@/gameplay/aircraft-action';
+import type { AircraftActionControls } from '@/gameplay/aircraft-action';
 import type { AircraftId } from '@/config/fleet.catalog';
 import type { AircraftFinish } from '@/config/liveries.catalog';
 import type { CloudBudget, QualityMode, QualityStatus } from '@engine/core/flight-quality';
@@ -195,6 +196,7 @@ export interface GrandTourWaypoint {
 }
 
 export interface FlightTelemetry {
+  cannon?: CannonTelemetry | undefined;
   jet?: JetTelemetry | undefined;
   /** Signed horizontal velocity along the nose during powered lift. */
   forwardMps?: number | undefined;
@@ -404,28 +406,7 @@ export interface G1000AvionicsHandle {
   dispose(): void;
 }
 
-export interface FlightAudioHandle {
-  readonly isUnlocked: boolean;
-  readonly muted: boolean;
-  setMuted(muted: boolean): void;
-  unlock(): void;
-  triggerThunder(distanceMeters?: number, pan?: number): void;
-  clearThunder(): void;
-  setRadioStation?(id: RadioStationId): void;
-  setRadioVolume?(volume: number): void;
-  getRadioState?(): RadioStatus;
-  update(
-    dt: number,
-    telemetry: FlightTelemetry,
-    cameraMode: CameraMode,
-    rainIntensity: number,
-    aircraft: AircraftId | null,
-    front: number,
-    selectedFlaps: number,
-    action?: AircraftActionSound,
-  ): void;
-  dispose(): void;
-}
+export type { FlightAudioHandle } from '@/audio/flight-audio';
 
 export interface FlightMetrics {
   readonly aircraft: AircraftId;

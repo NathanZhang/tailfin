@@ -130,6 +130,28 @@ describe('flight dynamics and presentation', () => {
     },
   );
 
+  it('refills only the cannon while preserving the current flight and camera', () => {
+    const { flight, step, key, frame } = simulator({ initialAircraft: 'f-35b' });
+    flight.teleportToGlobalSpawn(fjord);
+    frame.autopilot = false;
+    frame.cameraMode = 'cockpit';
+    key('KeyJ');
+    key('KeyA');
+    const { cannon, ...before } = step(0.1);
+    expect(cannon?.rounds).toBe(215);
+    const pose = { ...flight.getMotion() };
+    const view = { ...flight.getView() };
+    key('KeyU');
+    key('KeyU', false);
+    expect(flight.getTelemetry()).toEqual({
+      ...before,
+      cannon: { ...cannon, rounds: 220, shots: 0 },
+    });
+    expect(flight.getMotion()).toEqual(pose);
+    expect(flight.getView()).toEqual(view);
+    expect(step(0.1).cannon?.rounds).toBe(215);
+  });
+
   it('uses the selected motion before the mesh loads and does not restart for a mesh refresh', () => {
     const factory = vi.fn<FlightModelFactory>(createFlightModel);
     const { flight, step, key } = simulator({ initialAircraft: 'a350-1000' }, factory);
@@ -597,7 +619,7 @@ describe('flight dynamics and presentation', () => {
       initialAircraft: 'a350-1000',
     });
     step();
-    for (const index of [0, 1, 2, 3]) buttons[index] = { pressed: true, value: 1 };
+    for (const index of [12, 1, 2, 3]) buttons[index] = { pressed: true, value: 1 };
     step();
     expect(frame.flaps).toBe(0.5);
     expect(frame.cameraMode).not.toBe('chase');

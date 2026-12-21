@@ -123,24 +123,28 @@ describe('F-35B powered lift', () => {
   });
 
   it.each([1 / 60, 0.2])(
-    'holds 15 degree tilt and limits assisted flight to 300 kt at dt=%s',
+    'allows ±25° of pitch and bank and limits assisted flight to 300 kt at dt=%s',
     (dt) => {
       const { advance } = fly(600, dt);
       advance(20, lift);
+      const hover = advance(3, { ...lift, pitchAxis: 1, rollAxis: -1 });
+      expect(hover.pitchDeg).toBeCloseTo(25);
+      expect(hover.rollDeg).toBeCloseTo(-25);
+      advance(4, lift);
       const forward = { ...lift, pitchAxis: -1, throttleAxis: 1 };
       const tilt = advance(3, { ...forward, rollAxis: 1 });
-      expect(tilt.pitchDeg).toBeCloseTo(-15);
-      expect(tilt.rollDeg).toBeCloseTo(15);
+      expect(tilt.pitchDeg).toBeCloseTo(-25);
+      expect(tilt.rollDeg).toBeCloseTo(25);
       expect(tilt.tasKt).toBeGreaterThan(75);
       const max = advance(10, forward);
       expect(max.tasKt).toBeCloseTo(300);
       const slide = advance(2, { ...lift, throttleAxis: -1, rollAxis: 1 });
       expect(slide.tasKt).toBeCloseTo(300);
       expect(slide.posX - max.posX).toBeGreaterThan(14);
-      const braking = advance(3, { ...forward, pitchAxis: 1, rollAxis: -1 });
+      const braking = advance(3.2, { ...forward, pitchAxis: 1, rollAxis: -1 });
       expect(braking.tasKt).toBeLessThan(225);
-      expect(braking.pitchDeg).toBeCloseTo(15);
-      expect(braking.rollDeg).toBeCloseTo(-15);
+      expect(braking.pitchDeg).toBeCloseTo(25);
+      expect(braking.rollDeg).toBeCloseTo(-25);
     },
   );
 
@@ -158,7 +162,7 @@ describe('F-35B powered lift', () => {
     expect(advance(0.1).jet?.liftCommand).toBeUndefined();
   });
 
-  it.each([1 / 60, 0.2])('coasts, brakes through zero and descends in reverse at dt=%s', (dt) => {
+  it.each([1 / 60, 0.2])('allows pitch while coasting, braking and reversing at dt=%s', (dt) => {
     const { model, advance } = fly(450, dt);
     const hover = advance(45, lift);
     const forward = { ...lift, pitchAxis: -1, throttleAxis: 1 };
@@ -169,17 +173,24 @@ describe('F-35B powered lift', () => {
     const speed = -model.pose.vz;
     expect(speed).toBeGreaterThan(20);
     const coast = advance(2, { ...lift, pitchAxis: -1 });
+    expect(coast.pitchDeg).toBeCloseTo(-25);
     expect(coast.vsiFpm).toBe(0);
     expect(coast.posZ).toBeCloseTo(moving.posZ - speed * 2);
-    const glide = advance(2, lift);
-    expect(glide.posY).toBe(coast.posY);
-    expect(glide.posZ).toBeCloseTo(coast.posZ - speed * 2);
+    const pull = advance(3.2, { ...lift, pitchAxis: 1 });
+    expect(pull.pitchDeg).toBeCloseTo(25);
+    expect(pull.posY).toBe(coast.posY);
+    expect(pull.posZ).toBeCloseTo(coast.posZ - speed * 3.2);
+    const glide = advance(3, lift);
+    expect(glide.pitchDeg).toBeCloseTo(0);
+    expect(glide.posY).toBe(pull.posY);
+    expect(glide.posZ).toBeCloseTo(pull.posZ - speed * 3);
     advance(2, reverse);
     expect(model.pose.vz).toBeCloseTo(-speed / 2);
     advance(2, reverse);
     expect(model.pose.vz).toBeCloseTo(0);
     advance(2, reverse);
-    const backing = advance(1, lift);
+    const backing = advance(3, { ...lift, pitchAxis: -0.5 });
+    expect(backing.pitchDeg).toBeCloseTo(-12.5);
     const reverseSpeed = model.pose.vz;
     expect(reverseSpeed).toBeGreaterThan(10);
     expect(backing.forwardMps).toBeCloseTo(-reverseSpeed);

@@ -1,4 +1,5 @@
 import { aircraftName, FLEET, HANGAR_AIRCRAFT, supportsCamera } from '@/config/fleet.catalog';
+import { FLIGHT_KEYS, keycap } from '@/config/flight-controls';
 import { useUi } from '@/i18n/LanguageProvider';
 import { Button } from '@ui-sdk/react/button';
 import { LiveryStudio } from './LiveryStudio';
@@ -111,7 +112,7 @@ export function Hangar({ handle, aircraft }: { handle: HangarControls; aircraft:
                   <>
                     <dt>{t('hangar.speedLimit')}</dt>
                     <dd>
-                      Mach {format.number(item.motion.jet.maximumMach)} /{' '}
+                      {t('hangar.mach', { value: format.number(item.motion.jet.maximumMach) })} /{' '}
                       {format.number(item.motion.maximumKt)} KCAS
                     </dd>
                   </>
@@ -122,6 +123,14 @@ export function Hangar({ handle, aircraft }: { handle: HangarControls; aircraft:
                   </>
                 )}
               </div>
+              {'gunPod' in item.motion && (
+                <div>
+                  <dt>{t('keys.cannon')}</dt>
+                  <dd>
+                    {item.motion.gunPod} <kbd>{keycap(FLIGHT_KEYS.cannon)}</kbd>
+                  </dd>
+                </div>
+              )}
               {item.paintable && (
                 <div>
                   <dt>{t('studio.paint')}</dt>

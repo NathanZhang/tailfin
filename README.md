@@ -71,7 +71,9 @@ Choose **Esc → Flyby → Share** to send a friend your view. They can paste th
 
 **Flight model** · You start in the air. Terrain protection keeps aircraft above the ground unless you're landing the F-35B. Extending the flaps lowers maximum speed. Tailfin doesn't simulate crashes, stalls or spins.
 
-**F-35B powered lift** · Press <kbd>V</kbd> to enter STOVL, disengage autopilot and brake rapidly to a hover. Hold <kbd>=</kbd> alone to climb or <kbd>-</kbd> to descend. Release to hold altitude. In a hover use <kbd>W</kbd> / <kbd>S</kbd> for small forward and backward adjustments, <kbd>A</kbd> / <kbd>D</kbd> to slide sideways and <kbd>Q</kbd> / <kbd>E</kbd> to turn. Pitch and bank each reach 15°. On a gamepad use the triggers, left stick and shoulder buttons.
+**F-35B cannon** · With the gear fully up, hold <kbd>J</kbd> or the gamepad’s <kbd>A</kbd> button to fire the centreline 25 mm gun pod. The 220 rounds last 4.4 seconds at 50 rounds per second. Use short bursts. Press <kbd>H</kbd> for ammunition or <kbd>2</kbd> for the cockpit. The green ring marks the bore axis, without lead or drop correction. SAFE means release the trigger and check the gear. Press <kbd>U</kbd> to refill the magazine to 220 rounds without resetting the flight. **Reduce flashes** also softens gunfire.
+
+**F-35B powered lift** · Press <kbd>V</kbd> to enter STOVL, disengage autopilot and brake rapidly to a hover. Hold <kbd>=</kbd> alone to climb or <kbd>-</kbd> to descend. Release to hold altitude. In a hover use <kbd>W</kbd> / <kbd>S</kbd> for small forward and backward adjustments, <kbd>A</kbd> / <kbd>D</kbd> to slide sideways and <kbd>Q</kbd> / <kbd>E</kbd> to turn. Pitch and bank each reach ±25°. On a gamepad use the triggers, left stick and shoulder buttons.
 
 **STOVL acceleration and coasting** · Hold <kbd>=</kbd> with <kbd>W</kbd> or <kbd>S</kbd> to accelerate forward or backward with a slight climb. In the simulator, forward speed tops out at 300 kt and reverse speed at about 54 kt. Accelerating in the opposite direction brakes to a stop before reversing. The HUD shows REV while backing up. Release <kbd>=</kbd> to coast at the same speed and altitude. Press <kbd>-</kbd> to descend while coasting or <kbd>L</kbd> to slow to a hover.
 
@@ -90,9 +92,11 @@ Tap to make small corrections. Hold to keep turning or pitching. When you let go
 | Yaw left / right             | <kbd>Q</kbd> <kbd>E</kbd>                             | <kbd>LB</kbd> <kbd>RB</kbd> / <kbd>←</kbd> <kbd>→</kbd> |
 | Increase / decrease throttle | <kbd>=</kbd> <kbd>-</kbd>                             | <kbd>RT</kbd> <kbd>LT</kbd>                             |
 | Level aircraft               | <kbd>L</kbd>                                          | —                                                       |
-| Autopilot                    | <kbd>P</kbd>                                          | <kbd>A</kbd>                                            |
+| Autopilot                    | <kbd>P</kbd>                                          | <kbd>D-pad</kbd> <kbd>↑</kbd>                           |
 | Landing gear                 | <kbd>G</kbd>                                          | <kbd>X</kbd>                                            |
 | Flaps                        | <kbd>X</kbd>                                          | <kbd>B</kbd>                                            |
+| Fire cannon (F-35B, hold)    | <kbd>J</kbd>                                          | <kbd>A</kbd>                                            |
+| Reload cannon (F-35B)        | <kbd>U</kbd>                                          | —                                                       |
 | Aircraft-specific action     | <kbd>V</kbd>                                          | <kbd>D-pad</kbd> <kbd>↓</kbd>                           |
 | Change view                  | <kbd>1–7</kbd>                                        | <kbd>Y</kbd>                                            |
 | Look around                  | <kbd>Drag</kbd>                                       | <kbd>RS</kbd>                                           |

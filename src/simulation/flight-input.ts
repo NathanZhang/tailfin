@@ -19,6 +19,7 @@ const NO_GAMEPAD_STATE: GamepadState = {
   gear: false,
   views: false,
   aircraftAction: false,
+  cannon: false,
   dpadYaw: false,
 };
 
@@ -32,6 +33,7 @@ const continuous = new Set<string>([
   keys.increase,
   keys.decrease,
   keys.level,
+  keys.cannon,
 ]);
 
 function held(down: ReadonlySet<string>, codes: readonly string[]) {
@@ -90,6 +92,7 @@ export function bindFlightInputListeners(params: {
   onCycleFlaps: () => void;
   onToggleGear?: () => void;
   onAircraftAction?: () => void;
+  onReloadCannon?: () => void;
   hasRetractableGear?: () => boolean;
   onCycleCameraMode?: () => void;
   onPointerDrag: (dx: number, dy: number) => void;
@@ -117,6 +120,7 @@ export function bindFlightInputListeners(params: {
   const keysDown = new Set<string>();
   const pending = new Set<string>();
   let previous: GamepadState | null = null;
+  let padFiring = false;
   let blurred = false;
 
   // A press and release can both arrive between two rendered frames.
@@ -147,17 +151,24 @@ export function bindFlightInputListeners(params: {
       blurred ||
       isPaused() ||
       isEditingOrInDialog(globalThis.document?.activeElement ?? null)
-    )
+    ) {
+      padFiring = false;
       return NO_GAMEPAD_STATE;
+    }
     // A button may have woken or connected the controller.
-    if (!last || state.index !== last.index) return state;
-    if (state.autopilot && !last.autopilot) onToggleAutopilot();
+    if (!last || state.index !== last.index) {
+      padFiring = false;
+      return { ...state, cannon: false };
+    }
+    // Require a fresh trigger press after wake or pause.
+    padFiring = state.cannon && (padFiring || !last.cannon);
+    // Count only straight D-pad presses. Releasing yaw on a diagonal is not a new press.
+    if (state.autopilot && !last.autopilot && !state.dpadYaw) onToggleAutopilot();
     if (state.flaps && !last.flaps) onCycleFlaps();
     if (state.gear && !last.gear) gearOrFlaps();
-    // Remember the raw down edge even on a diagonal so releasing yaw cannot trigger a drop.
     if (state.aircraftAction && !last.aircraftAction && !state.dpadYaw) params.onAircraftAction?.();
     if (state.views && !last.views) onCycleCameraMode?.();
-    return state;
+    return state.cannon === padFiring ? state : { ...state, cannon: padFiring };
   };
   let activePointerId: number | null = null;
   let lastPointerX = 0;
@@ -172,6 +183,10 @@ export function bindFlightInputListeners(params: {
     if (code.startsWith('Digit')) {
       const mode = CAMERA_MODE_BY_SHOT[Number(code.slice(5))];
       if (mode) onSelectCameraMode(mode);
+      return;
+    }
+    if (code === keys.reloadCannon) {
+      params.onReloadCannon?.();
       return;
     }
     if (isPaused()) return;
@@ -203,6 +218,7 @@ export function bindFlightInputListeners(params: {
     keysDown.clear();
     pending.clear();
     previous = null;
+    padFiring = false;
     endDrag();
   };
 

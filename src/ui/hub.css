@@ -228,6 +228,23 @@
 .tf-hud .tf-lift-thrust {
   min-width: 7ch;
 }
+.tf-gun small kbd {
+  min-width: 14px;
+  padding: 0 2px;
+  line-height: 1;
+}
+.tf-gun[data-low] span {
+  color: #ffbb54;
+}
+@media (max-width: 540px) {
+  .tf-hud:has(.tf-gun) div:nth-child(3) {
+    display: none;
+  }
+  .tf-hud:has(.tf-gun) {
+    gap: 9px;
+    padding-inline: 10px;
+  }
+}
 .tf-lift-thrust small {
   color: var(--tf-accent);
 }

@@ -71,7 +71,9 @@ pnpm dev
 
 　　**飞行模型**　进入游戏时，飞机已在空中。所有机型都有地面保护，只有 F-35B 可以着陆。放下襟翼可降低最高速度。目前不模拟坠毁、失速或尾旋。
 
-　　**F-35B 垂直起降**　按 <kbd>V</kbd> 切入 STOVL，飞机会退出自动驾驶并快速减速至悬停。单独按住 <kbd>=</kbd> 上升，按住 <kbd>-</kbd> 下降，松开后稳定高度。悬停时用 <kbd>W</kbd> / <kbd>S</kbd> 前后微调、<kbd>A</kbd> / <kbd>D</kbd> 左右平移、<kbd>Q</kbd> / <kbd>E</kbd> 转向。俯仰和滚转各可达 15°。手柄对应操作为左右扳机、左摇杆和肩键。
+　　**F-35B 航炮**　起落架完全收起后，按住 <kbd>J</kbd> 或手柄 <kbd>A</kbd> 键，使用机腹中线的 25 毫米航炮吊舱开火。备弹 220 发，每秒 50 发，持续射击 4.4 秒会打空，建议短点射。按 <kbd>H</kbd> 查看余弹，按 <kbd>2</kbd> 进入座舱。绿色瞄准环指示炮轴方向，未补偿提前量或弹道下坠。显示 SAFE 时松开开火键并检查起落架。按 <kbd>U</kbd> 补满至 220 发，飞行状态和视角保持不变。「减弱闪光」也会降低开火闪光强度。
+
+　　**F-35B 垂直起降**　按 <kbd>V</kbd> 切入 STOVL，飞机会退出自动驾驶并快速减速至悬停。单独按住 <kbd>=</kbd> 上升，按住 <kbd>-</kbd> 下降，松开后稳定高度。悬停时用 <kbd>W</kbd> / <kbd>S</kbd> 前后微调、<kbd>A</kbd> / <kbd>D</kbd> 左右平移、<kbd>Q</kbd> / <kbd>E</kbd> 转向。俯仰和滚转各可达 ±25°。手柄对应操作为左右扳机、左摇杆和肩键。
 
 　　**STOVL 加速与滑行**　同时按住 <kbd>W</kbd> 或 <kbd>S</kbd> 和 <kbd>=</kbd>，飞机会向前或向后加速并略微爬升。游戏中前飞最高 300 节，倒退约 54 节。反向加速会先减速到零，再反向移动。倒退时 HUD 显示 REV。松开 <kbd>=</kbd> 后，飞机保持高度和前后速度滑行。滑行中按 <kbd>-</kbd> 可下降，按 <kbd>L</kbd> 可减速至悬停。
 
@@ -90,9 +92,11 @@ pnpm dev
 | 向左 / 向右偏航 | <kbd>Q</kbd> <kbd>E</kbd>                             | <kbd>LB</kbd> <kbd>RB</kbd> / <kbd>←</kbd> <kbd>→</kbd> |
 | 加油门 / 收油门 | <kbd>=</kbd> <kbd>-</kbd>                             | <kbd>RT</kbd> <kbd>LT</kbd>                             |
 | 姿态回平        | <kbd>L</kbd>                                          | —                                                       |
-| 自动驾驶        | <kbd>P</kbd>                                          | <kbd>A</kbd>                                            |
+| 自动驾驶        | <kbd>P</kbd>                                          | <kbd>D-pad</kbd> <kbd>↑</kbd>                           |
 | 起落架          | <kbd>G</kbd>                                          | <kbd>X</kbd>                                            |
 | 襟翼            | <kbd>X</kbd>                                          | <kbd>B</kbd>                                            |
+| F-35B 航炮      | <kbd>J</kbd>                                          | <kbd>A</kbd>                                            |
+| F-35B 补弹      | <kbd>U</kbd>                                          | —                                                       |
 | 机型专属操作    | <kbd>V</kbd>                                          | <kbd>D-pad</kbd> <kbd>↓</kbd>                           |
 | 切换机位        | <kbd>1–7</kbd>                                        | <kbd>Y</kbd>                                            |
 | 环顾四周        | <kbd>拖动</kbd>                                       | <kbd>RS</kbd>                                           |

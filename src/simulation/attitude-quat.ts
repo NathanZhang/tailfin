@@ -169,3 +169,12 @@ export function restoreTrack(out: UnitQuat, pose: Readonly<MotionPose>): number 
   }
   return track;
 }
+
+// Track and telemetry share one 3D velocity through altitude capture,
+// recoil and the transition back to manual pitch.
+export function syncTrackVelocity(pose: MotionPose, yawRad: number, speedMps: number): void {
+  pose.vy = clamp(pose.vy, -speedMps, speedMps);
+  const horizontal = Math.sqrt(Math.max(0, speedMps ** 2 - pose.vy ** 2));
+  pose.vx = -Math.sin(yawRad) * horizontal;
+  pose.vz = -Math.cos(yawRad) * horizontal;
+}

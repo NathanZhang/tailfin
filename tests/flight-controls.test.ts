@@ -5,6 +5,7 @@ import {
   APP_KEYS,
   FLIGHT_KEYS,
   STANDARD_PAD,
+  appShortcuts,
   flightShortcuts,
   gamepadShortcuts,
 } from '@/config/flight-controls';
@@ -30,12 +31,22 @@ describe('flight control bindings', () => {
     }
   });
 
+  it('keeps reset on R and offers U to reload only on the F-35B', () => {
+    expect(flightShortcuts(true, 'stovl')).toContainEqual(['U', 'keys.reloadCannon']);
+    expect(flightShortcuts(true, 'airdrop')).not.toContainEqual(['U', 'keys.reloadCannon']);
+    expect(appShortcuts()).toContainEqual(['R', 'flight.reset']);
+  });
+
   it('only advertises an action on equipped aircraft', () => {
     for (const binding of [flightShortcuts, gamepadShortcuts]) {
       expect(binding(true)).not.toEqual(
         expect.arrayContaining([expect.arrayContaining(['action.airdrop'])]),
       );
     }
+    expect(flightShortcuts(true, 'stovl')).toContainEqual(['J', 'keys.cannon']);
+    expect(gamepadShortcuts(true, 'stovl')).toContainEqual(['A', 'keys.cannon']);
+    expect(gamepadShortcuts(true, 'stovl')).toContainEqual(['D-pad ↑', 'flight.auto']);
+    expect(flightShortcuts(true, 'airdrop')).not.toContainEqual(['J', 'keys.cannon']);
     expect(flightShortcuts(true, 'airdrop')).toContainEqual(['V', 'action.airdrop']);
     expect(gamepadShortcuts(true, 'airdrop')).toContainEqual(['D-pad ↓', 'action.airdrop']);
   });

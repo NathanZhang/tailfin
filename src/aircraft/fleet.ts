@@ -89,11 +89,14 @@ export function createFleet({ disposables, renderer, ...environment }: FleetOpti
       if (active?.id === modelId) return true;
       frame.activate?.();
       flight.attachAircraft(frame.root, modelId);
+      active?.frame.cannon?.reset();
+      active?.frame.cannon?.world.removeFromParent();
       active?.frame.action?.reset();
       active?.frame.action?.world.removeFromParent();
       active?.frame.root.removeFromParent();
       group.add(frame.root);
       if (frame.action) group.add(frame.action.world);
+      if (frame.cannon) group.add(frame.cannon.world);
       active?.lease.release();
       active = { id: modelId, frame, lease };
       return true;
@@ -190,6 +193,9 @@ export function createFleet({ disposables, renderer, ...environment }: FleetOpti
         environment.params.cameraMode !== 'cockpit'
         ? group
         : null;
+    },
+    get cannon() {
+      return active?.frame.cannon;
     },
     get action() {
       return active?.frame.action;

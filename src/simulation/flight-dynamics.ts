@@ -1,6 +1,7 @@
 import * as THREE from 'three/webgpu';
 import { createAircraftRig } from '@/aircraft/aircraft-rig';
 import { createCameraRig } from '@/camera/camera-rig';
+import { FLIGHT_KEYS } from '@/config/flight-controls';
 import { CAMERA_SHOTS, CRUISE_ALTITUDE_METERS, FEET_TO_METERS } from '@/config/constants';
 import { DEFAULT_AIRCRAFT, FLEET, supportsCamera } from '@/config/fleet.catalog';
 import type {
@@ -256,6 +257,7 @@ export function createFlightDynamics(
     getCameraMode: () => (options.isActionView?.() ? 'chase' : cameraMode),
     onSelectCameraMode: selectView,
     onAircraftAction: () => options.onAircraftAction?.(),
+    onReloadCannon: () => model.reloadCannon(),
     onToggleAutopilot: () => setAutopilot(!model.autopilot),
     onCycleFlaps: () => setFlaps(model.flapsTarget < 0.25 ? 0.5 : model.flapsTarget < 0.75 ? 1 : 0),
     onToggleGear: toggleGear,
@@ -285,9 +287,8 @@ export function createFlightDynamics(
       model.setAutopilot(true);
     }
     const gamepad = inputBindings.sampleGamepad();
-    const controls = piloted
-      ? readManualFlightAxes(inputBindings.sampleKeys(dt), gamepad)
-      : NEUTRAL;
+    const keys = inputBindings.sampleKeys(dt);
+    const controls = piloted ? readManualFlightAxes(keys, gamepad) : NEUTRAL;
     if (piloted && (gamepad.lookX !== 0 || gamepad.lookY !== 0)) {
       drag(
         gamepad.lookX * GAMEPAD_LOOK_PIXELS_PER_SECOND * dt,
@@ -316,6 +317,7 @@ export function createFlightDynamics(
       weather,
       inCloud,
       ...controls,
+      cannonTrigger: piloted && (keys.has(FLIGHT_KEYS.cannon) || gamepad.cannon),
       stovlConversion,
       gearActual,
       turnResponse: input.turnResponse,

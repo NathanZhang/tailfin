@@ -17,6 +17,7 @@ export interface GamepadState extends GamepadFlightAxes {
   readonly gear: boolean;
   readonly views: boolean;
   readonly aircraftAction: boolean;
+  readonly cannon: boolean;
   readonly dpadYaw: boolean;
 }
 
@@ -84,5 +85,6 @@ export function readGamepadState(
     views: pressed(buttons[pad.views.button]),
     dpadYaw: dpadLeft || dpadRight,
     aircraftAction: pressed(buttons[pad.aircraftAction.button]),
+    cannon: pressed(buttons[pad.cannon.button]),
   };
 }

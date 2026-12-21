@@ -14,6 +14,8 @@ export const FLIGHT_KEYS = {
   flaps: 'KeyX',
   gear: 'KeyG',
   aircraftAction: 'KeyV',
+  cannon: 'KeyJ',
+  reloadCannon: 'KeyU',
 } as const;
 
 export const APP_KEYS = {
@@ -31,7 +33,7 @@ export const APP_KEYS = {
 export const STANDARD_PAD = {
   flight: { name: 'LS', x: 0, y: 1 },
   look: { name: 'RS', x: 2, y: 3 },
-  autopilot: { name: 'A', button: 0 },
+  cannon: { name: 'A', button: 0 },
   flaps: { name: 'B', button: 1 },
   gear: { name: 'X', button: 2 },
   views: { name: 'Y', button: 3 },
@@ -39,6 +41,7 @@ export const STANDARD_PAD = {
   yawRight: { name: 'RB', button: 5 },
   decrease: { name: 'LT', button: 6 },
   increase: { name: 'RT', button: 7 },
+  autopilot: { name: 'D-pad ↑', button: 12 },
   aircraftAction: { name: 'D-pad ↓', button: 13 },
   dpadLeft: { name: '←', button: 14 },
   dpadRight: { name: '→', button: 15 },
@@ -85,6 +88,12 @@ export function flightShortcuts(retractable: boolean, action: AircraftActionId |
     [keycap(k.autopilot), 'flight.auto'],
     ...systems(retractable, keycap(k.gear), keycap(k.flaps)),
     ...actionShortcut(action, keycap(k.aircraftAction)),
+    ...(action === 'stovl'
+      ? ([
+          [keycap(k.cannon), 'keys.cannon'],
+          [keycap(k.reloadCannon), 'keys.reloadCannon'],
+        ] as const)
+      : []),
   ] as const;
 }
 
@@ -101,6 +110,7 @@ export function gamepadShortcuts(retractable: boolean, action: AircraftActionId 
     [p.autopilot.name, 'flight.auto'],
     ...systems(retractable, p.gear.name, p.flaps.name),
     ...actionShortcut(action, p.aircraftAction.name),
+    ...(action === 'stovl' ? ([[p.cannon.name, 'keys.cannon']] as const) : []),
     [p.look.name, 'keys.look'],
     [p.views.name, 'keys.views'],
   ] as const;

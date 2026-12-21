@@ -122,6 +122,7 @@ describe('Flight menu controls', () => {
       </LanguageProvider>,
     );
     expect(screen.getAllByText('模拟速度上限')).toHaveLength(2);
+    expect(screen.getByText('GAU-22/A')).toBeDefined();
     expect(screen.getByText('Mach 1.6 / 630 KCAS')).toBeDefined();
     expect(screen.getByText('Mach 1.6 / 700 KCAS')).toBeDefined();
     expect(screen.getAllByText('模拟巡航速度')).toHaveLength(2);

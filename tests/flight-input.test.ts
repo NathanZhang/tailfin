@@ -24,6 +24,7 @@ function controls() {
     onToggleAutopilot: vi.fn<Bindings['onToggleAutopilot']>(),
     onCycleFlaps: vi.fn<Bindings['onCycleFlaps']>(),
     onAircraftAction: vi.fn<NonNullable<Bindings['onAircraftAction']>>(),
+    onReloadCannon: vi.fn<NonNullable<Bindings['onReloadCannon']>>(),
     onPointerDrag: vi.fn<Bindings['onPointerDrag']>(),
     onWheelZoom: vi.fn<Bindings['onWheelZoom']>(),
   };
@@ -55,6 +56,13 @@ function controls() {
       paused = active;
     },
   };
+}
+
+function connectGamepad(axes = [0, 0]) {
+  const buttons = Array.from({ length: 16 }, () => ({ pressed: false, value: 0 }));
+  const device = { index: 0, connected: true, mapping: 'standard', axes, buttons };
+  vi.stubGlobal('navigator', { getGamepads: () => [device] });
+  return device;
 }
 
 afterEach(() => {
@@ -110,12 +118,10 @@ describe('flight input sampling', () => {
   });
 
   it('separates D-pad down from pitch and rejects held, paused and diagonal wake-ups', () => {
-    const buttons = Array.from({ length: 16 }, () => ({ pressed: false, value: 0 }));
-    const device = { index: 0, connected: true, mapping: 'standard', axes: [0, -1], buttons };
-    vi.stubGlobal('navigator', { getGamepads: () => [device] });
+    const device = connectGamepad([0, -1]);
     const { input, actions, pause } = controls();
     const sample = (...pressed: number[]) => {
-      buttons.forEach((button, i) => {
+      device.buttons.forEach((button, i) => {
         button.pressed = pressed.includes(i);
       });
       return input.sampleGamepad();
@@ -138,6 +144,59 @@ describe('flight input sampling', () => {
     sample();
     sample(13);
     expect(actions.onAircraftAction).toHaveBeenCalledTimes(2);
+    input.dispose();
+  });
+
+  it('reloads once per U press while leaving R and browser shortcuts alone', () => {
+    const { input, actions, key, events, transferControl } = controls();
+    key('keydown', 'KeyR');
+    events.dispatchEvent(Object.assign(new Event('keydown'), { code: 'KeyU', ctrlKey: true }));
+    transferControl(false);
+    key('keydown', 'KeyU');
+    transferControl(true);
+    expect(actions.onReloadCannon).not.toHaveBeenCalled();
+    key('keydown', 'KeyU');
+    key('keydown', 'KeyU', true);
+    key('keyup', 'KeyU');
+    expect(actions.onReloadCannon).toHaveBeenCalledTimes(1);
+    expect(input.sampleKeys(0.1).size).toBe(0);
+    input.dispose();
+  });
+
+  it('samples cannon taps once, and drops held input on blur, pause and gamepad loss', () => {
+    const device = connectGamepad();
+    const { input, actions, key, events, pause } = controls();
+    key('keydown', 'KeyJ');
+    key('keyup', 'KeyJ');
+    expect(input.sampleKeys(0.01).has('KeyJ')).toBe(true);
+    expect(input.sampleKeys(0.01).has('KeyJ')).toBe(false);
+    key('keydown', 'KeyJ');
+    events.dispatchEvent(new Event('blur'));
+    expect(input.sampleKeys(0.01).has('KeyJ')).toBe(false);
+    events.dispatchEvent(new Event('focus'));
+    const fire = device.buttons[0]!;
+    fire.pressed = true;
+    expect(input.sampleGamepad().cannon).toBe(false);
+    fire.pressed = false;
+    input.sampleGamepad();
+    fire.pressed = true;
+    expect(input.sampleGamepad().cannon).toBe(true);
+    expect(input.sampleGamepad().cannon).toBe(true);
+    pause(true);
+    expect(input.sampleGamepad().cannon).toBe(false);
+    pause(false);
+    expect(input.sampleGamepad().cannon).toBe(false);
+    fire.pressed = false;
+    input.sampleGamepad();
+    device.buttons[14]!.pressed = fire.pressed = true;
+    expect(input.sampleGamepad()).toMatchObject({ rudderAxis: -1, cannon: true });
+    device.buttons[14]!.pressed = false;
+    expect(input.sampleGamepad().cannon).toBe(true);
+    expect(actions.onToggleAutopilot).not.toHaveBeenCalled();
+    device.connected = false;
+    expect(input.sampleGamepad().cannon).toBe(false);
+    device.connected = true;
+    expect(input.sampleGamepad().cannon).toBe(false);
     input.dispose();
   });
 
@@ -171,16 +230,27 @@ describe('flight input sampling', () => {
     input.dispose();
   });
 
+  it('ignores D-pad up on a diagonal until a fresh press', () => {
+    const { buttons } = connectGamepad();
+    const { input, actions } = controls();
+    input.sampleGamepad();
+    buttons[12]!.pressed = buttons[15]!.pressed = true;
+    expect(input.sampleGamepad()).toMatchObject({ rudderAxis: 1, cannon: false });
+    buttons[15]!.pressed = false;
+    input.sampleGamepad();
+    expect(actions.onToggleAutopilot).not.toHaveBeenCalled();
+    buttons[12]!.pressed = false;
+    input.sampleGamepad();
+    buttons[12]!.pressed = true;
+    expect(input.sampleGamepad().cannon).toBe(false);
+    expect(actions.onToggleAutopilot).toHaveBeenCalledOnce();
+    input.dispose();
+  });
+
   it('does not toggle on a controller wake-up, reconnection or device switch', () => {
-    const button = { pressed: true };
-    const device = {
-      index: 0,
-      connected: true,
-      mapping: 'standard',
-      axes: [0, 1],
-      buttons: [button],
-    };
-    vi.stubGlobal('navigator', { getGamepads: () => [device] });
+    const device = connectGamepad([0, 1]);
+    const button = device.buttons[12]!;
+    button.pressed = true;
     const { input, actions } = controls();
     expect(input.sampleGamepad().pitchAxis).toBe(1);
     device.connected = false;
@@ -203,12 +273,7 @@ describe('flight input sampling', () => {
   });
 
   it('ignores flight input inside a dialog, while paused or after a window blur', () => {
-    const button = { pressed: false };
-    vi.stubGlobal('navigator', {
-      getGamepads: () => [
-        { index: 0, connected: true, mapping: 'standard', axes: [0, 1], buttons: [button] },
-      ],
-    });
+    const button = connectGamepad([0, 1]).buttons[12]!;
     const { input, actions, events, key, pause } = controls();
     vi.stubGlobal('document', { activeElement: events });
     input.sampleGamepad();

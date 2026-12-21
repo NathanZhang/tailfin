@@ -25,7 +25,7 @@ const FORWARD_LIMIT_MPS = 300 * KT_TO_MPS;
 const REVERSE_LIMIT_MPS = 28;
 const TRANSLATION_ACCEL_MPS2 = 13.5;
 const TRANSLATION_CLIMB_MPS = 1.2;
-const HOVER_TILT_DEG = 15;
+const HOVER_TILT_DEG = 25;
 const EXIT_SINK_MPS = 5;
 // Assisted braking from 460 kt takes about 8 s including the 3.2 s nozzle travel.
 const ENTRY_BRAKE_MPS2 = 39;
@@ -273,10 +273,10 @@ export class PoweredLift {
     pose.x += (prevX + pose.vx) * 0.5 * dt;
     pose.z += (prevZ + pose.vz) * 0.5 * dt;
     pose.y += (prevY + pose.vy) * 0.5 * dt;
-    const pitch = this.coastMps === null || accelerating ? pitchAxis : 0;
+    // Coasting holds forward speed while the stick still commands attitude.
     return {
       rolling,
-      pitch: pitch * (7 + (HOVER_TILT_DEG - 7) * lift) * DEG_TO_RAD,
+      pitch: pitchAxis * (7 + (HOVER_TILT_DEG - 7) * lift) * DEG_TO_RAD,
       bank: rollAxis * (8 + (HOVER_TILT_DEG - 8) * lift) * DEG_TO_RAD,
     };
   }

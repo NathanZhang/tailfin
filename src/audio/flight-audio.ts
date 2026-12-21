@@ -1,11 +1,12 @@
+import type { DisposableBag } from '@engine/core/disposable';
 import type { AircraftActionSound } from '@/gameplay/aircraft-action';
+import { createCannonSound } from './cannon';
 import { createAirdropSound } from './airdrop';
 import { listenerMix } from './listener-mix';
 import type { SoundscapeLike } from '@engine/core/viewport-controls';
 import type {
   AircraftId,
   CameraMode,
-  FlightAudioHandle,
   FlightTelemetry,
   RadioStationId,
   RadioStatus,
@@ -25,6 +26,48 @@ import { playThunderBurst, SPEED_OF_SOUND_MPS } from './thunder';
 import { createStudio } from './studio';
 export type { CabinRadioController };
 
+export interface FlightAudioHandle {
+  readonly isUnlocked: boolean;
+  readonly muted: boolean;
+  setMuted(muted: boolean): void;
+  unlock(): void;
+  triggerThunder(distanceMeters?: number, pan?: number): void;
+  clearThunder(): void;
+  setRadioStation?(id: RadioStationId): void;
+  setRadioVolume?(volume: number): void;
+  getRadioState?(): RadioStatus;
+  update(
+    dt: number,
+    telemetry: FlightTelemetry,
+    cameraMode: CameraMode,
+    rainIntensity: number,
+    aircraft: AircraftId | null,
+    front: number,
+    selectedFlaps: number,
+    action?: AircraftActionSound,
+    distanceM?: number,
+  ): void;
+  dispose(): void;
+}
+
+export function bindAudioUnlock(audio: FlightAudioHandle, disposables: DisposableBag) {
+  const tryUnlockAudio = (event?: Event) => {
+    const target = event?.target;
+    if (
+      target instanceof HTMLElement &&
+      (target.tagName === 'INPUT' ||
+        target.tagName === 'TEXTAREA' ||
+        target.tagName === 'SELECT' ||
+        target.isContentEditable)
+    ) {
+      return;
+    }
+    if (!audio.muted && !audio.isUnlocked) audio.unlock();
+  };
+  disposables.listen(window, 'pointerdown', tryUnlockAudio, { passive: true });
+  disposables.listen(window, 'keydown', tryUnlockAudio, { passive: true });
+}
+
 export interface FlightAudioController extends FlightAudioHandle {
   readonly muted: boolean;
   setRadioStation(id: RadioStationId): void;
@@ -43,6 +86,7 @@ export function createFlightAudio(): FlightAudioController {
   let prepared = prepareEngineAudio();
   let graph: AudioGraph | null = null;
   let airdrop: ReturnType<typeof createAirdropSound> | undefined;
+  let cannon: ReturnType<typeof createCannonSound> | undefined;
   let _muted = false;
   let effectsVolume = 0.68;
 
@@ -128,7 +172,10 @@ export function createFlightAudio(): FlightAudioController {
     _muted = muted;
 
     if (!muted) unlock();
-    else clearThunder();
+    else {
+      cannon?.stop();
+      clearThunder();
+    }
     radio.syncMuteAndPlayback(_muted);
     emit();
   }
@@ -159,11 +206,17 @@ export function createFlightAudio(): FlightAudioController {
     front: number,
     selectedFlaps: number,
     action?: AircraftActionSound,
+    distanceM = 0,
   ): void {
     if (disposed || _muted || !graph || graph.ctx.state !== 'running') return;
 
     const proximity = action ? 1 / Math.hypot(1, Math.max(0, action.distanceM - 66) / 106) : 1;
     const mix = listenerMix(aircraft, cameraMode, telemetry, rainIntensity, front, proximity);
+    if (aircraft !== 'f-35b' || !telemetry.cannon || dt === 0) cannon?.stop();
+    else if (telemetry.cannon.shots || cannon) {
+      cannon ??= createCannonSound(graph);
+      cannon.update(telemetry.cannon.shots, mix.cabin, distanceM);
+    }
     if (action?.kind === 'airdrop') {
       airdrop ??= createAirdropSound(graph);
       airdrop.update(action, mix.cabin, dt === 0);
@@ -210,6 +263,7 @@ export function createFlightAudio(): FlightAudioController {
     }
 
     if (graph) {
+      cannon?.dispose();
       airdrop?.dispose();
       disposeAudioGraph(graph);
       graph = null;

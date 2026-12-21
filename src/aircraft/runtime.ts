@@ -59,12 +59,27 @@ export interface AircraftAction {
   reset(): void;
 }
 
+export interface AircraftCannon {
+  readonly world: THREE.Group;
+  step(
+    dt: number,
+    velocity: THREE.Vector3,
+    wind: { readonly x: number; readonly z: number },
+    camera: THREE.PerspectiveCamera,
+    telemetry: FlightTelemetry,
+  ): void;
+  rebase: AircraftAction['rebase'];
+  prepare(draw: () => void): void;
+  reset(): void;
+}
+
 /** An assembled aircraft stays detached until a selection is committed. */
 export interface Airframe {
   readonly root: THREE.Object3D;
   readonly exterior: THREE.Object3D;
   readonly rig: PaintRig;
   readonly action?: AircraftAction;
+  readonly cannon?: AircraftCannon;
   activate?(): void;
   update?(
     telemetry: FlightTelemetry,

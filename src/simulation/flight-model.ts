@@ -53,6 +53,7 @@ export interface MotionControls {
 
 export interface MotionStep extends MotionControls {
   readonly stovlConversion?: number;
+  readonly cannonTrigger?: boolean;
   /** Normalized gear travel. Only 1 permits a conventional touchdown. */
   readonly gearActual?: number;
   readonly dt: number;
@@ -77,6 +78,7 @@ export interface FlightModel {
   readonly rudder: number;
   readonly elevator: number;
   step(input: MotionStep): void;
+  reloadCannon(): void;
   setRegion(region: RegionPreset): void;
   spawn(options: MotionSpawn): void;
   applyOriginShift(shiftX: number, shiftZ: number): void;

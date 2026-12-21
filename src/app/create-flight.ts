@@ -4,7 +4,7 @@ import type { ThreeWebGPUContext, ThreeWebGPUController } from '@engine/three/Th
 import { createFlightPipeline } from './flight-pipeline';
 import * as THREE from 'three/webgpu';
 import { createAtmosphereClouds } from '@/atmosphere/atmosphere-system';
-import { createFlightAudio } from '@/audio/flight-audio';
+import { bindAudioUnlock, createFlightAudio } from '@/audio/flight-audio';
 import { registerFlightShortcuts } from '@/aircraft/cockpit-interactions';
 import { resolveCamera } from '@/config/camera-profiles';
 import { FEET_TO_METERS, GROUND_SHADOW_RANGE_M } from '@/config/constants';
@@ -107,21 +107,7 @@ export async function createFlight(
   );
   callbacks?.onAudioMuteChange?.(audio.muted);
 
-  const tryUnlockAudio = (event?: Event) => {
-    const target = event?.target;
-    if (
-      target instanceof HTMLElement &&
-      (target.tagName === 'INPUT' ||
-        target.tagName === 'TEXTAREA' ||
-        target.tagName === 'SELECT' ||
-        target.isContentEditable)
-    ) {
-      return;
-    }
-    if (!audio.muted && !audio.isUnlocked) audio.unlock();
-  };
-  disposables.listen(window, 'pointerdown', tryUnlockAudio, { passive: true });
-  disposables.listen(window, 'keydown', tryUnlockAudio, { passive: true });
+  bindAudioUnlock(audio, disposables);
 
   const [initialAircraft] = await Promise.all([aircraftReady, terrainReadyPromise]);
   if (disposables.isDisposed) throw new Error('Scene disposed during asset & real-Earth tile load');
@@ -222,6 +208,7 @@ export async function createFlight(
   }, callbacks?.initialQuality);
   let strikes = 0;
   let telemetryNotifyAccum = 0;
+  let lastCannon = state.lastTelemetry.cannon;
   let lastReportedTileCount = -1;
 
   audio.setRadioVolume?.(state.currentRadioVolume);
@@ -262,6 +249,7 @@ export async function createFlight(
     if (rebase) {
       session.applyOriginShift(rebase.shiftX, rebase.shiftZ, rebase.reproject);
       fleet.action?.rebase(rebase.reproject);
+      fleet.cannon?.rebase(rebase.reproject);
       atmosphere.shiftOrigin(rebase.shiftX, rebase.shiftZ);
       camera.position.x -= rebase.shiftX;
       camera.position.z -= rebase.shiftZ;
@@ -296,6 +284,7 @@ export async function createFlight(
       if (cut || following !== action.following) atmosphere.resetTemporalHistory?.();
     }
     const cameraMode = action?.following ? 'chase' : params.cameraMode;
+    fleet.cannon?.step(dt, aircraft.velocity, atmosphere.windVelocity, camera, state.lastTelemetry);
     const clearance = state.lastTelemetry.aglFt * FEET_TO_METERS;
     const groundShadow = subjectAircraft === 'f-35b' && clearance < GROUND_SHADOW_RANGE_M;
     atmosphere.update({
@@ -393,10 +382,17 @@ export async function createFlight(
             .dot(nose.set(0, 0, -1).applyQuaternion(flightDynamics.aircraftQuaternion)),
       params.flaps,
       subjectAircraft ? action?.sound : undefined,
+      camera.position.distanceTo(acPos),
     );
 
     telemetryNotifyAccum += dt;
-    if (telemetryNotifyAccum >= 0.125) {
+    const gun = state.lastTelemetry.cannon;
+    const gunChanged = gun?.safe !== lastCannon?.safe || gun?.rounds !== lastCannon?.rounds;
+    if (
+      telemetryNotifyAccum >= 0.125 ||
+      (gunChanged && (dt === 0 || !gun?.shots || !gun.rounds || telemetryNotifyAccum >= 0.05))
+    ) {
+      lastCannon = gun;
       telemetryNotifyAccum = 0;
       callbacks?.onTelemetry?.({ ...state.lastTelemetry });
       const stats = terrain.getTileStats();
@@ -425,6 +421,7 @@ export async function createFlight(
   if (!disposables.isDisposed) {
     render();
     fleet.action?.prepare?.(renderPipeline.drawOffscreen);
+    fleet.cannon?.prepare(renderPipeline.drawOffscreen);
   }
   const readyMs = Math.round(performance.now() - setupStartMs);
   viewportControls.setLoadingProgress(null);
@@ -444,6 +441,7 @@ export async function createFlight(
     stepSimulation,
     resetSession: () => {
       fleet.action?.reset();
+      fleet.cannon?.reset();
       session.reset();
     },
     isDisposed: () => disposables.isDisposed,
@@ -485,6 +483,7 @@ export async function createFlight(
     atmosphere.resetTemporalHistory?.();
     stepSimulation(0, state.lastElapsed);
     fleet.action?.prepare?.(renderPipeline.drawOffscreen);
+    fleet.cannon?.prepare(renderPipeline.drawOffscreen);
     callbacks?.onTelemetry?.({ ...state.lastTelemetry });
   }
   const setReducedFlashes = (reduceFlashes: boolean) => {

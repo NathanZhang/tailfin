@@ -1,4 +1,5 @@
 import { CRUISE_ALTITUDE_METERS } from '@/config/constants';
+import { applyGunRecoil, createGunFeed } from './gun-pod';
 import type { FixedWingProfile } from '@/config/flight-profiles';
 import { GRAND_TOUR_WAYPOINTS, REGION_SPAWNS } from '@/config/regions.catalog';
 import type { AltitudeState, RegionPreset } from '@/contracts';
@@ -40,6 +41,7 @@ import {
   rotateQuatBody,
   rotateQuatWorldY,
   setQuatFromEulerYXZ,
+  syncTrackVelocity,
 } from './attitude-quat';
 import { bankTurnFactor, LateralControl, type LateralStep } from './lateral-control';
 import { LongitudinalControl, type LongitudinalStep } from './longitudinal-control';
@@ -54,6 +56,7 @@ import {
 
 const MAX_AUTOPILOT_BANK_RAD = 24 * DEG_TO_RAD;
 const TERRAIN_CLEARANCE_M = 220;
+const AT_REST = { x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0, yawRad: 0, pitchRad: 0, bankRightRad: 0 };
 
 export function createFixedWingModel(
   profile: FixedWingProfile,
@@ -77,24 +80,14 @@ export function createFixedWingModel(
   const airframeEuler = { yawRad: 0, pitchRad: 0, bankRightRad: 0 };
   let engine = cruisePropulsion(profile, previous?.pose.y);
   const surface = (profile.jet?.vectored && environment.sampleGearElevation) || sampleElevation;
+  const feed = profile.gunPod ? createGunFeed() : null;
   const lift = profile.jet?.vectored ? new PoweredLift(surface) : null;
   const minimumHeight = lift ? GEAR_HEIGHT_M : HARD_TERRAIN_FLOOR_M;
-  const pose: MotionPose = previous
-    ? { ...previous.pose }
-    : {
-        x: 0,
-        y: 0,
-        z: 0,
-        vx: 0,
-        vy: 0,
-        vz: 0,
-        yawRad: 0,
-        pitchRad: 0,
-        bankRightRad: 0,
-      };
+  const pose: MotionPose = { ...(previous?.pose ?? AT_REST) };
   const telemetry = previous
     ? { ...previous.telemetry }
     : createInitialTelemetry(initialRegion, engine.throttle, profile.cruiseKt);
+  telemetry.cannon = feed?.reset();
   let autopilot = previous?.autopilot ?? initialAutopilot;
   let flapsTarget = previous?.flapsTarget ?? 0;
   let flapsActual = telemetry.flaps;
@@ -161,16 +154,6 @@ export function createFixedWingModel(
     telemetry.altMode = altitudeMode();
   }
 
-  // Track and telemetry share a single 3D velocity, including during
-  // altitude capture and the transition back to manual pitch.
-  function syncTrackVelocity(speedMps: number): void {
-    if (lift?.active) return;
-    pose.vy = clamp(pose.vy, -speedMps, speedMps);
-    const horizontal = Math.sqrt(Math.max(0, speedMps ** 2 - pose.vy ** 2));
-    pose.vx = -Math.sin(trackEuler.yawRad) * horizontal;
-    pose.vz = -Math.cos(trackEuler.yawRad) * horizontal;
-  }
-
   function syncTelemetry(groundY: number, loadFactorBase: number): void {
     quatToEulerYXZ(trackQuat, trackEuler);
     lateral.trackYawRad = trackEuler.yawRad;
@@ -182,7 +165,7 @@ export function createFixedWingModel(
       : trackQuat;
     copyQuatRotatedLocalY(body, -lateral.noseRightRad, airframeQuat);
     quatToEulerYXZ(airframeQuat, airframeEuler);
-    syncTrackVelocity(engine.speedMps);
+    if (!lift?.active) syncTrackVelocity(pose, trackEuler.yawRad, engine.speedMps);
     pose.yawRad = airframeEuler.yawRad;
     pose.pitchRad = airframeEuler.pitchRad;
     pose.bankRightRad = airframeEuler.bankRightRad;
@@ -231,6 +214,7 @@ export function createFixedWingModel(
     pose.pitchRad = pose.bankRightRad = 0;
     pose.vy = 0;
     lift?.reset(pose, engine, profile, groundY);
+    telemetry.cannon = feed?.reset(!!lift?.onGround);
     if (lift?.onGround) autopilot = false;
     setQuatFromEulerYXZ(trackQuat, pose.yawRad, pose.pitchRad, pose.bankRightRad);
     flapsTarget = flaps;
@@ -334,6 +318,8 @@ export function createFixedWingModel(
       input;
     telemetry.weather = weather;
     telemetry.inCloud = inCloud;
+    const unsafe = !!lift?.onGround || (input.gearActual ?? 0) > 0;
+    telemetry.cannon = feed?.step(dt, !!input.cannonTrigger, unsafe);
     if (dt <= 0) {
       // Captures can receive better terrain between redraws without advancing the flight.
       if (lift?.onGround) {
@@ -368,6 +354,8 @@ export function createFixedWingModel(
       verticalSpeedMps: lift?.active ? 0 : pose.vy,
       onGround: lift?.onGround ?? false,
     });
+    if (telemetry.cannon?.shots && profile.jet)
+      applyGunRecoil(pose, engine, profile.jet.massKg, telemetry.cannon.shots, converting);
     if (lift?.active) {
       terrainClimb = 0;
       const groundY = lift.step(pose, engine, input, dt);
@@ -456,7 +444,7 @@ export function createFixedWingModel(
       terrainClimb = damp(terrainClimb, climbDemand, climbDemand > terrainClimb ? 8 : 4, h);
       const avoiding = terrainClimb > 0.0001 && pose.vy < speedMps * terrainClimb;
       if (avoiding) pose.vy = speedMps * terrainClimb;
-      syncTrackVelocity(speedMps);
+      syncTrackVelocity(pose, trackEuler.yawRad, speedMps);
       pose.x += (prevVx + pose.vx) * 0.5 * h;
       pose.y += (prevVy + pose.vy) * 0.5 * h;
       pose.z += (prevVz + pose.vz) * 0.5 * h;
@@ -524,6 +512,9 @@ export function createFixedWingModel(
       return elevator;
     },
     step,
+    reloadCannon() {
+      telemetry.cannon = feed?.reload(telemetry.cannon?.safe);
+    },
     setRegion,
     spawn,
     applyOriginShift,

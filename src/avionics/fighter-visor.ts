@@ -86,6 +86,18 @@ export function createFighterVisor(bag: DisposableBag) {
     // Keep the visor data above the panel's TAS and engine readouts.
     text(c, 'G ' + value(f.gLoad, 1), -362, -92, ink, 15, 'left');
     text(c, 'AOA ' + value(f.aoaDeg, 1), -362, -66, ink, 15, 'left');
+    if (f.cannon) {
+      const { rounds, safe } = f.cannon;
+      text(
+        c,
+        'GUN ' + (safe ? 'SAFE' : String(rounds).padStart(3, '0')),
+        -362,
+        -124,
+        safe || rounds < 50 ? '#ffb140' : ink,
+        15,
+        'left',
+      );
+    }
     text(c, 'KIAS', -327, -37, ink, 13);
     text(c, 'M ' + value(f.tasKt / soundSpeedKt(f.oatC), 2), -327, 34, ink, 15);
     text(c, value(f.iasKt), -327, 0, ink, 19);
