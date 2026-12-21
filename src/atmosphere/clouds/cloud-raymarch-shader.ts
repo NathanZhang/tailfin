@@ -39,7 +39,7 @@ import {
   type AtmosphereUniforms,
   type SkyRadianceEvalFn,
 } from '../atmosphere-uniforms';
-import { cloudPhase, cloudRadiance, createCloudOptics } from './cloud-scattering';
+import { cloudPhase, cloudRadiance, createCloudOptics, sampleImc } from './cloud-scattering';
 import { createCloudShafts } from './cloud-shafts';
 import type { CloudVolume } from './cloud-volume';
 
@@ -242,31 +242,7 @@ export function buildCloudRaymarchMaterial(
               If(t0.lessThan(sceneDist).and(transmittance.greaterThan(0.0022)), () => {
                 const nearPos = u.uCameraPos.add(rdWorld.mul(tNear)).toConst();
                 const advPos = volume.toWeather(nearPos).toConst();
-                const relNear = tNear.sub(u.uImcNearStart);
-
-                const cellS = texture3DLevel(
-                  u.noise3DTexture,
-                  advPos.mul(float(1.0 / 560.0)),
-                  float(0.0),
-                );
-                const midDet = texture3DLevel(
-                  u.detail3DTexture,
-                  advPos.mul(float(1.0 / 125.0)),
-                  float(0.0),
-                );
-
-                const macroShaft = smoothstep(
-                  float(0.24),
-                  float(0.76),
-                  cellS.r.mul(0.64).add(cellS.g.mul(0.36)),
-                );
-                const midRoll = midDet.r.mul(0.56).add(midDet.g.mul(0.28)).add(midDet.a.mul(0.16));
-                const rawSwirl = macroShaft.mul(0.48).add(midRoll.mul(0.52));
-
-                const nearGate = smoothstep(u.uImcNearStart, u.uImcNearStart.add(10.5), tNear);
-                const billowWall = smoothstep(float(0.44), float(0.66), rawSwirl);
-                const farCoreLock = smoothstep(float(92.0), float(175.0), relNear).mul(0.92);
-                const localDensity = max(billowWall, farCoreLock).mul(nearGate);
+                const { midDet, macroShaft, midRoll, sigmaExt } = sampleImc(u, advPos, tNear);
 
                 const tapPos = advPos.add(stormLightDir.mul(85.0));
                 const tapMacro = texture3DLevel(
@@ -313,9 +289,6 @@ export function buildCloudRaymarchMaterial(
                     .mul(u.uWingLights),
                 );
 
-                const sigmaExt = mix(float(0.0035), float(0.108), localDensity)
-                  .mul(nearGate)
-                  .mul(imcCoreActive);
                 const nearT = exp(sigmaExt.mul(stepNear).negate()).toConst();
                 const nearOpac = float(1.0).sub(nearT);
                 const nearW = transmittance.mul(nearOpac).toConst();

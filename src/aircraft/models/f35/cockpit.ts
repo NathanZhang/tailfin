@@ -1,3 +1,4 @@
+import { createWeaponMonitor } from '@/avionics/weapon-readout';
 import * as THREE from 'three/webgpu';
 import { deckCoating } from '@/avionics/deck-panels';
 import { createFighterDisplays } from '@/avionics/fighter-displays';
@@ -72,7 +73,7 @@ export function installFighterCockpit(
   const visor = createFighterVisor(bag);
   cockpit.add(bounce, visor.mesh);
   let inside = false;
-  let previousRounds: number | undefined;
+  const weaponChanged = createWeaponMonitor();
   return (f, _dt, elapsed) => {
     const entering = !inside;
     inside = params.cameraMode === 'cockpit';
@@ -86,10 +87,7 @@ export function installFighterCockpit(
     bounce.intensity = 0.11 + 1.34 * daylight;
     main.emissiveIntensity = standby.emissiveIntensity = 0.34 + 0.76 * daylight;
     const updated = displays.update(f, elapsed, params.autopilot, conversion?.() ?? null, entering);
-    if (updated || f.cannon?.rounds !== previousRounds) {
-      previousRounds = f.cannon?.rounds;
-      visor.update(f, daylight);
-    }
+    if (weaponChanged(f) || updated) visor.update(f, daylight);
   };
 }
 

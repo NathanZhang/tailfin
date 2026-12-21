@@ -37,7 +37,7 @@ export interface AugmentedTurbofan {
 export interface FixedWingProfile extends SpeedEnvelope {
   readonly model: 'fixed-wing';
   readonly jet?: AugmentedTurbofan;
-  readonly gunPod?: 'GAU-22/A';
+  readonly weapons?: { readonly gunPod: 'GAU-22/A'; readonly missile: 'AIM-120' };
   readonly fullFlaps: SpeedEnvelope;
   readonly speedResponse: number;
   readonly turbulence: number;
@@ -214,7 +214,7 @@ export const FIGHTER_CRUISE = {
 
 export const FIGHTER_B_CRUISE = {
   ...FIGHTER_CRUISE,
-  gunPod: 'GAU-22/A',
+  weapons: { gunPod: 'GAU-22/A', missile: 'AIM-120' },
   minimumKt: 0,
   fullFlaps: { ...FIGHTER_CRUISE.fullFlaps, minimumKt: 0 },
   maximumKt: 630,

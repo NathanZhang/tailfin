@@ -13,12 +13,12 @@ export interface GamepadState extends GamepadFlightAxes {
   readonly index: number;
   readonly lookX: number;
   readonly lookY: number;
-  readonly autopilot: boolean;
+  readonly dpadUp: boolean;
   readonly flaps: boolean;
   readonly gear: boolean;
   readonly views: boolean;
   readonly aircraftAction: boolean;
-  readonly cannon: boolean;
+  readonly fire: boolean;
   readonly level: boolean;
   readonly dpadLeft: boolean;
   readonly dpadRight: boolean;
@@ -85,7 +85,7 @@ export function readGamepadState(
     throttleAxis: trigger(buttons[pad.increase.button]) - trigger(buttons[pad.decrease.button]),
     lookX: stick(axes[pad.look.x]),
     lookY: stick(axes[pad.look.y]),
-    autopilot: pressed(buttons[pad.autopilot.button]),
+    dpadUp: pressed(buttons[pad.dpadUp.button]),
     flaps: pressed(buttons[pad.flaps.button]),
     gear: pressed(buttons[pad.gear.button]),
     views: pressed(buttons[pad.views.button]),
@@ -94,6 +94,6 @@ export function readGamepadState(
     dpadYaw: dpadLeft || dpadRight,
     level: !dpadYawEnabled && dpadLeft,
     aircraftAction: pressed(buttons[pad.aircraftAction.button]),
-    cannon: pressed(buttons[pad.cannon.button]),
+    fire: pressed(buttons[pad.fire.button]),
   };
 }

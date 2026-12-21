@@ -6,6 +6,7 @@ import { soundSpeedKt } from '@/simulation/flight-atmosphere';
 import type { FlightTelemetry } from '@/contracts';
 import { HUD_LAYER } from '@/config/constants';
 import { bearing, box, path, rad, text, value, type Context } from './fighter-symbols';
+import { weaponReadout } from './weapon-readout';
 import { stroke } from './jet-displays';
 
 const ink = '#64ff91';
@@ -86,14 +87,14 @@ export function createFighterVisor(bag: DisposableBag) {
     // Keep the visor data above the panel's TAS and engine readouts.
     text(c, 'G ' + value(f.gLoad, 1), -362, -92, ink, 15, 'left');
     text(c, 'AOA ' + value(f.aoaDeg, 1), -362, -66, ink, 15, 'left');
-    if (f.cannon) {
-      const { rounds, safe } = f.cannon;
+    const weapon = weaponReadout(f);
+    if (weapon) {
       text(
         c,
-        'GUN ' + (safe ? 'SAFE' : String(rounds).padStart(3, '0')),
+        weapon.name + ' ' + weapon.value,
         -362,
         -124,
-        safe || rounds < 50 ? '#ffb140' : ink,
+        weapon.low ? '#ffb140' : ink,
         15,
         'left',
       );

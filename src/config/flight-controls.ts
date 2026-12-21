@@ -14,8 +14,9 @@ export const FLIGHT_KEYS = {
   flaps: 'KeyX',
   gear: 'KeyG',
   aircraftAction: 'KeyV',
-  cannon: 'KeyJ',
-  reloadCannon: 'KeyU',
+  cycleWeapon: 'KeyI',
+  fire: 'KeyJ',
+  reloadWeapon: 'KeyU',
 } as const;
 
 export const APP_KEYS = {
@@ -33,7 +34,7 @@ export const APP_KEYS = {
 export const STANDARD_PAD = {
   flight: { name: 'LS', x: 0, y: 1 },
   look: { name: 'RS', x: 2, y: 3 },
-  cannon: { name: 'A', button: 0 },
+  fire: { name: 'A', button: 0 },
   flaps: { name: 'B', button: 1 },
   gear: { name: 'X', button: 2 },
   views: { name: 'Y', button: 3 },
@@ -41,7 +42,7 @@ export const STANDARD_PAD = {
   yawRight: { name: 'RB', button: 5 },
   decrease: { name: 'LT', button: 6 },
   increase: { name: 'RT', button: 7 },
-  autopilot: { name: 'D-pad ↑', button: 12 },
+  dpadUp: { name: 'D-pad ↑', button: 12 },
   aircraftAction: { name: 'D-pad ↓', button: 13 },
   dpadLeft: { name: '←', button: 14 },
   dpadRight: { name: '→', button: 15 },
@@ -90,8 +91,9 @@ export function flightShortcuts(retractable: boolean, action: AircraftActionId |
     ...actionShortcut(action, keycap(k.aircraftAction)),
     ...(action === 'stovl'
       ? ([
-          [keycap(k.cannon), 'keys.cannon'],
-          [keycap(k.reloadCannon), 'keys.reloadCannon'],
+          [keycap(k.cycleWeapon), 'keys.cycleWeapon'],
+          [keycap(k.fire), 'keys.fire'],
+          [keycap(k.reloadWeapon), 'keys.reloadWeapon'],
         ] as const)
       : []),
   ] as const;
@@ -111,13 +113,13 @@ export function gamepadShortcuts(retractable: boolean, action: AircraftActionId 
     ],
     [`${p.increase.name} ${p.decrease.name}`, 'keys.throttle'],
     ...(f35b ? ([[`D-pad ${p.dpadLeft.name}`, 'keys.level']] as const) : []),
-    [p.autopilot.name, 'flight.auto'],
+    [p.dpadUp.name, f35b ? 'keys.cycleWeapon' : 'flight.auto'],
     ...systems(retractable, p.gear.name, p.flaps.name),
     ...actionShortcut(action, p.aircraftAction.name),
     ...(f35b
       ? ([
-          [p.cannon.name, 'keys.cannon'],
-          [`D-pad ${p.dpadRight.name}`, 'keys.reloadCannon'],
+          [p.fire.name, 'keys.fire'],
+          [`D-pad ${p.dpadRight.name}`, 'keys.reloadWeapon'],
         ] as const)
       : []),
     [p.look.name, 'keys.look'],

@@ -71,7 +71,11 @@ pnpm dev
 
 　　**飞行模型**　进入游戏时，飞机已在空中。所有机型都有地面保护，只有 F-35B 可以着陆。放下襟翼可降低最高速度。目前不模拟坠毁、失速或尾旋。
 
-　　**F-35B 航炮**　起落架完全收起后，按住 <kbd>J</kbd> 或手柄 <kbd>A</kbd> 键，使用机腹中线的 25 毫米航炮吊舱开火。备弹 220 发，每秒 50 发，持续射击 4.4 秒会打空，建议短点射。按 <kbd>H</kbd> 查看余弹，按 <kbd>2</kbd> 进入座舱。绿色瞄准环指示炮轴方向，未补偿提前量或弹道下坠。显示 SAFE 时松开开火键并检查起落架。按 <kbd>U</kbd> 或手柄 <kbd>D-pad</kbd> <kbd>→</kbd> 补满至 220 发，飞行状态和视角保持不变。「减弱闪光」也会降低开火闪光强度。
+　　**F-35B 武器**　按 <kbd>I</kbd> 或手柄 <kbd>D-pad</kbd> <kbd>↑</kbd> 在航炮和导弹间切换，松开后再按 <kbd>J</kbd> 或手柄 <kbd>A</kbd> 开火。按 <kbd>H</kbd> 查看武器和余弹，按 <kbd>2</kbd> 进入座舱。起落架须完全收起。按 <kbd>U</kbd> 或手柄 <kbd>D-pad</kbd> <kbd>→</kbd> 补满当前选中的武器，飞行和视角保持不变。「减弱闪光」对两种武器都生效。
+
+　　**GUN 航炮**　默认选中机腹中线的 25 毫米航炮吊舱。按住连射，备弹 220 发，每秒 50 发。座舱绿色瞄准环指示炮轴方向，未补偿提前量或弹道下坠。
+
+　　**AIM-120 导弹**　常规飞行中每按一次发射一枚，共四枚，左右舱交替。L BAY / R BAY 表示对应侧舱门打开、挂架下降，AWAY 表示导弹已离架，RET 表示挂架和舱门收回中。等舱门关闭后可再次发射或补弹。离架前切回航炮会取消发射。显示 SAFE 时请松开开火键，确认起落架已收起并退出 STOVL。导弹离架后先下落，随后点火并小幅爬升。平飞时，从座舱可看到尾焰和烟迹越过机鼻。游戏采用简化弹道，未模拟雷达锁定或目标跟踪。
 
 　　**F-35B 垂直起降**　按 <kbd>V</kbd> 切入 STOVL，飞机会退出自动驾驶并快速减速至悬停。单独按住 <kbd>=</kbd> 上升，按住 <kbd>-</kbd> 下降，松开后稳定高度。悬停时用 <kbd>W</kbd> / <kbd>S</kbd> 前后微调、<kbd>A</kbd> / <kbd>D</kbd> 左右平移、<kbd>Q</kbd> / <kbd>E</kbd> 转向。俯仰和滚转各可达 ±25°。手柄对应操作为左右扳机、左摇杆和肩键。
 
@@ -92,10 +96,11 @@ pnpm dev
 | 向左 / 向右偏航 | <kbd>Q</kbd> <kbd>E</kbd>                             | <kbd>LB</kbd> <kbd>RB</kbd> / <kbd>←</kbd> <kbd>→</kbd> |
 | 加油门 / 收油门 | <kbd>=</kbd> <kbd>-</kbd>                             | <kbd>RT</kbd> <kbd>LT</kbd>                             |
 | 姿态回平        | <kbd>L</kbd>                                          | <kbd>D-pad</kbd> <kbd>←</kbd>（F-35B）                  |
-| 自动驾驶        | <kbd>P</kbd>                                          | <kbd>D-pad</kbd> <kbd>↑</kbd>                           |
+| 自动驾驶        | <kbd>P</kbd>                                          | <kbd>D-pad</kbd> <kbd>↑</kbd>（F-35B 除外）             |
 | 起落架          | <kbd>G</kbd>                                          | <kbd>X</kbd>                                            |
 | 襟翼            | <kbd>X</kbd>                                          | <kbd>B</kbd>                                            |
-| F-35B 航炮      | <kbd>J</kbd>                                          | <kbd>A</kbd>                                            |
+| F-35B 切换武器  | <kbd>I</kbd>                                          | <kbd>D-pad</kbd> <kbd>↑</kbd>                           |
+| F-35B 开火      | <kbd>J</kbd>                                          | <kbd>A</kbd>                                            |
 | F-35B 补弹      | <kbd>U</kbd>                                          | <kbd>D-pad</kbd> <kbd>→</kbd>                           |
 | 机型专属操作    | <kbd>V</kbd>                                          | <kbd>D-pad</kbd> <kbd>↓</kbd>                           |
 | 切换机位        | <kbd>1–7</kbd>                                        | <kbd>Y</kbd>                                            |

@@ -71,7 +71,11 @@ Choose **Esc → Flyby → Share** to send a friend your view. They can paste th
 
 **Flight model** · You start in the air. Terrain protection keeps aircraft above the ground unless you're landing the F-35B. Extending the flaps lowers maximum speed. Tailfin doesn't simulate crashes, stalls or spins.
 
-**F-35B cannon** · With the gear fully up, hold <kbd>J</kbd> or the gamepad’s <kbd>A</kbd> button to fire the centreline 25 mm gun pod. The 220 rounds last 4.4 seconds at 50 rounds per second. Use short bursts. Press <kbd>H</kbd> for ammunition or <kbd>2</kbd> for the cockpit. The green ring marks the bore axis, without lead or drop correction. SAFE means release the trigger and check the gear. Press <kbd>U</kbd> or <kbd>D-pad</kbd> <kbd>→</kbd> to refill the magazine to 220 rounds without resetting the flight. **Reduce flashes** also softens gunfire.
+**F-35B weapons** · Press <kbd>I</kbd> or <kbd>D-pad</kbd> <kbd>↑</kbd> to switch between the gun and missiles. Then fire with <kbd>J</kbd> or the gamepad’s <kbd>A</kbd> button. Retract the gear fully first. Press <kbd>H</kbd> for the HUD or <kbd>2</kbd> for the cockpit. Press <kbd>U</kbd> or <kbd>D-pad</kbd> <kbd>→</kbd> to replenish the selected weapon without resetting the flight. **Reduce flashes** softens both weapons’ effects.
+
+**GUN** · The centreline 25 mm gun pod is selected by default. Hold to fire up to 220 rounds at 50 rounds per second. The green cockpit ring marks the bore axis without lead or drop correction.
+
+**AIM-120** · In conventional flight, tap once per missile. The four stores alternate between bays. L BAY / R BAY indicates the doors opening and the launcher extending. AWAY confirms separation. Wait for RET to clear before firing again or reloading. Switching back to the gun before separation cancels the release. For SAFE, release the trigger, check the gear and exit STOVL. The missile drops clear, ignites and makes a shallow climb so you can see its exhaust over the nose in level flight. The simulator uses a simplified flight path without radar lock or target tracking.
 
 **F-35B powered lift** · Press <kbd>V</kbd> to enter STOVL, disengage autopilot and brake rapidly to a hover. Hold <kbd>=</kbd> alone to climb or <kbd>-</kbd> to descend. Release to hold altitude. In a hover use <kbd>W</kbd> / <kbd>S</kbd> for small forward and backward adjustments, <kbd>A</kbd> / <kbd>D</kbd> to slide sideways and <kbd>Q</kbd> / <kbd>E</kbd> to turn. Pitch and bank each reach ±25°. On a gamepad use the triggers, left stick and shoulder buttons.
 
@@ -92,11 +96,12 @@ Tap to make small corrections. Hold to keep turning or pitching. When you let go
 | Yaw left / right             | <kbd>Q</kbd> <kbd>E</kbd>                             | <kbd>LB</kbd> <kbd>RB</kbd> / <kbd>←</kbd> <kbd>→</kbd> |
 | Increase / decrease throttle | <kbd>=</kbd> <kbd>-</kbd>                             | <kbd>RT</kbd> <kbd>LT</kbd>                             |
 | Level aircraft               | <kbd>L</kbd>                                          | <kbd>D-pad</kbd> <kbd>←</kbd> (F-35B)                   |
-| Autopilot                    | <kbd>P</kbd>                                          | <kbd>D-pad</kbd> <kbd>↑</kbd>                           |
+| Autopilot                    | <kbd>P</kbd>                                          | <kbd>D-pad</kbd> <kbd>↑</kbd> (except F-35B)            |
 | Landing gear                 | <kbd>G</kbd>                                          | <kbd>X</kbd>                                            |
 | Flaps                        | <kbd>X</kbd>                                          | <kbd>B</kbd>                                            |
-| Fire cannon (F-35B, hold)    | <kbd>J</kbd>                                          | <kbd>A</kbd>                                            |
-| Reload cannon (F-35B)        | <kbd>U</kbd>                                          | <kbd>D-pad</kbd> <kbd>→</kbd>                           |
+| Switch weapons (F-35B)       | <kbd>I</kbd>                                          | <kbd>D-pad</kbd> <kbd>↑</kbd>                           |
+| Fire (F-35B)                 | <kbd>J</kbd>                                          | <kbd>A</kbd>                                            |
+| Reload weapon (F-35B)        | <kbd>U</kbd>                                          | <kbd>D-pad</kbd> <kbd>→</kbd>                           |
 | Aircraft-specific action     | <kbd>V</kbd>                                          | <kbd>D-pad</kbd> <kbd>↓</kbd>                           |
 | Change view                  | <kbd>1–7</kbd>                                        | <kbd>Y</kbd>                                            |
 | Look around                  | <kbd>Drag</kbd>                                       | <kbd>RS</kbd>                                           |

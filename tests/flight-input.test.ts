@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { bindFlightInputListeners, readManualFlightAxes } from '@/simulation/flight-input';
 
-function controls(options: { hasCannon?: () => boolean } = {}) {
+function controls(options: { hasWeapons?: () => boolean } = {}) {
   class FocusTarget extends EventTarget {
     tagName = 'BODY';
     closest(): FocusTarget | null {
@@ -24,7 +24,8 @@ function controls(options: { hasCannon?: () => boolean } = {}) {
     onToggleAutopilot: vi.fn<Bindings['onToggleAutopilot']>(),
     onCycleFlaps: vi.fn<Bindings['onCycleFlaps']>(),
     onAircraftAction: vi.fn<NonNullable<Bindings['onAircraftAction']>>(),
-    onReloadCannon: vi.fn<NonNullable<Bindings['onReloadCannon']>>(),
+    onCycleWeapon: vi.fn<NonNullable<Bindings['onCycleWeapon']>>(),
+    onReloadWeapon: vi.fn<NonNullable<Bindings['onReloadWeapon']>>(),
     onPointerDrag: vi.fn<Bindings['onPointerDrag']>(),
     onWheelZoom: vi.fn<Bindings['onWheelZoom']>(),
   };
@@ -155,16 +156,32 @@ describe('flight input sampling', () => {
     transferControl(false);
     key('keydown', 'KeyU');
     transferControl(true);
-    expect(actions.onReloadCannon).not.toHaveBeenCalled();
+    expect(actions.onReloadWeapon).not.toHaveBeenCalled();
     key('keydown', 'KeyU');
     key('keydown', 'KeyU', true);
     key('keyup', 'KeyU');
-    expect(actions.onReloadCannon).toHaveBeenCalledTimes(1);
+    expect(actions.onReloadWeapon).toHaveBeenCalledTimes(1);
     expect(input.sampleKeys(0.1).size).toBe(0);
     input.dispose();
   });
 
-  it('samples cannon taps once, and drops held input on blur, pause and gamepad loss', () => {
+  it('accepts I once per press on the F-35B and drops any previous trigger tap', () => {
+    const { input, actions, key, pause } = controls({ hasWeapons: () => true });
+    pause(true);
+    key('keydown', 'KeyI');
+    pause(false);
+    key('keydown', 'KeyJ');
+    key('keyup', 'KeyJ');
+    key('keydown', 'KeyI');
+    key('keydown', 'KeyI', true);
+    expect(actions.onCycleWeapon).toHaveBeenCalledOnce();
+    expect(input.sampleKeys(0.1).has('KeyJ')).toBe(false);
+    key('keydown', 'KeyP');
+    expect(actions.onToggleAutopilot).toHaveBeenCalledOnce();
+    input.dispose();
+  });
+
+  it('samples fire taps once, and drops held input on blur, pause and gamepad loss', () => {
     const device = connectGamepad();
     const { input, actions, key, events, pause } = controls();
     key('keydown', 'KeyJ');
@@ -177,27 +194,27 @@ describe('flight input sampling', () => {
     events.dispatchEvent(new Event('focus'));
     const fire = device.buttons[0]!;
     fire.pressed = true;
-    expect(input.sampleGamepad().cannon).toBe(false);
+    expect(input.sampleGamepad().fire).toBe(false);
     fire.pressed = false;
     input.sampleGamepad();
     fire.pressed = true;
-    expect(input.sampleGamepad().cannon).toBe(true);
-    expect(input.sampleGamepad().cannon).toBe(true);
+    expect(input.sampleGamepad().fire).toBe(true);
+    expect(input.sampleGamepad().fire).toBe(true);
     pause(true);
-    expect(input.sampleGamepad().cannon).toBe(false);
+    expect(input.sampleGamepad().fire).toBe(false);
     pause(false);
-    expect(input.sampleGamepad().cannon).toBe(false);
+    expect(input.sampleGamepad().fire).toBe(false);
     fire.pressed = false;
     input.sampleGamepad();
     device.buttons[14]!.pressed = fire.pressed = true;
-    expect(input.sampleGamepad()).toMatchObject({ rudderAxis: -1, cannon: true });
+    expect(input.sampleGamepad()).toMatchObject({ rudderAxis: -1, fire: true });
     device.buttons[14]!.pressed = false;
-    expect(input.sampleGamepad().cannon).toBe(true);
+    expect(input.sampleGamepad().fire).toBe(true);
     expect(actions.onToggleAutopilot).not.toHaveBeenCalled();
     device.connected = false;
-    expect(input.sampleGamepad().cannon).toBe(false);
+    expect(input.sampleGamepad().fire).toBe(false);
     device.connected = true;
-    expect(input.sampleGamepad().cannon).toBe(false);
+    expect(input.sampleGamepad().fire).toBe(false);
     input.dispose();
   });
 
@@ -236,14 +253,14 @@ describe('flight input sampling', () => {
     const { input, actions } = controls();
     input.sampleGamepad();
     buttons[12]!.pressed = buttons[15]!.pressed = true;
-    expect(input.sampleGamepad()).toMatchObject({ rudderAxis: 1, cannon: false });
+    expect(input.sampleGamepad()).toMatchObject({ rudderAxis: 1, fire: false });
     buttons[15]!.pressed = false;
     input.sampleGamepad();
     expect(actions.onToggleAutopilot).not.toHaveBeenCalled();
     buttons[12]!.pressed = false;
     input.sampleGamepad();
     buttons[12]!.pressed = true;
-    expect(input.sampleGamepad().cannon).toBe(false);
+    expect(input.sampleGamepad().fire).toBe(false);
     expect(actions.onToggleAutopilot).toHaveBeenCalledOnce();
     input.dispose();
   });
@@ -298,9 +315,9 @@ describe('flight input sampling', () => {
     input.dispose();
   });
 
-  it('maps F-35B D-pad left to level and D-pad right to reload cannon while ignoring wake-up, pause and diagonals', () => {
+  it('maps F-35B D-pad left to level and D-pad right to reload the selected weapon while ignoring wake-up, pause and diagonals', () => {
     const device = connectGamepad();
-    const { input, actions, pause } = controls({ hasCannon: () => true });
+    const { input, actions, pause } = controls({ hasWeapons: () => true });
     const sample = (...pressed: number[]) => {
       device.buttons.forEach((button, i) => {
         button.pressed = pressed.includes(i);
@@ -309,7 +326,7 @@ describe('flight input sampling', () => {
     };
     // Wake-up with D-pad left/right held must not trigger level or reload.
     expect(sample(14, 15)).toMatchObject({ rudderAxis: 0, level: false });
-    expect(actions.onReloadCannon).not.toHaveBeenCalled();
+    expect(actions.onReloadWeapon).not.toHaveBeenCalled();
     sample();
 
     // Diagonal press with D-pad up must not trigger level, reload or autopilot.
@@ -319,7 +336,7 @@ describe('flight input sampling', () => {
     expect(sample(12, 15)).toMatchObject({ rudderAxis: 0, level: false });
     sample(15);
     sample();
-    expect(actions.onReloadCannon).not.toHaveBeenCalled();
+    expect(actions.onReloadWeapon).not.toHaveBeenCalled();
     expect(actions.onToggleAutopilot).not.toHaveBeenCalled();
 
     // Fresh straight D-pad left holds level without yaw, and shoulder buttons still yaw.
@@ -331,13 +348,13 @@ describe('flight input sampling', () => {
     expect(sample(14)).toMatchObject({ rudderAxis: 0, level: false });
     sample();
 
-    // Fresh straight D-pad right reloads cannon once per press without yaw.
+    // Fresh straight D-pad right reloads fire once per press without yaw.
     expect(sample(15)).toMatchObject({ rudderAxis: 0, level: false });
     expect(sample(15)).toMatchObject({ rudderAxis: 0, level: false });
-    expect(actions.onReloadCannon).toHaveBeenCalledTimes(1);
+    expect(actions.onReloadWeapon).toHaveBeenCalledTimes(1);
     sample();
     sample(15);
-    expect(actions.onReloadCannon).toHaveBeenCalledTimes(2);
+    expect(actions.onReloadWeapon).toHaveBeenCalledTimes(2);
     input.dispose();
   });
 

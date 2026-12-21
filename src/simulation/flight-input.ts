@@ -14,12 +14,12 @@ const NO_GAMEPAD_STATE: GamepadState = {
   throttleAxis: 0,
   lookX: 0,
   lookY: 0,
-  autopilot: false,
+  dpadUp: false,
   flaps: false,
   gear: false,
   views: false,
   aircraftAction: false,
-  cannon: false,
+  fire: false,
   level: false,
   dpadLeft: false,
   dpadRight: false,
@@ -36,7 +36,7 @@ const continuous = new Set<string>([
   keys.increase,
   keys.decrease,
   keys.level,
-  keys.cannon,
+  keys.fire,
 ]);
 
 function held(down: ReadonlySet<string>, codes: readonly string[]) {
@@ -95,8 +95,10 @@ export function bindFlightInputListeners(params: {
   onCycleFlaps: () => void;
   onToggleGear?: () => void;
   onAircraftAction?: () => void;
-  onReloadCannon?: () => void;
-  hasCannon?: () => boolean;
+  onCycleWeapon?: () => void;
+  onCancelRelease?: () => void;
+  onReloadWeapon?: () => void;
+  hasWeapons?: () => boolean;
   hasRetractableGear?: () => boolean;
   onCycleCameraMode?: () => void;
   onPointerDrag: (dx: number, dy: number) => void;
@@ -146,12 +148,21 @@ export function bindFlightInputListeners(params: {
     else onCycleFlaps();
   };
 
+  // The new weapon needs its own press, even when swapping mid-burst.
+  function cycleWeapon() {
+    keysDown.delete(keys.fire);
+    pending.delete(keys.fire);
+    padFiring = false;
+    params.onCycleWeapon?.();
+  }
+
   const sampleGamepad = (): GamepadState => {
     if (!acceptsInput()) return NO_GAMEPAD_STATE;
-    const f35bDpad = params.hasCannon?.() ?? false;
+    const f35bDpad = params.hasWeapons?.() ?? false;
     const state = readGamepadState(undefined, { dpadYaw: !f35bDpad });
     const last = previous;
     previous = state;
+    if (last && last.index !== state?.index) params.onCancelRelease?.();
     if (
       !state ||
       blurred ||
@@ -166,22 +177,25 @@ export function bindFlightInputListeners(params: {
     if (!last || state.index !== last.index) {
       padFiring = false;
       padLeveling = false;
-      return { ...state, cannon: false, level: false };
+      return { ...state, fire: false, level: false };
     }
-    const dpadVertical = state.autopilot || state.aircraftAction;
+    const dpadVertical = state.dpadUp || state.aircraftAction;
     // Require a fresh press after wake, pause or diagonal D-pad input.
-    padFiring = state.cannon && (padFiring || !last.cannon);
+    padFiring = state.fire && (padFiring || !last.fire);
     padLeveling = f35bDpad && state.dpadLeft && (padLeveling || (!last.dpadLeft && !dpadVertical));
     // Count only straight D-pad presses. Releasing the perpendicular axis on a diagonal is not a new press.
-    if (state.autopilot && !last.autopilot && !state.dpadYaw) onToggleAutopilot();
+    if (state.dpadUp && !last.dpadUp && !state.dpadYaw && !state.aircraftAction) {
+      if (f35bDpad) cycleWeapon();
+      else onToggleAutopilot();
+    }
     if (state.flaps && !last.flaps) onCycleFlaps();
     if (state.gear && !last.gear) gearOrFlaps();
     if (state.aircraftAction && !last.aircraftAction && !state.dpadYaw) params.onAircraftAction?.();
-    if (f35bDpad && state.dpadRight && !last.dpadRight && !dpadVertical) params.onReloadCannon?.();
+    if (f35bDpad && state.dpadRight && !last.dpadRight && !dpadVertical) params.onReloadWeapon?.();
     if (state.views && !last.views) onCycleCameraMode?.();
-    return state.cannon === padFiring && state.level === padLeveling
+    return state.fire === padFiring && state.level === padLeveling
       ? state
-      : { ...state, cannon: padFiring, level: padLeveling };
+      : { ...state, fire: padFiring, level: padLeveling };
   };
   let activePointerId: number | null = null;
   let lastPointerX = 0;
@@ -198,15 +212,16 @@ export function bindFlightInputListeners(params: {
       if (mode) onSelectCameraMode(mode);
       return;
     }
-    if (code === keys.reloadCannon) {
-      params.onReloadCannon?.();
+    if (code === keys.reloadWeapon) {
+      params.onReloadWeapon?.();
       return;
     }
     if (isPaused()) return;
     if (continuous.has(code)) {
       pending.add(code);
       keysDown.add(code);
-    } else if (code === keys.autopilot) onToggleAutopilot();
+    } else if (code === keys.cycleWeapon && params.hasWeapons?.()) cycleWeapon();
+    else if (code === keys.autopilot) onToggleAutopilot();
     else if (code === keys.aircraftAction) params.onAircraftAction?.();
     else if (code === keys.gear) gearOrFlaps();
     else if (code === keys.flaps) onCycleFlaps();
@@ -231,6 +246,7 @@ export function bindFlightInputListeners(params: {
     keysDown.clear();
     pending.clear();
     previous = null;
+    params.onCancelRelease?.();
     padFiring = false;
     padLeveling = false;
     endDrag();

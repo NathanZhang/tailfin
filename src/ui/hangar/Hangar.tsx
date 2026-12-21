@@ -123,11 +123,14 @@ export function Hangar({ handle, aircraft }: { handle: HangarControls; aircraft:
                   </>
                 )}
               </div>
-              {'gunPod' in item.motion && (
+              {'weapons' in item.motion && (
                 <div>
-                  <dt>{t('keys.cannon')}</dt>
+                  <dt>
+                    {t('keys.cycleWeapon')} <kbd>{keycap(FLIGHT_KEYS.cycleWeapon)}</kbd>
+                  </dt>
                   <dd>
-                    {item.motion.gunPod} <kbd>{keycap(FLIGHT_KEYS.cannon)}</kbd>
+                    <span>{item.motion.weapons.gunPod}</span> / {item.motion.weapons.missile}{' '}
+                    <kbd>{keycap(FLIGHT_KEYS.fire)}</kbd>
                   </dd>
                 </div>
               )}

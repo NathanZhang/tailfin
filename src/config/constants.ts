@@ -15,7 +15,7 @@ export const ASSET_BASE = '/assets';
 
 /** Dedicated Three.js render layer for cockpit HUD overlays rendered above clouds and post-processing. */
 export const HUD_LAYER = 1;
-/** Depth-tested heat distortion and emission over the HDR cloud composite. */
+/** Depth-tested exhaust, smoke and flashes over the HDR cloud composite. */
 export const EXHAUST_LAYER = 2;
 
 export const DEFAULT_FLIGHT_SETTINGS: FlightSettings = {

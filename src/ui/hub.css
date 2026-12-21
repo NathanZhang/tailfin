@@ -228,6 +228,9 @@
 .tf-hud .tf-lift-thrust {
   min-width: 7ch;
 }
+.tf-hud .tf-gun {
+  min-width: 94px;
+}
 .tf-gun small kbd {
   min-width: 14px;
   padding: 0 2px;
@@ -347,6 +350,12 @@
   }
 }
 @media (max-width: 380px) {
+  .tf-gun small kbd {
+    display: none;
+  }
+  .tf-hud .tf-gun {
+    min-width: 8ch;
+  }
   .tf-hud:has(.tf-lift-thrust) {
     gap: 8px;
     padding-inline: 8px;

@@ -103,16 +103,16 @@ describe('F-35B gun pod', () => {
       level: false,
     };
     normal.step(step);
-    firing.step({ ...step, cannonTrigger: true });
+    firing.step({ ...step, fireTrigger: true });
     expect(firing.telemetry.cannon?.rounds).toBe(CAPACITY - 5);
     const speed = ({ vx, vy, vz }: typeof normal.pose) => Math.hypot(vx, vy, vz);
     expect(speed(normal.pose) - speed(firing.pose)).toBeCloseTo((5 * SHOT_IMPULSE) / 20000, 4);
     const carrier = createFlightModel(FIGHTER_CRUISE, env, firing);
-    carrier.step({ ...step, cannonTrigger: true });
+    carrier.step({ ...step, fireTrigger: true });
     expect(carrier.telemetry.cannon).toBeUndefined();
     firing.spawn({ altM: 5000, headingDeg: 0, label: 'ocean' });
     expect(firing.telemetry.cannon?.rounds).toBe(CAPACITY);
-    firing.step({ ...step, gearActual: 0.01, cannonTrigger: true });
+    firing.step({ ...step, gearActual: 0.01, fireTrigger: true });
     expect(firing.telemetry.cannon).toMatchObject({ safe: true, shots: 0 });
   });
 

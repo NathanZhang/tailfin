@@ -89,14 +89,14 @@ export function createFleet({ disposables, renderer, ...environment }: FleetOpti
       if (active?.id === modelId) return true;
       frame.activate?.();
       flight.attachAircraft(frame.root, modelId);
-      active?.frame.cannon?.reset();
-      active?.frame.cannon?.world.removeFromParent();
+      active?.frame.weapons?.reset();
+      active?.frame.weapons?.world.removeFromParent();
       active?.frame.action?.reset();
       active?.frame.action?.world.removeFromParent();
       active?.frame.root.removeFromParent();
       group.add(frame.root);
       if (frame.action) group.add(frame.action.world);
-      if (frame.cannon) group.add(frame.cannon.world);
+      if (frame.weapons) group.add(frame.weapons.world);
       active?.lease.release();
       active = { id: modelId, frame, lease };
       return true;
@@ -188,14 +188,13 @@ export function createFleet({ disposables, renderer, ...environment }: FleetOpti
   return {
     group,
     get exhaustRoot() {
-      return active &&
-        FLEET[active.id].family === 'fighter' &&
-        environment.params.cameraMode !== 'cockpit'
-        ? group
-        : null;
+      // Keep detached trails in the cockpit without drawing the jet's own nozzle.
+      if (environment.params.cameraMode === 'cockpit')
+        return active?.frame.weapons?.exhaustRoot ?? null;
+      return active && FLEET[active.id].family === 'fighter' ? group : null;
     },
-    get cannon() {
-      return active?.frame.cannon;
+    get weapons() {
+      return active?.frame.weapons;
     },
     get action() {
       return active?.frame.action;

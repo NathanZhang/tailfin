@@ -91,14 +91,14 @@ describe('Xbox / standard gamepad input', () => {
     buttons[2] = { pressed: false, value: 0.8 };
     const state = readGamepadState([pad({ buttons })])!;
     expect(state.throttleAxis).toBeCloseTo(1 - (0.2 - 0.04) / 0.96, 6);
-    expect(state.cannon).toBe(true);
-    expect(state.autopilot).toBe(false);
+    expect(state.fire).toBe(true);
+    expect(state.dpadUp).toBe(false);
     expect(state.flaps).toBe(false);
     expect(state.gear).toBe(true);
 
     buttons[0] = { pressed: false, value: 0 };
     buttons[12] = { pressed: true, value: 1 };
-    expect(readGamepadState([pad({ buttons })])).toMatchObject({ autopilot: true, cannon: false });
+    expect(readGamepadState([pad({ buttons })])).toMatchObject({ dpadUp: true, fire: false });
 
     const brake = Array.from({ length: 16 }, () => ({ pressed: false, value: 0 }));
     brake[6] = { pressed: true, value: 1 };

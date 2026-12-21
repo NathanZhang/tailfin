@@ -1,9 +1,13 @@
 import * as THREE from 'three/webgpu';
-import { HUD_LAYER } from '@/config/constants';
+import { positionWorld, varying } from 'three/tsl';
+import { createMissiles, IMPACT_LIFE, SMOKE_LIFE } from './missiles';
+import { type installBays, TAIL } from './weapon-models';
+import { IGNITION_DELAY } from '@/simulation/weapon-bay';
+import { EXHAUST_LAYER, HUD_LAYER } from '@/config/constants';
 import { createPaint } from '@engine/three/canvas-texture';
 import type { DisposableBag } from '@engine/core/disposable';
 import { createCannon, MAX_LIVE_ROUNDS, MUZZLE } from './cannon';
-import type { AssemblyContext, AircraftCannon } from '../../runtime';
+import type { AssemblyContext, AircraftWeapons } from '../../runtime';
 
 const { smoothstep } = THREE.MathUtils;
 
@@ -35,8 +39,12 @@ function particleMap(smoke: boolean) {
 
 // Two streamed draws for the entire burst, including impacts. Build quads in
 // world space so transparent particles still depth-test against the airframe.
-function batch(bag: DisposableBag, smoke: boolean) {
-  const capacity = MAX_LIVE_ROUNDS * (smoke ? 5 : 4) + 16;
+function batch(
+  bag: DisposableBag,
+  smoke: boolean,
+  cloudTransmission: AssemblyContext<'f-35b'>['cloudTransmission'],
+) {
+  const capacity = MAX_LIVE_ROUNDS * (smoke ? 5 : 4) + (smoke ? 1200 : 160);
   const geometry = bag.track(new THREE.BufferGeometry());
   const pos = new THREE.BufferAttribute(new Float32Array(capacity * 12), 3).setUsage(
     THREE.DynamicDrawUsage,
@@ -58,7 +66,7 @@ function batch(bag: DisposableBag, smoke: boolean) {
   geometry.setAttribute('uv', uv);
   geometry.setIndex(indices);
   const material = bag.track(
-    new THREE.MeshBasicMaterial({
+    new THREE.MeshBasicNodeMaterial({
       map: bag.track(particleMap(smoke)),
       transparent: true,
       depthWrite: false,
@@ -66,11 +74,21 @@ function batch(bag: DisposableBag, smoke: boolean) {
       fog: false,
       side: THREE.DoubleSide,
       forceSinglePass: true,
-      blending: smoke ? THREE.NormalBlending : THREE.AdditiveBlending,
+      // Preserve the airframe AA mask in the HDR target's alpha channel.
+      blending: THREE.CustomBlending,
+      blendSrc: THREE.SrcAlphaFactor,
+      blendDst: smoke ? THREE.OneMinusSrcAlphaFactor : THREE.OneFactor,
+      blendSrcAlpha: THREE.ZeroFactor,
+      blendDstAlpha: THREE.OneFactor,
     }),
   );
+  // Transparent quads have no scene depth. Draw after cloud resolve and
+  // integrate only up to each corner, sharing the result across its pixels.
+  if (cloudTransmission) material.opacityNode = varying(cloudTransmission(positionWorld));
   const mesh = new THREE.Mesh(geometry, material);
-  mesh.name = smoke ? 'GunSmoke' : 'GunFlash';
+  mesh.layers.set(EXHAUST_LAYER);
+  mesh.name = smoke ? 'WeaponSmoke' : 'WeaponFlash';
+  mesh.visible = false;
   mesh.frustumCulled = false;
   mesh.renderOrder = smoke ? 5 : 6;
   let count = 0;
@@ -148,16 +166,25 @@ function boreSight(bag: DisposableBag) {
   return mesh;
 }
 
-export function installCannon(
-  { bag, params, sampleElevation }: AssemblyContext<'f-35b'>,
+export function installWeapons(
+  {
+    bag,
+    params,
+    sampleElevation,
+    cloudTransmission,
+  }: Pick<AssemblyContext<'f-35b'>, 'bag' | 'params' | 'sampleElevation' | 'cloudTransmission'>,
   root: THREE.Object3D,
-): AircraftCannon {
+  bays: ReturnType<typeof installBays>,
+): AircraftWeapons {
   const gun = createCannon(sampleElevation);
   const world = new THREE.Group();
-  world.name = 'GAU-22A';
+  world.name = 'F35B_Weapons';
+  const missiles = createMissiles(sampleElevation);
+  const bodies: THREE.Mesh[] = [];
+  const sound = { motor: 0, pan: 0, impact: 0 };
   const light = bag.track(new THREE.PointLight(0xff8e36, 0, 5));
-  const glow = batch(bag, false);
-  const smoke = batch(bag, true);
+  const glow = batch(bag, false, cloudTransmission);
+  const smoke = batch(bag, true, cloudTransmission);
   const sight = boreSight(bag);
   world.add(light, glow.mesh, smoke.mesh, sight);
   const origin = new THREE.Vector3();
@@ -168,6 +195,7 @@ export function installCannon(
   const eye = new THREE.Vector3();
   const viewRight = new THREE.Vector3();
   const viewUp = new THREE.Vector3();
+  const viewForward = new THREE.Vector3();
   const direction = new THREE.Vector3();
 
   function puff(
@@ -203,6 +231,98 @@ export function installCannon(
     axis.crossVectors(side, along).multiplyScalar(width + length * sin);
     side.multiplyScalar(width);
     glow.quad(p, axis, side, intensity, intensity * 0.5, intensity * 0.17, 1);
+  }
+
+  function impact(p: THREE.Vector3, age: number, lit: number, brightness: number) {
+    const water = p.y === 0;
+    const fade = (1 - age / IMPACT_LIFE) ** 2;
+    const flash = brightness * (1 - smoothstep(age, 0.04, 0.36));
+    center.copy(p);
+    center.y += 1.6;
+    if (flash && !water) puff(glow.quad, center, 17 + age * 24, 0, flash, 18, 6.5, 1.8);
+    for (let i = 0; i < 16; i++) {
+      const a = i * 2.4;
+      const speed = 7 + (i % 5) * 2;
+      const radius = (water ? 0.42 : 1) * speed * Math.min(age, 0.95);
+      const rise = water ? (15 + (i % 7) * 2.1) * age - 11 * age * age : age * (4 + (i % 4));
+      center.set(p.x + Math.cos(a) * radius, p.y + Math.max(0.4, rise), p.z + Math.sin(a) * radius);
+      const size = (water ? 1.5 : 3.4) + (2 + (i % 5)) * age;
+      if (water) {
+        axis.copy(viewUp).multiplyScalar(size * 1.8);
+        side.copy(viewRight).multiplyScalar(size * 0.65);
+        smoke.quad(center, axis, side, lit, lit * 1.1, lit * 1.22, fade);
+      } else {
+        const tone = lit * (0.18 + (i % 4) * 0.084);
+        puff(smoke.quad, center, size, a + age, fade, tone, tone * 0.78, tone * 0.62);
+        if (flash) puff(glow.quad, center, size * 1.5, a, flash * 0.54, 6, 1.35, 0.16);
+      }
+    }
+  }
+
+  function drawMissiles(lit: number, brightness: number, beam: number, near: number) {
+    sound.motor = sound.pan = sound.impact = 0;
+    for (const body of bodies) body.visible = false;
+    for (const s of missiles.smoke) {
+      // Stretch each puff along its projected segment, including the end-on
+      // case. Increasing radius and falling opacity diffuse the drifting trail.
+      const t = s.age / SMOKE_LIFE;
+      const r = (0.31 + 2.65 * t) * (1 + 0.17 * Math.sin(s.seed));
+      // Dissolve the wake as the chase camera overtakes it. Otherwise the
+      // near clip plane cuts a hard, screen-wide edge through the exhaust.
+      along.subVectors(eye, s.position);
+      const depth = -along.dot(viewForward);
+      if (depth <= near + 2) continue;
+      const visibility = smoothstep(depth, near + 2, near + 14);
+      along.normalize();
+      direction.copy(s.wake).addScaledVector(along, -s.wake.dot(along));
+      const span = direction.length();
+      if (span < 1e-5) direction.copy(viewUp);
+      else direction.multiplyScalar(1 / span);
+      axis.copy(direction).multiplyScalar(r + 1.38 * span);
+      side.crossVectors(along, direction).multiplyScalar(r);
+      const opacity = (0.12 + 0.42 * Math.min(1, span / r)) * (1 - t) ** 2;
+      smoke.quad(s.position, axis, side, 0.86 * lit, 0.89 * lit, 0.92 * lit, opacity * visibility);
+    }
+    for (const [i, m] of missiles.flights.entries()) {
+      const p = m.position;
+      const d = eye.distanceTo(p);
+      if (m.impactAge >= 0) {
+        impact(p, m.impactAge, lit, brightness);
+        const time = m.impactAge - d / 343;
+        if (time >= 0) sound.impact += Math.exp(-time * 4) / Math.hypot(1, d / 420);
+        continue;
+      }
+      if (!bodies[i]) {
+        const model = bays.store.clone();
+        bodies[i] = model;
+        world.add(model);
+      }
+      const body = bodies[i];
+      body.visible = true;
+      body.position.copy(p);
+      body.quaternion.copy(m.attitude);
+      if (!m.power) continue;
+      const age = m.age - IGNITION_DELAY;
+      const surge = Math.exp(-age * 8);
+      const volume = (m.power * (1 + surge)) / Math.hypot(1, d / 85);
+      if (volume > sound.motor) {
+        sound.motor = volume;
+        sound.pan = along.subVectors(p, eye).normalize().dot(viewRight);
+      }
+      direction.set(0, 0, 1).applyQuaternion(m.attitude);
+      const length = (2.7 + 0.28 * Math.sin(age * 91) + surge) * m.power;
+      const gain = (brightness * m.power * (0.89 + 0.68 * surge)) / (1 + d / 750);
+      const width = 0.19 + Math.min(2, d * beam);
+      center.copy(p).addScaledVector(direction, TAIL + 0.5 * length);
+      streak(center, direction, length, width, gain * 23);
+      center.copy(p).addScaledVector(direction, TAIL + 0.19 * length);
+      streak(center, direction, length * 0.42, width * 0.56, gain * 44);
+      puff(glow.quad, center, width * (4.8 + 3.8 * surge), 0, gain, 5, 1.78, 0.54);
+      if (!params.reduceFlashes && age < 0.65 && !light.intensity) {
+        light.position.copy(center);
+        light.intensity = 96 * m.power * (1 + surge);
+      }
+    }
   }
 
   function draw(camera: THREE.PerspectiveCamera, remaining: number) {
@@ -302,38 +422,68 @@ export function installCannon(
       center.copy(p).addScaledVector(direction, -length);
       streak(center, direction, length, width, intensity);
     }
+    viewForward.set(0, 0, -1).applyQuaternion(camera.quaternion);
+    drawMissiles(lit, brightness, beam, camera.near);
     smoke.flush();
     glow.flush();
   }
 
   return {
     world,
+    get exhaustRoot() {
+      return smoke.mesh.visible || glow.mesh.visible ? world : null;
+    },
+    sound,
     step(dt, velocity, wind, camera, f) {
-      if (!f.cannon) return;
+      if (!f.cannon || !f.weapons) return;
+      bays.update(f.weapons);
+      missiles.step(dt, f.weapons, root.position, root.quaternion, velocity, wind);
       gun.step(dt, f.cannon, root.position, root.quaternion, velocity, wind);
       if (gun.flashAge < 0.13 && params.cameraMode === 'cockpit' && !params.reduceFlashes) {
         const kick = Math.exp(-gun.flashAge * 28);
         camera.rotateX(0.0016 * kick);
         camera.rotateY(Math.sin(f.cannon.rounds * 2.4) * 0.00075 * kick);
       }
-      sight.visible = params.cameraMode === 'cockpit' && !f.cannon.safe && f.cannon.rounds > 0;
+      sight.visible =
+        params.cameraMode === 'cockpit' &&
+        f.weapons.selected === 'gun' &&
+        !f.cannon.safe &&
+        f.cannon.rounds > 0;
       draw(camera, f.cannon.rounds);
     },
-    rebase: gun.rebase,
+    rebase(reproject) {
+      gun.rebase(reproject);
+      missiles.rebase(reproject);
+    },
     reset() {
       gun.reset();
+      missiles.reset();
+      bays.update();
+      sound.motor = sound.pan = sound.impact = 0;
+      for (const body of bodies) body.visible = false;
       sight.visible = false;
       light.intensity = 0;
       glow.mesh.visible = smoke.mesh.visible = false;
     },
     prepare(render) {
       const { visible } = sight;
+      const smokeVisible = smoke.mesh.visible;
+      const glowVisible = glow.mesh.visible;
+      const hidden: THREE.Object3D[] = [];
+      root.traverse((node) => {
+        if (node.name === 'BayInterior' && !node.visible) {
+          hidden.push(node);
+          node.visible = true;
+        }
+      });
       sight.visible = glow.mesh.visible = smoke.mesh.visible = true;
       try {
         render();
       } finally {
+        for (const node of hidden) node.visible = false;
         sight.visible = visible;
-        glow.mesh.visible = smoke.mesh.visible = false;
+        glow.mesh.visible = glowVisible;
+        smoke.mesh.visible = smokeVisible;
       }
     },
   };

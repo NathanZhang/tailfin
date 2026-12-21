@@ -3,7 +3,7 @@ import { Group, type WebGPURenderer } from 'three/webgpu';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { DEFAULT_FLIGHT_SETTINGS } from '@/config/constants';
 import type { AircraftId, FinishPreview, FlightDynamicsHandle, FlightTelemetry } from '@/contracts';
-import type { Airframe } from '@/aircraft/runtime';
+import type { Airframe, AircraftWeapons } from '@/aircraft/runtime';
 import { createFleet } from '@/aircraft/fleet';
 import { bindPaint } from '@/aircraft/flight-livery';
 import { createInspection } from '@/aircraft/inspection';
@@ -97,7 +97,7 @@ function delay(id: AircraftId) {
 }
 
 describe('fleet selection', () => {
-  it('renders late exhaust only for an active fighter in an exterior view', async () => {
+  it('renders the engine exhaust only for an active fighter in an exterior view', async () => {
     const { fleet, flight, params, disposables } = setup();
     try {
       expect(fleet.exhaustRoot).toBeNull();
@@ -110,6 +110,37 @@ describe('fleet selection', () => {
       }
       await fleet.select('sr22t', flight);
       expect(fleet.exhaustRoot).toBeNull();
+    } finally {
+      disposables.dispose();
+    }
+  });
+
+  it('keeps only active weapon trails in the cockpit cloud pass and clears them on swap', async () => {
+    const { fleet, flight, params, disposables } = setup();
+    const world = new Group();
+    const weapons = {
+      world,
+      exhaustRoot: world,
+      sound: { motor: 0, pan: 0, impact: 0 },
+      prepare: vi.fn<AircraftWeapons['prepare']>(),
+      step: vi.fn<AircraftWeapons['step']>(),
+      reset: vi.fn<AircraftWeapons['reset']>(),
+      rebase: vi.fn<AircraftWeapons['rebase']>(),
+    };
+    vi.mocked(loadAirframe).mockResolvedValueOnce({
+      id: 'f-35b',
+      frame: { ...makeFrame(), weapons },
+    });
+    try {
+      await fleet.select('f-35b', flight);
+      expect(fleet.exhaustRoot).toBe(fleet.group);
+      expect(world.parent).toBe(fleet.group);
+      params.cameraMode = 'cockpit';
+      expect(fleet.exhaustRoot).toBe(world);
+      await fleet.select('f-35c', flight);
+      expect(fleet.exhaustRoot).toBeNull();
+      expect(world.parent).toBeNull();
+      expect(weapons.reset).toHaveBeenCalledOnce();
     } finally {
       disposables.dispose();
     }

@@ -1,4 +1,5 @@
 import type { CannonTelemetry } from '@/simulation/gun-pod';
+import type { WeaponTelemetry } from '@/simulation/weapon-bay';
 import type { JetTelemetry } from '@/config/flight-profiles';
 import type { AircraftActionControls } from '@/gameplay/aircraft-action';
 import type { AircraftId } from '@/config/fleet.catalog';
@@ -197,6 +198,7 @@ export interface GrandTourWaypoint {
 
 export interface FlightTelemetry {
   cannon?: CannonTelemetry | undefined;
+  weapons?: WeaponTelemetry | undefined;
   jet?: JetTelemetry | undefined;
   /** Signed horizontal velocity along the nose during powered lift. */
   forwardMps?: number | undefined;

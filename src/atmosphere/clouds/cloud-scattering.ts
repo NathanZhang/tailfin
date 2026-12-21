@@ -1,4 +1,5 @@
 import {
+  Break,
   clamp,
   dot,
   exp,
@@ -7,6 +8,7 @@ import {
   If,
   length,
   Loop,
+  max,
   min,
   mix,
   pow,
@@ -26,6 +28,29 @@ type Field = THREE.Node<'vec4'>;
 
 const rotate = (p: Position) =>
   vec3(dot(p, vec3(0.8, 0, -0.6)), dot(p, vec3(0.36, 0.8, 0.48)), dot(p, vec3(0.48, -0.6, 0.64)));
+
+// Blind-weather mode adds a dense local layer independent of the cloud volume.
+// Use the same extinction for scene rays and nearby transparent emitters.
+export function sampleImc(u: AtmosphereUniforms, advPos: Position, tNear: Scalar) {
+  const relNear = tNear.sub(u.uImcNearStart);
+
+  const cellS = texture3DLevel(u.noise3DTexture, advPos.mul(float(1.0 / 560.0)), float(0.0));
+  const midDet = texture3DLevel(u.detail3DTexture, advPos.mul(float(1.0 / 125.0)), float(0.0));
+
+  const macroShaft = smoothstep(float(0.24), float(0.76), cellS.r.mul(0.64).add(cellS.g.mul(0.36)));
+  const midRoll = midDet.r.mul(0.56).add(midDet.g.mul(0.28)).add(midDet.a.mul(0.16));
+  const rawSwirl = macroShaft.mul(0.48).add(midRoll.mul(0.52));
+
+  const nearGate = smoothstep(u.uImcNearStart, u.uImcNearStart.add(10.5), tNear);
+  const billowWall = smoothstep(float(0.44), float(0.66), rawSwirl);
+  const farCoreLock = smoothstep(float(92.0), float(175.0), relNear).mul(0.92);
+  const localDensity = max(billowWall, farCoreLock).mul(nearGate);
+
+  const sigmaExt = mix(float(0.0035), float(0.108), localDensity)
+    .mul(nearGate)
+    .mul(u.uImcCoreStrength);
+  return { midDet, macroShaft, midRoll, sigmaExt };
+}
 
 export function createCloudOptics(u: AtmosphereUniforms, volume: CloudVolume) {
   const detail = (uvw: Position) => texture3DLevel(u.detail3DTexture, uvw, float(0)).toConst();
@@ -102,19 +127,36 @@ export function createCloudOptics(u: AtmosphereUniforms, volume: CloudVolume) {
     },
   );
 
-  // A close external view spans only tens of metres. Sample the same density
-  // field as the cloud march, stopping at the emitter instead of the terrain.
+  // Keep three samples for a nearby nozzle. For detached trails use the
+  // cloud march's 17 m fine stride, capped in cost for distant emitters.
+  // Anchor intervals at the eye so neighbouring particles share samples.
   const cloudTransmission = Fn(([to]: [Position]) => {
     const opticalDepth = float(0).toVar();
     If(u.uCloudsEnabled.greaterThan(0.5), () => {
-      const step = to.sub(u.uCameraPos).div(3).toConst();
-      Loop(3, ({ i }) => {
-        const point = u.uCameraPos.add(step.mul(float(i).add(0.5)));
+      const delta = to.sub(u.uCameraPos).toConst();
+      const distance = length(delta).toConst();
+      const ray = delta.div(max(distance, float(0.0001))).toConst();
+      const limit = 96;
+      const stride = max(distance.div(limit), min(distance.div(3), float(17))).toConst();
+      Loop(limit, ({ i }) => {
+        const start = float(i).mul(stride).toConst();
+        If(start.greaterThanEqual(distance).or(opticalDepth.greaterThan(10)), () => {
+          Break();
+        });
+        const span = min(stride, distance.sub(start)).toConst();
+        const t = start.add(span.mul(0.5)).toConst();
+        const point = u.uCameraPos.add(ray.mul(t));
         const parcel = volume.toWeather(point).toConst();
         const field = volume.sampleField(parcel, volume.cascadeWeight(parcel)).toConst();
-        opticalDepth.addAssign(moisture(parcel, float(0), field));
+        const sigma = moisture(parcel, span.mul(0.18), field).mul(u.uCloudSigma).toVar();
+        If(u.uImcCoreStrength.greaterThan(0.05), () => {
+          sigma.addAssign(sampleImc(u, parcel, t).sigmaExt);
+        }).ElseIf(u.uLocalInCloud.greaterThan(0.05).and(t.lessThan(113)), () => {
+          const fringe = detail(parcel.mul(1 / 135));
+          sigma.addAssign(u.uLocalInCloud.mul(u.uLocalInCloud).mul(fringe.r).mul(0.012));
+        });
+        opticalDepth.addAssign(sigma.mul(span));
       });
-      opticalDepth.mulAssign(length(step).mul(u.uCloudSigma));
     });
     return exp(opticalDepth.negate());
   });

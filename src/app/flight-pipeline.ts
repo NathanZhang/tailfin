@@ -40,9 +40,12 @@ class CloudCompositePass extends THREE.RTTNode {
 
   override updateBefore(frame: THREE.NodeFrame): undefined {
     super.updateBefore(frame);
+    this.drawExhaust(frame.renderer as THREE.WebGPURenderer);
+  }
+
+  drawExhaust(renderer: THREE.WebGPURenderer) {
     const root = this.exhaustRoot();
     if (!root?.visible) return;
-    const renderer = frame.renderer as THREE.WebGPURenderer;
     const target = renderer.getRenderTarget();
     const mask = this.camera.layers.mask;
     const autoClear = renderer.autoClear;
@@ -149,6 +152,7 @@ export function createFlightPipeline(
     try {
       renderer.setRenderTarget(scenePass.renderTarget);
       renderer.render(scene, camera);
+      cloudTex.drawExhaust(renderer);
     } finally {
       renderer.setRenderTarget(target);
     }

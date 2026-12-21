@@ -1,7 +1,8 @@
 import type { Airframe, AssemblyContext } from '../../runtime';
 import { applyF35BGear, applyF35BStovl } from './animation';
 import { createGunPod } from './gun-pod';
-import { installCannon } from './cannon-effects';
+import { installWeapons } from './weapon-effects';
+import { closePreviewBays, installBays } from './weapon-models';
 import { createStovlAction } from './stovl';
 import { installFighterExhaust } from '../f35/exhaust';
 import { installFighterCockpit, prepareFighterPreview } from '../f35/cockpit';
@@ -10,6 +11,7 @@ export async function assemble(context: AssemblyContext<'f-35b'>): Promise<Airfr
   const { scene: root, byName } = await context.loadModel();
   const body = byName.get('Airframe')!;
   body.add(createGunPod());
+  const bays = installBays(body);
   applyF35BGear(body, 0);
   const action = createStovlAction(body);
 
@@ -20,11 +22,12 @@ export async function assemble(context: AssemblyContext<'f-35b'>): Promise<Airfr
     root,
     exterior: body,
     action,
-    cannon: installCannon(context, root),
+    weapons: installWeapons(context, root, bays),
     rig: { surfaces: new Map() },
     preparePreview(model) {
       applyF35BGear(model, 0);
       applyF35BStovl(model, 0, 0);
+      closePreviewBays(model);
       prepareFighterPreview(model);
     },
     update(f, dt, elapsed, wetness, rain) {

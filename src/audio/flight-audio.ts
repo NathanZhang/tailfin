@@ -1,5 +1,7 @@
 import type { DisposableBag } from '@engine/core/disposable';
 import type { AircraftActionSound } from '@/gameplay/aircraft-action';
+import type { WeaponSound } from '@/aircraft/runtime';
+import { createMissileSound } from './missiles';
 import { createCannonSound } from './cannon';
 import { createAirdropSound } from './airdrop';
 import { listenerMix } from './listener-mix';
@@ -46,6 +48,7 @@ export interface FlightAudioHandle {
     selectedFlaps: number,
     action?: AircraftActionSound,
     distanceM?: number,
+    weapons?: WeaponSound,
   ): void;
   dispose(): void;
 }
@@ -86,6 +89,7 @@ export function createFlightAudio(): FlightAudioController {
   let prepared = prepareEngineAudio();
   let graph: AudioGraph | null = null;
   let airdrop: ReturnType<typeof createAirdropSound> | undefined;
+  let missiles: ReturnType<typeof createMissileSound> | undefined;
   let cannon: ReturnType<typeof createCannonSound> | undefined;
   let _muted = false;
   let effectsVolume = 0.68;
@@ -174,6 +178,8 @@ export function createFlightAudio(): FlightAudioController {
     if (!muted) unlock();
     else {
       cannon?.stop();
+      missiles?.dispose();
+      missiles = undefined;
       clearThunder();
     }
     radio.syncMuteAndPlayback(_muted);
@@ -207,6 +213,7 @@ export function createFlightAudio(): FlightAudioController {
     selectedFlaps: number,
     action?: AircraftActionSound,
     distanceM = 0,
+    weapons?: WeaponSound,
   ): void {
     if (disposed || _muted || !graph || graph.ctx.state !== 'running') return;
 
@@ -216,6 +223,17 @@ export function createFlightAudio(): FlightAudioController {
     else if (telemetry.cannon.shots || cannon) {
       cannon ??= createCannonSound(graph);
       cannon.update(telemetry.cannon.shots, mix.cabin, distanceM);
+    }
+    if (
+      weapons &&
+      telemetry.weapons &&
+      (telemetry.weapons.door || weapons.motor || weapons.impact || missiles)
+    ) {
+      missiles ??= createMissileSound(graph);
+      missiles.update(telemetry.weapons, weapons, mix.cabin, distanceM, dt === 0);
+    } else if (missiles) {
+      missiles.dispose();
+      missiles = undefined;
     }
     if (action?.kind === 'airdrop') {
       airdrop ??= createAirdropSound(graph);
@@ -264,6 +282,7 @@ export function createFlightAudio(): FlightAudioController {
 
     if (graph) {
       cannon?.dispose();
+      missiles?.dispose();
       airdrop?.dispose();
       disposeAudioGraph(graph);
       graph = null;

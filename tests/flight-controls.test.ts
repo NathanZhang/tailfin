@@ -32,14 +32,14 @@ describe('flight control bindings', () => {
   });
 
   it('keeps reset on R and offers U / D-pad right to reload and D-pad left to level only on the F-35B', () => {
-    expect(flightShortcuts(true, 'stovl')).toContainEqual(['U', 'keys.reloadCannon']);
-    expect(flightShortcuts(true, 'airdrop')).not.toContainEqual(['U', 'keys.reloadCannon']);
+    expect(flightShortcuts(true, 'stovl')).toContainEqual(['U', 'keys.reloadWeapon']);
+    expect(flightShortcuts(true, 'airdrop')).not.toContainEqual(['U', 'keys.reloadWeapon']);
     expect(gamepadShortcuts(true, 'stovl')).toContainEqual(['LB RB', 'keys.rudder']);
     expect(gamepadShortcuts(true, 'stovl')).toContainEqual(['D-pad ←', 'keys.level']);
-    expect(gamepadShortcuts(true, 'stovl')).toContainEqual(['D-pad →', 'keys.reloadCannon']);
+    expect(gamepadShortcuts(true, 'stovl')).toContainEqual(['D-pad →', 'keys.reloadWeapon']);
     expect(gamepadShortcuts(true, 'airdrop')).toContainEqual(['LB RB / ← →', 'keys.rudder']);
     expect(gamepadShortcuts(true, 'airdrop')).not.toContainEqual(['D-pad ←', 'keys.level']);
-    expect(gamepadShortcuts(true, 'airdrop')).not.toContainEqual(['D-pad →', 'keys.reloadCannon']);
+    expect(gamepadShortcuts(true, 'airdrop')).not.toContainEqual(['D-pad →', 'keys.reloadWeapon']);
     expect(appShortcuts()).toContainEqual(['R', 'flight.reset']);
   });
 
@@ -49,10 +49,14 @@ describe('flight control bindings', () => {
         expect.arrayContaining([expect.arrayContaining(['action.airdrop'])]),
       );
     }
-    expect(flightShortcuts(true, 'stovl')).toContainEqual(['J', 'keys.cannon']);
-    expect(gamepadShortcuts(true, 'stovl')).toContainEqual(['A', 'keys.cannon']);
-    expect(gamepadShortcuts(true, 'stovl')).toContainEqual(['D-pad ↑', 'flight.auto']);
-    expect(flightShortcuts(true, 'airdrop')).not.toContainEqual(['J', 'keys.cannon']);
+    expect(flightShortcuts(true, 'stovl')).toContainEqual(['J', 'keys.fire']);
+    expect(gamepadShortcuts(true, 'stovl')).toContainEqual(['A', 'keys.fire']);
+    expect(flightShortcuts(true, 'stovl')).toContainEqual(['I', 'keys.cycleWeapon']);
+    expect(gamepadShortcuts(true, 'stovl')).toContainEqual(['D-pad ↑', 'keys.cycleWeapon']);
+    expect(gamepadShortcuts(true, 'stovl')).not.toContainEqual(['D-pad ↑', 'flight.auto']);
+    expect(gamepadShortcuts(true, 'airdrop')).toContainEqual(['D-pad ↑', 'flight.auto']);
+    expect(flightShortcuts(true)).not.toContainEqual(['I', 'keys.cycleWeapon']);
+    expect(flightShortcuts(true, 'airdrop')).not.toContainEqual(['J', 'keys.fire']);
     expect(flightShortcuts(true, 'airdrop')).toContainEqual(['V', 'action.airdrop']);
     expect(gamepadShortcuts(true, 'airdrop')).toContainEqual(['D-pad ↓', 'action.airdrop']);
   });

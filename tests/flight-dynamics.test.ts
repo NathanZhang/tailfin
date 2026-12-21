@@ -130,6 +130,68 @@ describe('flight dynamics and presentation', () => {
     },
   );
 
+  it('selects before firing and keeps the two F-35B magazines independent', () => {
+    const { key, step, flight, onAutopilotChange } = simulator({ initialAircraft: 'f-35b' });
+    const tap = (code: string) => {
+      key(code);
+      key(code, false);
+    };
+    key('KeyJ');
+    expect(step(0.1).cannon?.rounds).toBe(215);
+    tap('KeyI');
+    for (let i = 0; i < 12; i++) step(0.1);
+    expect(step(0.1).weapons).toMatchObject({ selected: 'missile', remaining: 4, phase: 'idle' });
+    key('KeyJ', false);
+    tap('KeyJ');
+    expect(step(0.1).weapons?.phase).toBe('opening');
+    for (let i = 0; i < 20; i++) step(0.1);
+    const away = step(0.1);
+    expect(away.weapons).toMatchObject({ phase: 'idle', remaining: 3 });
+    expect(away.cannon?.rounds).toBe(215);
+    tap('KeyU');
+    expect(step(0.1).weapons?.remaining).toBe(4);
+    expect(step(0.1).cannon?.rounds).toBe(215);
+    tap('KeyJ');
+    step(0.1);
+    tap('KeyG');
+    expect(step(0.1).weapons).toMatchObject({ safe: true, remaining: 4 });
+    expect(onAutopilotChange).not.toHaveBeenCalled();
+    flight.reset();
+    expect(step().weapons).toMatchObject({ selected: 'gun', phase: 'idle', remaining: 4 });
+    flight.attachAircraft(new Group(), 'f-35c');
+    tap('KeyI');
+    expect(step().weapons).toBeUndefined();
+  });
+
+  it('uses straight D-pad up on F-35B without changing AP and cancels on controller loss', () => {
+    const pad = gamepad();
+    vi.stubGlobal('navigator', { getGamepads: () => [pad.connected ? pad : null] });
+    const { step, onAutopilotChange } = simulator({ initialAircraft: 'f-35b' });
+    const sample = (...pressed: number[]) => {
+      pad.buttons.forEach((button, i) => Object.assign(button, { pressed: pressed.includes(i) }));
+      return step(0.1);
+    };
+    expect(sample(12).weapons?.selected).toBe('gun');
+    sample();
+    sample(12, 15);
+    expect(sample(12).weapons?.selected).toBe('gun');
+    sample();
+    sample(12, 0);
+    expect(sample(12, 0).weapons).toMatchObject({ selected: 'missile', phase: 'idle' });
+    sample();
+    expect(sample(0).weapons?.phase).toBe('opening');
+    Object.assign(pad, { connected: false });
+    for (let i = 0; i < 15; i++) step(0.1);
+    expect(step().weapons).toMatchObject({ remaining: 4, phase: 'idle' });
+    Object.assign(pad, { connected: true });
+    sample(0);
+    sample();
+    for (let i = 0; i < 23; i++) sample(0);
+    expect(sample().weapons?.remaining).toBe(3);
+    expect(sample(15).weapons?.remaining).toBe(4);
+    expect(onAutopilotChange).not.toHaveBeenCalled();
+  });
+
   it('refills only the cannon while preserving the current flight and camera', () => {
     const { flight, step, key, frame } = simulator({ initialAircraft: 'f-35b' });
     flight.teleportToGlobalSpawn(fjord);

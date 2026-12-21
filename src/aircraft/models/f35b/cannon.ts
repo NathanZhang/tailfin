@@ -8,8 +8,27 @@ const IMPACT_LIFE = 0.85;
 // Reloading can leave more than one magazine in flight at once.
 export const MAX_LIVE_ROUNDS = Math.ceil((LIFE + IMPACT_LIFE) / SHOT_INTERVAL) + 1;
 
-type Wind = { readonly x: number; readonly z: number };
-type Height = (x: number, z: number) => number;
+export type Wind = { readonly x: number; readonly z: number };
+export type Height = (x: number, z: number) => number;
+
+// Refine the first terrain crossing of a short segment for both guns and missiles.
+// Missing terrain data must not turn into a spurious surface at the aircraft.
+export function hitsSurface(sample: Height, before: Vector3, p: Vector3) {
+  let height = Math.max(0, sample(p.x, p.z));
+  if (!Number.isFinite(height) || p.y > height) return false;
+  for (let j = 0; j < 6; j++) {
+    const x = (before.x + p.x) * 0.5;
+    const z = (before.z + p.z) * 0.5;
+    const y = (before.y + p.y) * 0.5;
+    const mid = Math.max(0, sample(x, z));
+    if (Number.isFinite(mid) && y <= mid) {
+      height = mid;
+      p.set(x, y, z);
+    } else before.set(x, y, z);
+  }
+  p.y = height;
+  return true;
+}
 
 interface Round {
   position: Vector3;
@@ -57,22 +76,8 @@ export function createCannon(sample: Height) {
       v.addScaledVector(relative, -loss / (1 + loss));
       v.y -= GRAVITY * h;
       p.addScaledVector(v, h * 0.5);
-      const ground = sample(p.x, p.z);
-      if (!Number.isFinite(ground) || p.y > Math.max(0, ground)) continue;
-      // Refine the first crossing instead of snapping to the far end of a step.
-      let height = Math.max(0, ground);
-      for (let j = 0; j < 6; j++) {
-        const x = (before.x + p.x) * 0.5;
-        const z = (before.z + p.z) * 0.5;
-        const y = (before.y + p.y) * 0.5;
-        const mid = Math.max(0, sample(x, z));
-        if (y <= mid) {
-          height = mid;
-          p.set(x, y, z);
-        } else before.set(x, y, z);
-      }
-      p.y = height;
-      r.water = height === 0;
+      if (!hitsSurface(sample, before, p)) continue;
+      r.water = p.y === 0;
       r.impactAge = (steps - i - 1) * h;
       break;
     }

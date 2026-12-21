@@ -1,5 +1,6 @@
 import { CRUISE_ALTITUDE_METERS } from '@/config/constants';
-import { applyGunRecoil, createGunFeed } from './gun-pod';
+import { applyGunRecoil } from './gun-pod';
+import { bindWeapons } from './weapon-bay';
 import type { FixedWingProfile } from '@/config/flight-profiles';
 import { GRAND_TOUR_WAYPOINTS, REGION_SPAWNS } from '@/config/regions.catalog';
 import type { AltitudeState, RegionPreset } from '@/contracts';
@@ -80,14 +81,13 @@ export function createFixedWingModel(
   const airframeEuler = { yawRad: 0, pitchRad: 0, bankRightRad: 0 };
   let engine = cruisePropulsion(profile, previous?.pose.y);
   const surface = (profile.jet?.vectored && environment.sampleGearElevation) || sampleElevation;
-  const feed = profile.gunPod ? createGunFeed() : null;
   const lift = profile.jet?.vectored ? new PoweredLift(surface) : null;
   const minimumHeight = lift ? GEAR_HEIGHT_M : HARD_TERRAIN_FLOOR_M;
   const pose: MotionPose = { ...(previous?.pose ?? AT_REST) };
   const telemetry = previous
     ? { ...previous.telemetry }
     : createInitialTelemetry(initialRegion, engine.throttle, profile.cruiseKt);
-  telemetry.cannon = feed?.reset();
+  const armament = bindWeapons(telemetry, !!profile.weapons);
   let autopilot = previous?.autopilot ?? initialAutopilot;
   let flapsTarget = previous?.flapsTarget ?? 0;
   let flapsActual = telemetry.flaps;
@@ -214,7 +214,7 @@ export function createFixedWingModel(
     pose.pitchRad = pose.bankRightRad = 0;
     pose.vy = 0;
     lift?.reset(pose, engine, profile, groundY);
-    telemetry.cannon = feed?.reset(!!lift?.onGround);
+    armament.reset(!!lift?.onGround);
     if (lift?.onGround) autopilot = false;
     setQuatFromEulerYXZ(trackQuat, pose.yawRad, pose.pitchRad, pose.bankRightRad);
     flapsTarget = flaps;
@@ -319,7 +319,8 @@ export function createFixedWingModel(
     telemetry.weather = weather;
     telemetry.inCloud = inCloud;
     const unsafe = !!lift?.onGround || (input.gearActual ?? 0) > 0;
-    telemetry.cannon = feed?.step(dt, !!input.cannonTrigger, unsafe);
+    const converting = !!lift && (input.stovlConversion ?? 0) > 0;
+    armament.step(dt, !!input.fireTrigger, unsafe, converting);
     if (dt <= 0) {
       // Captures can receive better terrain between redraws without advancing the flight.
       if (lift?.onGround) {
@@ -330,7 +331,6 @@ export function createFixedWingModel(
       syncTelemetry(Math.max(0, surface(pose.x, pose.z)), bankLoadFactor(pose.bankRightRad));
       return;
     }
-    const converting = !!lift && (input.stovlConversion ?? 0) > 0;
     if (
       rollAxis !== 0 ||
       pitchAxis !== 0 ||
@@ -512,9 +512,9 @@ export function createFixedWingModel(
       return elevator;
     },
     step,
-    reloadCannon() {
-      telemetry.cannon = feed?.reload(telemetry.cannon?.safe);
-    },
+    cycleWeapon: armament.cycleWeapon,
+    cancelRelease: armament.cancelRelease,
+    reloadWeapon: armament.reloadWeapon,
     setRegion,
     spawn,
     applyOriginShift,

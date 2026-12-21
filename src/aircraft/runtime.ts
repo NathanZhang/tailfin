@@ -59,8 +59,16 @@ export interface AircraftAction {
   reset(): void;
 }
 
-export interface AircraftCannon {
+export interface WeaponSound {
+  motor: number;
+  pan: number;
+  impact: number;
+}
+
+export interface AircraftWeapons {
+  readonly sound: WeaponSound;
   readonly world: THREE.Group;
+  readonly exhaustRoot: THREE.Group | null;
   step(
     dt: number,
     velocity: THREE.Vector3,
@@ -79,7 +87,7 @@ export interface Airframe {
   readonly exterior: THREE.Object3D;
   readonly rig: PaintRig;
   readonly action?: AircraftAction;
-  readonly cannon?: AircraftCannon;
+  readonly weapons?: AircraftWeapons;
   activate?(): void;
   update?(
     telemetry: FlightTelemetry,
