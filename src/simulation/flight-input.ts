@@ -20,6 +20,9 @@ const NO_GAMEPAD_STATE: GamepadState = {
   views: false,
   aircraftAction: false,
   cannon: false,
+  level: false,
+  dpadLeft: false,
+  dpadRight: false,
   dpadYaw: false,
 };
 
@@ -46,7 +49,7 @@ export function readManualFlightAxes(
   gamepad?: GamepadFlightAxes | null,
 ): MotionControls {
   return {
-    level: keysDown.has(keys.level),
+    level: keysDown.has(keys.level) || Boolean(gamepad?.level),
     rollAxis: clamp(
       held(keysDown, keys.right) - held(keysDown, keys.left) + (gamepad?.rollAxis ?? 0),
       -1,
@@ -93,6 +96,7 @@ export function bindFlightInputListeners(params: {
   onToggleGear?: () => void;
   onAircraftAction?: () => void;
   onReloadCannon?: () => void;
+  hasCannon?: () => boolean;
   hasRetractableGear?: () => boolean;
   onCycleCameraMode?: () => void;
   onPointerDrag: (dx: number, dy: number) => void;
@@ -121,6 +125,7 @@ export function bindFlightInputListeners(params: {
   const pending = new Set<string>();
   let previous: GamepadState | null = null;
   let padFiring = false;
+  let padLeveling = false;
   let blurred = false;
 
   // A press and release can both arrive between two rendered frames.
@@ -143,7 +148,8 @@ export function bindFlightInputListeners(params: {
 
   const sampleGamepad = (): GamepadState => {
     if (!acceptsInput()) return NO_GAMEPAD_STATE;
-    const state = readGamepadState();
+    const f35bDpad = params.hasCannon?.() ?? false;
+    const state = readGamepadState(undefined, { dpadYaw: !f35bDpad });
     const last = previous;
     previous = state;
     if (
@@ -153,22 +159,29 @@ export function bindFlightInputListeners(params: {
       isEditingOrInDialog(globalThis.document?.activeElement ?? null)
     ) {
       padFiring = false;
+      padLeveling = false;
       return NO_GAMEPAD_STATE;
     }
     // A button may have woken or connected the controller.
     if (!last || state.index !== last.index) {
       padFiring = false;
-      return { ...state, cannon: false };
+      padLeveling = false;
+      return { ...state, cannon: false, level: false };
     }
-    // Require a fresh trigger press after wake or pause.
+    const dpadVertical = state.autopilot || state.aircraftAction;
+    // Require a fresh press after wake, pause or diagonal D-pad input.
     padFiring = state.cannon && (padFiring || !last.cannon);
-    // Count only straight D-pad presses. Releasing yaw on a diagonal is not a new press.
+    padLeveling = f35bDpad && state.dpadLeft && (padLeveling || (!last.dpadLeft && !dpadVertical));
+    // Count only straight D-pad presses. Releasing the perpendicular axis on a diagonal is not a new press.
     if (state.autopilot && !last.autopilot && !state.dpadYaw) onToggleAutopilot();
     if (state.flaps && !last.flaps) onCycleFlaps();
     if (state.gear && !last.gear) gearOrFlaps();
     if (state.aircraftAction && !last.aircraftAction && !state.dpadYaw) params.onAircraftAction?.();
+    if (f35bDpad && state.dpadRight && !last.dpadRight && !dpadVertical) params.onReloadCannon?.();
     if (state.views && !last.views) onCycleCameraMode?.();
-    return state.cannon === padFiring ? state : { ...state, cannon: padFiring };
+    return state.cannon === padFiring && state.level === padLeveling
+      ? state
+      : { ...state, cannon: padFiring, level: padLeveling };
   };
   let activePointerId: number | null = null;
   let lastPointerX = 0;
@@ -219,6 +232,7 @@ export function bindFlightInputListeners(params: {
     pending.clear();
     previous = null;
     padFiring = false;
+    padLeveling = false;
     endDrag();
   };
 

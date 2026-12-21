@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { bindFlightInputListeners, readManualFlightAxes } from '@/simulation/flight-input';
 
-function controls() {
+function controls(options: { hasCannon?: () => boolean } = {}) {
   class FocusTarget extends EventTarget {
     tagName = 'BODY';
     closest(): FocusTarget | null {
@@ -34,6 +34,7 @@ function controls() {
     isControlled: () => controlled,
     isPaused: () => paused,
     getCameraMode: () => (cockpit ? 'cockpit' : 'chase'),
+    ...options,
     ...actions,
   });
   const key = (type: 'keydown' | 'keyup', code: string, repeat = false) =>
@@ -297,6 +298,49 @@ describe('flight input sampling', () => {
     input.dispose();
   });
 
+  it('maps F-35B D-pad left to level and D-pad right to reload cannon while ignoring wake-up, pause and diagonals', () => {
+    const device = connectGamepad();
+    const { input, actions, pause } = controls({ hasCannon: () => true });
+    const sample = (...pressed: number[]) => {
+      device.buttons.forEach((button, i) => {
+        button.pressed = pressed.includes(i);
+      });
+      return input.sampleGamepad();
+    };
+    // Wake-up with D-pad left/right held must not trigger level or reload.
+    expect(sample(14, 15)).toMatchObject({ rudderAxis: 0, level: false });
+    expect(actions.onReloadCannon).not.toHaveBeenCalled();
+    sample();
+
+    // Diagonal press with D-pad up must not trigger level, reload or autopilot.
+    expect(sample(12, 14)).toMatchObject({ rudderAxis: 0, level: false });
+    expect(sample(14)).toMatchObject({ rudderAxis: 0, level: false });
+    sample();
+    expect(sample(12, 15)).toMatchObject({ rudderAxis: 0, level: false });
+    sample(15);
+    sample();
+    expect(actions.onReloadCannon).not.toHaveBeenCalled();
+    expect(actions.onToggleAutopilot).not.toHaveBeenCalled();
+
+    // Fresh straight D-pad left holds level without yaw, and shoulder buttons still yaw.
+    expect(sample(14, 5)).toMatchObject({ rudderAxis: 1, level: true });
+    expect(sample(14)).toMatchObject({ rudderAxis: 0, level: true });
+    pause(true);
+    expect(sample(14)).toMatchObject({ rudderAxis: 0, level: false });
+    pause(false);
+    expect(sample(14)).toMatchObject({ rudderAxis: 0, level: false });
+    sample();
+
+    // Fresh straight D-pad right reloads cannon once per press without yaw.
+    expect(sample(15)).toMatchObject({ rudderAxis: 0, level: false });
+    expect(sample(15)).toMatchObject({ rudderAxis: 0, level: false });
+    expect(actions.onReloadCannon).toHaveBeenCalledTimes(1);
+    sample();
+    sample(15);
+    expect(actions.onReloadCannon).toHaveBeenCalledTimes(2);
+    input.dispose();
+  });
+
   it('merges analog gamepad axes with keyboard controls', () => {
     const gamepad = { rollAxis: 0.5, pitchAxis: -0.75, rudderAxis: 0.25, throttleAxis: 0.4 };
     expect(readManualFlightAxes(new Set(['KeyA']), gamepad)).toMatchObject({
@@ -305,6 +349,10 @@ describe('flight input sampling', () => {
       pitchAxis: -0.75,
       rudderAxis: 0.25,
       throttleAxis: 0.4,
+    });
+    expect(readManualFlightAxes(new Set(), { ...gamepad, level: true })).toMatchObject({
+      ...gamepad,
+      level: true,
     });
     expect(readManualFlightAxes(new Set(), gamepad)).toMatchObject(gamepad);
   });

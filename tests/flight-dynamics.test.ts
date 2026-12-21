@@ -631,4 +631,34 @@ describe('flight dynamics and presentation', () => {
     expect(flight.getGearState().position).toBeGreaterThan(first.position);
     expect(onAutopilotChange).toHaveBeenCalledTimes(1);
   });
+  it('uses F-35B gamepad D-pad left to level and D-pad right to reload cannon', () => {
+    const buttons = Array.from({ length: 16 }, () => ({ pressed: false, value: 0 }));
+    vi.stubGlobal('navigator', { getGamepads: () => [gamepad([0, 0, 0, 0], buttons)] });
+    const { flight, frame, step, key } = simulator({ initialAircraft: 'f-35b' });
+    flight.teleportToGlobalSpawn(fjord);
+    frame.autopilot = false;
+    frame.autoLevel = false;
+    step();
+    // Bank the aircraft and fire a short burst.
+    key('KeyD');
+    key('KeyJ');
+    for (let i = 0; i < 30; i++) step();
+    key('KeyD', false);
+    key('KeyJ', false);
+    const banked = step();
+    expect(banked.rollDeg).toBeGreaterThan(10);
+    expect(banked.cannon?.rounds).toBeLessThan(220);
+
+    // D-pad right refills the cannon to 220 rounds without resetting flight.
+    buttons[15] = { pressed: true, value: 1 };
+    const reloaded = step();
+    buttons[15] = { pressed: false, value: 0 };
+    expect(reloaded.cannon?.rounds).toBe(220);
+
+    // D-pad left levels the wings even with autoLevel turned off.
+    buttons[14] = { pressed: true, value: 1 };
+    for (let i = 0; i < 180; i++) step();
+    buttons[14] = { pressed: false, value: 0 };
+    expect(Math.abs(step().rollDeg)).toBeLessThan(1);
+  });
 });

@@ -99,18 +99,27 @@ export function flightShortcuts(retractable: boolean, action: AircraftActionId |
 
 export function gamepadShortcuts(retractable: boolean, action: AircraftActionId | null = null) {
   const p = STANDARD_PAD;
+  const f35b = action === 'stovl';
   return [
     [`${p.flight.name} ↓ ↑`, 'keys.pitch'],
     [`${p.flight.name} ← →`, 'keys.bank'],
     [
-      `${p.yawLeft.name} ${p.yawRight.name} / ${p.dpadLeft.name} ${p.dpadRight.name}`,
+      f35b
+        ? `${p.yawLeft.name} ${p.yawRight.name}`
+        : `${p.yawLeft.name} ${p.yawRight.name} / ${p.dpadLeft.name} ${p.dpadRight.name}`,
       'keys.rudder',
     ],
     [`${p.increase.name} ${p.decrease.name}`, 'keys.throttle'],
+    ...(f35b ? ([[`D-pad ${p.dpadLeft.name}`, 'keys.level']] as const) : []),
     [p.autopilot.name, 'flight.auto'],
     ...systems(retractable, p.gear.name, p.flaps.name),
     ...actionShortcut(action, p.aircraftAction.name),
-    ...(action === 'stovl' ? ([[p.cannon.name, 'keys.cannon']] as const) : []),
+    ...(f35b
+      ? ([
+          [p.cannon.name, 'keys.cannon'],
+          [`D-pad ${p.dpadRight.name}`, 'keys.reloadCannon'],
+        ] as const)
+      : []),
     [p.look.name, 'keys.look'],
     [p.views.name, 'keys.views'],
   ] as const;

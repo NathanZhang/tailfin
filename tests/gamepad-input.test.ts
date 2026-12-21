@@ -105,7 +105,7 @@ describe('Xbox / standard gamepad input', () => {
     expect(readGamepadState([pad({ buttons: brake })])!.throttleAxis).toBe(-1);
   });
 
-  it('maps shoulder buttons and the D-pad to yaw', () => {
+  it('maps shoulder buttons and the D-pad to yaw, or reserves D-pad left/right when dpadYaw is disabled', () => {
     const buttons = Array.from({ length: 16 }, () => ({ pressed: false, value: 0 }));
     buttons[5] = { pressed: true, value: 1 };
     expect(readGamepadState([pad({ buttons })])!.rudderAxis).toBe(1);
@@ -116,5 +116,21 @@ describe('Xbox / standard gamepad input', () => {
     expect(readGamepadState([pad({ buttons })])!.rudderAxis).toBe(0);
     buttons[5] = { pressed: false, value: 0 };
     expect(readGamepadState([pad({ buttons })])!.rudderAxis).toBe(-1);
+
+    expect(readGamepadState([pad({ buttons })], { dpadYaw: false })).toMatchObject({
+      rudderAxis: 0,
+      level: true,
+      dpadLeft: true,
+      dpadRight: false,
+    });
+    buttons[14] = { pressed: false, value: 0 };
+    buttons[15] = { pressed: true, value: 1 };
+    buttons[5] = { pressed: true, value: 1 };
+    expect(readGamepadState([pad({ buttons })], { dpadYaw: false })).toMatchObject({
+      rudderAxis: 1,
+      level: false,
+      dpadLeft: false,
+      dpadRight: true,
+    });
   });
 });

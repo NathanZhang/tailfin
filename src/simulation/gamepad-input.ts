@@ -6,6 +6,7 @@ export interface GamepadFlightAxes {
   readonly pitchAxis: number;
   readonly rudderAxis: number;
   readonly throttleAxis: number;
+  readonly level?: boolean;
 }
 
 export interface GamepadState extends GamepadFlightAxes {
@@ -18,6 +19,9 @@ export interface GamepadState extends GamepadFlightAxes {
   readonly views: boolean;
   readonly aircraftAction: boolean;
   readonly cannon: boolean;
+  readonly level: boolean;
+  readonly dpadLeft: boolean;
+  readonly dpadRight: boolean;
   readonly dpadYaw: boolean;
 }
 
@@ -61,14 +65,16 @@ function pressed(button: GamepadButton | undefined) {
 
 export function readGamepadState(
   pads: readonly (Gamepad | null)[] = availableGamepads(),
+  options?: { dpadYaw?: boolean },
 ): GamepadState | null {
   const device = standardPad(pads);
   if (!device) return null;
   const { axes, buttons } = device;
+  const dpadYawEnabled = options?.dpadYaw ?? true;
   const dpadLeft = pressed(buttons[pad.dpadLeft.button]);
   const dpadRight = pressed(buttons[pad.dpadRight.button]);
-  const left = pressed(buttons[pad.yawLeft.button]) || dpadLeft;
-  const right = pressed(buttons[pad.yawRight.button]) || dpadRight;
+  const left = pressed(buttons[pad.yawLeft.button]) || (dpadYawEnabled && dpadLeft);
+  const right = pressed(buttons[pad.yawRight.button]) || (dpadYawEnabled && dpadRight);
 
   return {
     index: device.index,
@@ -83,7 +89,10 @@ export function readGamepadState(
     flaps: pressed(buttons[pad.flaps.button]),
     gear: pressed(buttons[pad.gear.button]),
     views: pressed(buttons[pad.views.button]),
+    dpadLeft,
+    dpadRight,
     dpadYaw: dpadLeft || dpadRight,
+    level: !dpadYawEnabled && dpadLeft,
     aircraftAction: pressed(buttons[pad.aircraftAction.button]),
     cannon: pressed(buttons[pad.cannon.button]),
   };

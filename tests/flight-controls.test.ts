@@ -31,9 +31,15 @@ describe('flight control bindings', () => {
     }
   });
 
-  it('keeps reset on R and offers U to reload only on the F-35B', () => {
+  it('keeps reset on R and offers U / D-pad right to reload and D-pad left to level only on the F-35B', () => {
     expect(flightShortcuts(true, 'stovl')).toContainEqual(['U', 'keys.reloadCannon']);
     expect(flightShortcuts(true, 'airdrop')).not.toContainEqual(['U', 'keys.reloadCannon']);
+    expect(gamepadShortcuts(true, 'stovl')).toContainEqual(['LB RB', 'keys.rudder']);
+    expect(gamepadShortcuts(true, 'stovl')).toContainEqual(['D-pad ←', 'keys.level']);
+    expect(gamepadShortcuts(true, 'stovl')).toContainEqual(['D-pad →', 'keys.reloadCannon']);
+    expect(gamepadShortcuts(true, 'airdrop')).toContainEqual(['LB RB / ← →', 'keys.rudder']);
+    expect(gamepadShortcuts(true, 'airdrop')).not.toContainEqual(['D-pad ←', 'keys.level']);
+    expect(gamepadShortcuts(true, 'airdrop')).not.toContainEqual(['D-pad →', 'keys.reloadCannon']);
     expect(appShortcuts()).toContainEqual(['R', 'flight.reset']);
   });
 

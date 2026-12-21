@@ -258,6 +258,7 @@ export function createFlightDynamics(
     onSelectCameraMode: selectView,
     onAircraftAction: () => options.onAircraftAction?.(),
     onReloadCannon: () => model.reloadCannon(),
+    hasCannon: () => aircraft === 'f-35b',
     onToggleAutopilot: () => setAutopilot(!model.autopilot),
     onCycleFlaps: () => setFlaps(model.flapsTarget < 0.25 ? 0.5 : model.flapsTarget < 0.75 ? 1 : 0),
     onToggleGear: toggleGear,
