@@ -4,8 +4,6 @@ import { BufferAttribute, BufferGeometry, LoadingManager, Texture } from 'three/
 import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 
-// Three's browser Draco worker isn't available in Node. Keep GLTFLoader's scene, material,
-// transform and attribute bindings, replacing only the worker's buffer decoding.
 function nodeDraco(lib) {
   const types = {
     Float32Array: [Float32Array, lib.DT_FLOAT32],
@@ -75,7 +73,6 @@ export async function parseGlb(raw, externalResourceFunction) {
   const loader = new GLTFLoader(offline)
     .setDRACOLoader(nodeDraco(await decoder))
     .setMeshoptDecoder(MeshoptDecoder)
-    // The validator reads image data. Pixel decoding belongs to the browser fleet test.
     .register(() => ({ name: 'headless-textures', loadTexture: async () => new Texture() }));
   const { scene } = await loader.parseAsync(
     raw.buffer.slice(raw.byteOffset, raw.byteOffset + raw.length),

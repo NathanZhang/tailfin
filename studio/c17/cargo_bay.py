@@ -17,7 +17,6 @@ def closure(panel, stations):
         width = door_width(s)
         loop = bottom(s, width)
         height = deck_height(s) - 0.092
-        # Flatten the ramp at the break between leaves without changing its side seals.
         feather = 0.5 + 0.5 * cos(pi * min(1, abs(s - LIP) / 3.43))
         loop = [(x, h + 0.583 * feather * (1 - (x / width) ** 2), z) for x, h, z in loop]
         loop.extend([(width - 0.011, height, s), (-width + 0.011, height, s)])
@@ -95,7 +94,6 @@ def ramp(root):
         moving.ellipsoid(
             (side * 2.608, deck_height(33.84) + 0.078, 33.84), (0.109, 0.163, 0.23), "Alloy"
         )
-    # A dark anti-skid strip runs across the entire lip.
     for i in range(23):
         x = (i - 11) * 0.226
         moving.box((x, deck_height(LIP) - 0.198, LIP + 0.021), (0.224, 0.184, 0.064), "Track")
@@ -144,7 +142,6 @@ def ramp(root):
 
 
 def ceiling_duct(p, x, h, radius):
-    # A swept elbow turns into the overhead plenum before the raised door.
     s = 33.84
     bend = 0.302
     n = 16
@@ -178,7 +175,6 @@ def ceiling_duct(p, x, h, radius):
 
 
 def service_lines(p, side):
-    # The aft ends meet a common fairlead at the last frame.
     x = 2.535 * side
     p.box((x, 1.142, 34.831), (0.279, 0.845, 0.197), "CargoFrame", 0.01)
     p.box((x, 1.142, 34.94), (0.219, 0.719, 0.031), "Track", 0.006)
@@ -205,7 +201,6 @@ def service_lines(p, side):
 
 
 def lining(p, root):
-    # Fold the side lining back toward the crown to close the cavity above the raised door.
     frames = [
         (9.56, -2.043, 2.74, 1.17, 2.586),
         (HINGE, -2.043, 2.74, 1.17, 2.586),
@@ -263,7 +258,6 @@ def lining(p, root):
                     (0.084, 1.56 - bottom_y, 0.093),
                     "Alloy",
                 )
-            # Structural hoops, lamp housings and a longitudinal duct.
             p.cable(
                 [
                     (side * 2.654, 1.47, s),

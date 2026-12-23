@@ -11,13 +11,6 @@ from textures_common import downsample_2x, height_to_normal_u8, save_webp, stamp
 
 
 def generate_fuselage_livery_textures() -> None:
-    # -------------------------------------------------------------------------
-    # 1. Cirrus SR22T G7 Xi Carbon Livery Atlas (4096x4096 Color & Normal, 2048x2048 ARM)
-    #    Non-mirrored UV layout so N227SR, CIRRUS & SR22T G7 read left-to-right on BOTH sides:
-    #      Zone 1 (V in [0.675, 0.985]): Port Fuselage + Left Vertical Tail (u: nose->tail)
-    #      Zone 2 (V in [0.340, 0.650]): Starboard Fuselage + Right Vertical Tail (u: tail->nose)
-    #      Zone 3 (V in [0.008, 0.320]): Wings, Karman Fairing, Spectra Wingtips, H-Tail
-    # -------------------------------------------------------------------------
     sz = 4096
     u = np.linspace(0.0, 1.0, sz, dtype=np.float32)[None, :]
     v = np.linspace(0.0, 1.0, sz, dtype=np.float32)[:, None]
@@ -59,7 +52,6 @@ def generate_fuselage_livery_textures() -> None:
         ul = (1.0 - u) if flip_u else u
         vl = (v - v0_z) / (v1_z - v0_z)
 
-        # 2024 Cirrus SR22T G7 Xi Carbon sweeping lower obsidian-slate + geometric apex wedge + tail sweep
         slate_curve = (
             0.225
             + 0.014 * smoothstep(0.03, 0.18, ul)
@@ -69,7 +61,6 @@ def generate_fuselage_livery_textures() -> None:
         )
         slate_mask = (1.0 - smoothstep(slate_curve - 0.0024, slate_curve + 0.0024, vl)) * in_z
 
-        # Authentic G7 geometric forward-pointing apex accent spear (seen on real N20GH & N410AS G7 GTS!)
         wedge_top = slate_curve + 0.048 * smoothstep(0.44, 0.79, ul) * (
             1.0 - 0.22 * smoothstep(0.86, 0.98, ul)
         )
@@ -80,7 +71,6 @@ def generate_fuselage_livery_textures() -> None:
             * in_z
         )
 
-        # Vibrant burnt-copper / apex-crimson metallic speed ribbon
         cop_c = slate_curve + 0.024 + 0.034 * smoothstep(0.50, 0.92, ul)
         cop_hw = 0.0125 + 0.0095 * smoothstep(0.42, 0.82, ul) * (
             1.0 - 0.35 * smoothstep(0.88, 0.98, ul)
@@ -91,7 +81,6 @@ def generate_fuselage_livery_textures() -> None:
             * in_z
         )
 
-        # Razor-sharp brushed titanium accent pinstripe along obsidian border
         pin_c = slate_curve + 0.0068
         pin_mask = (
             (1.0 - smoothstep(0.0016, 0.0030, np.abs(vl - pin_c)))
@@ -99,7 +88,6 @@ def generate_fuselage_livery_textures() -> None:
             * in_z
         )
 
-        # Satin-matte anti-glare upper cowling crown panel ahead of windshield (ul 0.03..0.175, vl > 0.385)
         ag_border = 0.392 - 0.018 * smoothstep(0.03, 0.175, ul)
         antiglare_mask = (
             smoothstep(ag_border - 0.0025, ag_border + 0.0025, vl)
@@ -133,7 +121,6 @@ def generate_fuselage_livery_textures() -> None:
         rough = rough * (1.0 - antiglare_mask) + 0.62 * antiglare_mask
         metal = metal * (1.0 - antiglare_mask) + 0.04 * antiglare_mask
 
-        # Subtle realistic turbo exhaust soot plume under lower forward belly
         soot = (
             np.exp(-(((ul - 0.160) / 0.052) ** 2))
             * np.exp(-(((vl - 0.055) / 0.034) ** 2))
@@ -144,7 +131,6 @@ def generate_fuselage_livery_textures() -> None:
         col = col * (1.0 - soot[..., None] * 0.28)
         rough = np.clip(rough + soot * 0.26, 0.11, 0.92)
 
-        # Crisp 4K aerospace panel lines: firewall (ul=0.174), horizontal cowling split (vl=0.238 — cleanly below CIRRUS!)
         seam = np.maximum(
             seam, (1.0 - smoothstep(0.0005, 0.0011, np.abs(ul - 0.174))) * (vl < 0.42) * in_z * 0.82
         )
@@ -157,7 +143,6 @@ def generate_fuselage_livery_textures() -> None:
             * 0.76,
         )
 
-        # Upper cowling oil filler access door + push-latch dimple
         oil_l = (1.0 - smoothstep(0.0005, 0.0010, np.abs(ul - 0.105))) * (vl > 0.315) * (vl < 0.362)
         oil_r = (1.0 - smoothstep(0.0005, 0.0010, np.abs(ul - 0.138))) * (vl > 0.315) * (vl < 0.362)
         oil_t = (1.0 - smoothstep(0.0007, 0.0015, np.abs(vl - 0.362))) * (ul > 0.105) * (ul < 0.138)
@@ -166,7 +151,6 @@ def generate_fuselage_livery_textures() -> None:
             seam, np.maximum(np.maximum(oil_l, oil_r), np.maximum(oil_t, oil_b)) * in_z * 0.68
         )
 
-        # Recessed aft-cowling cooling gill louvers (5 crisp slanted slots on lower cowling cheek!)
         for k_lv in range(5):
             u_lv = 0.125 + k_lv * 0.0074
             lv_slot = (
@@ -177,13 +161,11 @@ def generate_fuselage_livery_textures() -> None:
             )
             louvers = np.maximum(louvers, lv_slot * 0.85)
 
-        # Gull-wing cabin door perimeter seam
         dl = (1.0 - smoothstep(0.0006, 0.0012, np.abs(ul - 0.274))) * (vl > 0.165) * (vl < 0.585)
         dr = (1.0 - smoothstep(0.0006, 0.0012, np.abs(ul - 0.402))) * (vl > 0.165) * (vl < 0.600)
         db = (1.0 - smoothstep(0.0008, 0.0018, np.abs(vl - 0.165))) * (ul > 0.274) * (ul < 0.402)
         seam = np.maximum(seam, np.maximum(dl, np.maximum(dr, db)) * in_z * 0.82)
 
-        # Port-side baggage compartment door + circular key lock dimple + GPU access hatch
         if zone_name == "port":
             bl = (
                 (1.0 - smoothstep(0.0006, 0.0012, np.abs(ul - 0.486))) * (vl > 0.185) * (vl < 0.375)
@@ -201,7 +183,6 @@ def generate_fuselage_livery_textures() -> None:
                 seam, np.maximum(np.maximum(bl, br), np.maximum(bt, bb)) * in_z * 0.76
             )
 
-        # CAPS parachute composite egress cover seam on upper aft turtledeck
         caps_s = (
             (1.0 - smoothstep(0.0006, 0.0013, np.abs(ul - 0.545))) * (vl > 0.48) * (vl < 0.58)
             + (1.0 - smoothstep(0.0006, 0.0013, np.abs(ul - 0.600))) * (vl > 0.48) * (vl < 0.58)
@@ -215,7 +196,6 @@ def generate_fuselage_livery_textures() -> None:
                 (1.0 - smoothstep(0.0005, 0.0011, np.abs(ul - u_st))) * (vl < 0.50) * in_z * 0.34,
             )
 
-        # Flush Dzus / Camloc fasteners along firewall & cowling split + fine tailcone rivet dots
         fy = np.mod(vl * 56.0, 1.0)
         fx = np.mod(ul * 72.0, 1.0)
         f_fw = (
@@ -236,14 +216,11 @@ def generate_fuselage_livery_textures() -> None:
         )
         fasteners = np.maximum(fasteners, np.maximum(f_fw, f_cw))
 
-        # Static port metallic ring & center orifice
         sp_d = np.sqrt(((ul - 0.625) * 2.4) ** 2 + ((vl - 0.280) * 1.0) ** 2)
         seam = np.maximum(
             seam, (1.0 - smoothstep(0.0018, 0.0034, np.abs(sp_d - 0.0080))) * in_z * 0.78
         )
 
-        # --- CRISP RIGHT-READING SDF TYPOGRAPHY ---
-        # 1. Registration `N227SR` on aft pearl-white flank
         reg_v = v0_z + 0.355 * (v1_z - v0_z)
         reg_h = 0.046 * (v1_z - v0_z)
         reg_u = 0.568 if not flip_u else (1.0 - 0.674)
@@ -259,7 +236,6 @@ def generate_fuselage_livery_textures() -> None:
             slant=0.17,
         )
 
-        # 2. `CIRRUS` cleanly ABOVE the cowling split seam & copper stripe on pearl-white upper cheek
         c_v = v0_z + 0.296 * (v1_z - v0_z)
         c_h = 0.028 * (v1_z - v0_z)
         c_u = 0.044 if not flip_u else (1.0 - 0.152)
@@ -275,7 +251,6 @@ def generate_fuselage_livery_textures() -> None:
             slant=0.14,
         )
 
-        # 3. `SR22T G7` in brushed titanium-silver inside the metallic obsidian lower cowling band
         s_v = v0_z + 0.164 * (v1_z - v0_z)
         s_h = 0.022 * (v1_z - v0_z)
         s_u = 0.046 if not flip_u else (1.0 - 0.136)
@@ -291,7 +266,6 @@ def generate_fuselage_livery_textures() -> None:
             slant=0.15,
         )
 
-        # 4. `G7` emblem inside the dark metallic obsidian vertical stabilizer
         g_v = v0_z + 0.725 * (v1_z - v0_z)
         g_h = 0.072 * (v1_z - v0_z)
         g_u = 0.876 if not flip_u else (1.0 - 0.926)
@@ -307,7 +281,6 @@ def generate_fuselage_livery_textures() -> None:
             slant=0.18,
         )
 
-        # 5. `CAPS` warning stencil near aft turtledeck rocket egress hatch
         cp_v = v0_z + 0.455 * (v1_z - v0_z)
         cp_h = 0.016 * (v1_z - v0_z)
         cp_u = 0.556 if not flip_u else (1.0 - 0.592)
@@ -329,9 +302,6 @@ def generate_fuselage_livery_textures() -> None:
     metal = np.maximum(metal, text_silver * 0.84)
     metal = np.maximum(metal, text_copper * 0.68)
 
-    # -------------------------------------------------------------------------
-    # Zone 3 (V in [0.00, 0.33]): WINGS, SPECTRA WINGTIPS, H-TAIL
-    # -------------------------------------------------------------------------
     in_wing = (v < 0.33).astype(np.float32)
     u_clip = np.clip(u, 0.0, 1.0)
     wt_diag = u_clip - (v - 0.14) * 0.44
@@ -339,7 +309,6 @@ def generate_fuselage_livery_textures() -> None:
     wt_copper = (1.0 - smoothstep(0.0085, 0.0135, np.abs(wt_diag - 0.822))) * in_wing
     wt_silver = (1.0 - smoothstep(0.0020, 0.0038, np.abs(wt_diag - 0.840))) * in_wing
 
-    # High-grit dark anti-skid Wing-Walk pad strictly on inboard flat wing root (outboard of Karman fillet!)
     wingwalk = (
         smoothstep(0.156, 0.161, u)
         * (1.0 - smoothstep(0.246, 0.251, u))
@@ -359,7 +328,6 @@ def generate_fuselage_livery_textures() -> None:
         1.0,
     )
 
-    # Flush chrome fuel filler cap + crimson 100LL AVGAS placard ring at u=0.35, v=0.105
     fuel_d = np.sqrt(((u - 0.35) * 1.0) ** 2 + ((v - 0.105) * 1.5) ** 2)
     fuel_cap = (1.0 - smoothstep(0.010, 0.012, fuel_d)) * in_wing
     fuel_ring = (1.0 - smoothstep(0.0014, 0.0026, np.abs(fuel_d - 0.013))) * in_wing
@@ -420,7 +388,6 @@ def generate_fuselage_livery_textures() -> None:
     rough = rough * (1.0 - fuel_cap) + 0.14 * fuel_cap
     metal = metal * (1.0 - fuel_cap) + 0.92 * fuel_cap
 
-    # Wing rib lines, spar seams, oval under-wing inspection plates & flush spar rivet rows
     for u_rib in (0.26, 0.40, 0.54, 0.68, 0.82):
         seam = np.maximum(
             seam, (1.0 - smoothstep(0.00045, 0.0010, np.abs(u - u_rib))) * in_wing * 0.36
@@ -445,7 +412,6 @@ def generate_fuselage_livery_textures() -> None:
             * in_wing
             * 0.32,
         )
-    # Recessed oval wing inspection hatches
     for u_hc in (0.31, 0.47, 0.61, 0.75):
         hd = np.sqrt(((u - u_hc) * 1.2) ** 2 + ((v - 0.168) * 1.9) ** 2)
         seam = np.maximum(
@@ -477,7 +443,6 @@ def generate_fuselage_livery_textures() -> None:
     save_webp(
         col.astype(np.uint8), os.path.join(CIRRUS_TEXTURE_DIR, "fuselage_color.webp"), quality=91
     )
-    # Full 4096x4096 crisp normal map for razor-sharp close-up rivets, fasteners & panel lines!
     save_webp(
         height_to_normal_u8(height, strength=2.8),
         os.path.join(CIRRUS_TEXTURE_DIR, "fuselage_normal.webp"),

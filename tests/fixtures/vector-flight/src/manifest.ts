@@ -1,6 +1,5 @@
 import { speedsFromMps, type TailfinPlugin, type IntegratedMotion } from '@/plugins/sdk';
 
-// A test airframe that can translate independently of its nose and hover over a point.
 const motion: IntegratedMotion = {
   model: 'integrated',
   ...speedsFromMps(0, 320, 500),

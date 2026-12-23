@@ -162,7 +162,6 @@ describe('Cirrus SR22T ISA atmosphere & flight math', () => {
     expect(waypointIndexForRegion('sf-bay')).toBe(4);
     expect(waypointIndexForRegion('open-ocean')).toBe(4);
 
-    // Standing right on waypoint 0 (< 1800 m) excludes it so autopilot picks a different leg.
     const wp0 = GRAND_TOUR_WAYPOINTS[0]!;
     const nextIdx = selectNearestTourWaypoint(wp0.x, wp0.z, 0);
     expect(nextIdx).not.toBe(0);
@@ -260,7 +259,6 @@ describe('Cirrus geographic & Web Mercator tile math', () => {
       expect(rg).toBeLessThanOrEqual(1);
     }
 
-    // hash21CPU wraps integer cell coordinates with period 512.
     expect(hash21CPU(17, 42)).toBeCloseTo(hash21CPU(17 + 512, 42 - 512), 12);
   });
 

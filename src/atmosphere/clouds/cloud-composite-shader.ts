@@ -69,9 +69,6 @@ export function buildCloudCompositeNode(params: {
         cloudMask.mulAssign(aircraftCloudMask(rdW, sceneDist, upsampled.a.oneMinus()));
       });
       const finalT = mix(float(1.0), clamp(upsampled.a, float(0.0), float(1.0)), cloudMask);
-      // Scene alpha records the background fraction under fine foreground
-      // geometry. Attenuate *both* terms, or a sunlit line goes black when
-      // the background becomes an opaque cloud.
       const cloudy = outRgb.mul(finalT).add(crispCloudRgb.mul(cloudMask));
       outRgb.assign(mix(outRgb, cloudy, sceneCol.a));
 
@@ -124,7 +121,6 @@ export function buildCloudCompositeNode(params: {
       );
     });
 
-    // Sample transient light after cloud history so a return stroke never ghosts into the next frame.
     If(u.uLightningIntensity.greaterThan(0.0005).and(sceneDist.greaterThan(124)), () => {
       const delta = u.uLightningPos.sub(u.uCameraPos);
       const angular = dot(rdW, normalize(delta)).max(0);

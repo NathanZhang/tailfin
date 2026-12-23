@@ -31,9 +31,7 @@ export function resolveLocale(languages: readonly string[]): Locale {
       }
       if (locale.language === 'pt') return 'pt-BR';
       if (isLocale(locale.language)) return locale.language;
-    } catch {
-      // Embedded webviews can report a malformed first preference.
-    }
+    } catch {}
   }
   return 'en';
 }

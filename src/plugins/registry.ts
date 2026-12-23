@@ -44,7 +44,6 @@ function checkCovers(plugin: string, scope: 'rider' | 'vehicle', covers: RiderSp
   }
 }
 
-/** One explicit composition point. Modules and GLBs stay cold until their entry is selected. */
 export function registerPlugins<const P extends readonly TailfinPlugin[]>(...plugins: P) {
   type Vehicles = EntryIds<P[number], 'vehicles'>;
   type Riders = EntryIds<P[number], 'riders'>;

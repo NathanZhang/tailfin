@@ -282,7 +282,6 @@ export function heatShield(bag: DisposableBag, mat: THREE.MeshStandardMaterial) 
   mat.envMapIntensity = 0.396;
 }
 
-/** Packed dent height, clear-coat roughness and bare metal for the carrier. */
 export function duralumin(bag: DisposableBag, mat: THREE.MeshStandardMaterial) {
   const { ctx: c, texture } = createPaint(2048, 576, bag);
   texture.colorSpace = THREE.NoColorSpace;

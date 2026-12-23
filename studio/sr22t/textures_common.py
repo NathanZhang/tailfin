@@ -59,7 +59,6 @@ def height_to_normal_u8(h: np.ndarray, strength: float = 3.0) -> np.ndarray:
     return out.astype(np.uint8)
 
 
-# Crisp aviation geometric vector glyph strokes in normalized [0..1] x [0..1] (bottom-up Y)
 VECTOR_GLYPHS: dict[str, list[tuple[float, float, float, float]]] = {
     "N": [(0.08, 0.02, 0.08, 0.96), (0.08, 0.96, 0.92, 0.02), (0.92, 0.02, 0.92, 0.96)],
     "2": [

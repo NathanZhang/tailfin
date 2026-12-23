@@ -11,7 +11,6 @@ export function playThunderBurst(
   const { ctx, compressor, brownBuffer, pinkBuffer } = graph;
   const now = ctx.currentTime;
   const level = (0.49 + 0.9 * proximity) * (cabin ? 0.78 : 1);
-  // The wavefront arrives from different sections of the channel. The crack is narrow and directional, the rolling tail much wider.
   function peal(
     delay: number,
     duration: number,

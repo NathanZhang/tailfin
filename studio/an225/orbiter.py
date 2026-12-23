@@ -6,7 +6,6 @@ from _shared.airframe import TAU, group, interp, subdivide
 from assembly import SADDLE, SIDES, Buran, Mriya, glazing, lathe, seam, skin_uv
 from planes import delta
 
-# Half breadth, upper contour, lower contour, maximum beam and keel exponent.
 FRAMES = [
     (0, 0.05, 2.33, 2.228, 2.29, 2),
     (0.058, 0.376, 2.521, 2.055, 2.311, 2),
@@ -90,7 +89,6 @@ def pane(body, side, start, end):
 
 
 def thruster(body, project, reverse=False):
-    # Project the lip and bore separately onto the doubly curved forebody.
     prev = None
     for r, inset, finish in [
         (1, 0.011, "Carbon"),
@@ -175,7 +173,6 @@ def payload_bay(body):
 
 def vent(body, point, radius, side=0):
     x, y, s = point
-    # A worn metallic lip, refractory collar and a recessed throat.
     for a, b, u, v, mat in [
         (-0.051, 0.004, 1.132, 1.11, "Composite"),
         (0.004, 0.017, 1.089, 1.001, "Steel"),
@@ -190,8 +187,6 @@ def vent(body, point, radius, side=0):
 
 
 def pod(body, side):
-    # The aft face slopes away from the fin root. Four port openings face
-    # laterally and two face aft on either side of orbiter 1K.
     outline = [
         (2.736, 4.441),
         (2.707, 4.631),

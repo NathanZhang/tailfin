@@ -20,18 +20,9 @@ from mesh_helpers import (
 
 
 def build_fuselage_and_cowling() -> tuple[bmesh.types.BMesh, bmesh.types.BMesh]:
-    # =========================================================================
-    # 1. PINCH-FREE SUBD LEVEL 2 FUSELAGE HULL + FLUSH-SILL PANORAMIC WINDSHIELD
-    #    + GULL-WING DOOR WINDOWS + SWEPT G7 TEARDROP REAR CABIN WINDOWS
-    # =========================================================================
     bm_hull = bmesh.new()
     bm_glass = bmesh.new()
 
-    # 36-radial quad cage -> SubD Level 2 yields 144 ultra-silky radial samples!
-    # k = min(j, 36-j) in 0..18 (each step = 10 deg):
-    #   k in 0..5   (0..50 deg):  Panoramic One-Piece Windshield span (continuous roof crown k=0..3!)
-    #   k == 5..6   (50..60 deg): Smoothly raked diagonal A-pillar (ZERO T-junction staircase kink!)
-    #   k in 4..8   (40..80 deg): Gull-wing Door Window & Swept Teardrop Rear Window
     N_TH = 36
     base_thetas = [2.0 * math.pi * j / N_TH for j in range(N_TH)]
 
@@ -43,24 +34,19 @@ def build_fuselage_and_cowling() -> tuple[bmesh.types.BMesh, bmesh.types.BMesh]:
         (-2.12, "nose", 0.0),
         (-1.86, "nose", 0.0),
         (-1.64, "nose", 0.0),
-        # Panoramic Windshield bay (4 smooth rows: i = 7..10, z = -1.52 -> -0.78)
         (-1.52, "ws", 0.00),
         (-1.27, "ws", 0.33),
         (-1.02, "ws", 0.67),
         (-0.78, "ws", 1.00),
-        # Dedicated A-pillar / header transition support ring
         (-0.71, "apil", 0.0),
-        # Gull-wing Door Window bay (i = 12..15, z = -0.64 -> +0.16)
         (-0.64, "door", 0.00),
         (-0.37, "door", 0.33),
         (-0.10, "door", 0.67),
         (0.16, "door", 1.00),
-        # Swept Teardrop Rear Cabin Window bay (i = 16..19, z = +0.25 -> +1.04)
         (0.25, "rear", 0.00),
         (0.51, "rear", 0.33),
         (0.78, "rear", 0.67),
         (1.04, "rear", 1.00),
-        # Fastback turtledeck -> graceful tailcone ending cleanly inside rudder lower heel
         (1.24, "tail", 0.0),
         (1.58, "tail", 0.0),
         (2.02, "tail", 0.0),
@@ -81,7 +67,6 @@ def build_fuselage_and_cowling() -> tuple[bmesh.types.BMesh, bmesh.types.BMesh]:
         th_out = th
 
         if tag == "ws":
-            # Sweeping wraparound panoramic windshield sill & gracefully arched upper canopy bow
             k_frac = min(1.0, k / 5.0)
             sweep_amp = 0.20 * (1.0 - zt) + 0.075 * zt
             if k <= 5:
@@ -89,7 +74,6 @@ def build_fuselage_and_cowling() -> tuple[bmesh.types.BMesh, bmesh.types.BMesh]:
             elif k < 11:
                 fade = 1.0 - (k - 5.0) / 6.0
                 z_out += sweep_amp * (fade * fade * (3.0 - 2.0 * fade))
-            # Gently narrow upper corner k=5 at zt->1 so windshield arch curves naturally without pinching!
             if k == 5:
                 th_mag = base_thetas[5] - 0.075 * (zt**1.4)
                 th_out = th_mag if side_sgn > 0 else (2.0 * math.pi - th_mag)
@@ -97,11 +81,9 @@ def build_fuselage_and_cowling() -> tuple[bmesh.types.BMesh, bmesh.types.BMesh]:
             if k <= 5:
                 z_out += 0.07 * ((k / 5.0) ** 1.55)
         elif tag == "door" and 3 <= k <= 8:
-            # Raked forward A-pillar parallel edge on door window front (zt -> 0)
             raked_shift = -0.075 * (1.0 - zt) * (1.0 - (k - 3.0) / 5.0)
             z_out += raked_shift
         elif tag == "rear" and 3 <= k <= 8:
-            # Authentic sleek horizontal teardrop rear passenger window (matches EC-ONS & N433CA!)
             u_win = (k - 3.0) / 5.0
             t_top = base_thetas[3] + 0.36 * (zt**1.25)
             t_bot = base_thetas[8] - 0.16 * (zt**1.40)
@@ -125,8 +107,8 @@ def build_fuselage_and_cowling() -> tuple[bmesh.types.BMesh, bmesh.types.BMesh]:
             ):
                 win_cell[i][j] = True
 
-    cabin_i0 = 6  # z = -1.68 firewall
-    cabin_i1 = 20  # z = +1.14 rear cabin bulkhead
+    cabin_i0 = 6
+    cabin_i1 = 20
     zt_cache = [[eval_curvilinear_zt(i, j) for j in range(N_TH)] for i in range(n_z)]
 
     outer_grid = [[None] * N_TH for _ in range(n_z)]
@@ -218,7 +200,6 @@ def build_fuselage_and_cowling() -> tuple[bmesh.types.BMesh, bmesh.types.BMesh]:
                             )
                         ).material_index = 1
 
-    # Recessed dark metallic spinner backing bulkhead at z = -2.765 -> ZERO blue sky slit behind spinner!
     vc_nose = bm_hull.verts.new(rt_to_bl(0.0, 0.02, -2.765))
     for j in range(N_TH):
         jn = (j + 1) % N_TH
@@ -263,7 +244,6 @@ def build_fuselage_and_cowling() -> tuple[bmesh.types.BMesh, bmesh.types.BMesh]:
     bmesh.ops.recalc_face_normals(bm_glass, faces=bm_glass.faces)
     bm_glass = apply_subsurf_to_bmesh(bm_glass, levels=2, boundary_smooth="ALL")
 
-    # Delicate flush-bonded 9 mm perimeter window seal ribbon (matches real composite Cirrus glazing!)
     bm_gasket = bmesh.new()
     bm_glass.edges.ensure_lookup_table()
     bm_glass.verts.ensure_lookup_table()
@@ -308,14 +288,7 @@ def build_fuselage_and_cowling() -> tuple[bmesh.types.BMesh, bmesh.types.BMesh]:
 
     bm_fuse = bm_hull
 
-    # =========================================================================
-    # 2. INTEGRATED 2024 CIRRUS SR22T G7 COWLING DETAILS (Matches Real N20GH!):
-    #    - Flush Spinner Backing Collar + Sleek Molded Front Oval/Kidney Cooling Inlets
-    #    - Lower-Cheek Turbo NACA Scoop + Chin Intercooler Intake + Heat-Blued Exhausts
-    #    - Slender Raked Whip Roof Antenna + GPS Teardrop Puck + Flush Door Paddle Latches
-    # =========================================================================
     bm_cowl = bmesh.new()
-    # Recessed dark spinner backing collar ensuring 0.000 sky gap behind spinner backplate
     add_cyl_rt(
         bm_cowl,
         Vector((0.0, 0.02, -2.772)),
@@ -327,7 +300,6 @@ def build_fuselage_and_cowling() -> tuple[bmesh.types.BMesh, bmesh.types.BMesh]:
     )
 
     for sx in (-1.0, 1.0):
-        # Flush-molded G7 twin oval/kidney cylinder-cooling intakes seamlessly blended into nose bowl
         lip_stations = [
             (-2.722, 0.295, 0.024, 0.112, 0.066),
             (-2.685, 0.318, 0.024, 0.124, 0.072),
@@ -348,7 +320,6 @@ def build_fuselage_and_cowling() -> tuple[bmesh.types.BMesh, bmesh.types.BMesh]:
             bm_cowl, lip_rings, mat_idx=0, cap_start=False, cap_end=True, uv_fn=uv_fuselage_livery
         )
 
-        # Deep recessed dark composite intake throat sitting cleanly inside molded nose bowl
         duct_rings = []
         for zs, xc, yc, rx, ry in [
             (-2.728, 0.295, 0.024, 0.102, 0.058),
@@ -370,7 +341,6 @@ def build_fuselage_and_cowling() -> tuple[bmesh.types.BMesh, bmesh.types.BMesh]:
         for dy_v in (-0.018, 0.0, 0.018):
             add_box_rt(bm_cowl, sx * 0.296, 0.024 + dy_v, -2.710, 0.152, 0.0036, 0.016, mat_idx=2)
 
-        # Lower-front cowling cheek NACA turbo intercooler duct
         add_box_rt(
             bm_cowl,
             sx * 0.382,
@@ -384,7 +354,6 @@ def build_fuselage_and_cowling() -> tuple[bmesh.types.BMesh, bmesh.types.BMesh]:
             bevel_w=0.006,
         )
 
-        # Twin hollow heat-tinted turbo exhaust stacks (`Mat_ExhaustMetal`, mat_idx=5) exiting lower cowl recess
         add_box_rt(bm_cowl, sx * 0.170, -0.435, -1.96, 0.098, 0.032, 0.28, mat_idx=1, bevel_w=0.008)
         ex_p0 = Vector((sx * 0.160, -0.398, -2.08))
         ex_p1 = Vector((sx * 0.184, -0.510, -1.78))
@@ -401,7 +370,6 @@ def build_fuselage_and_cowling() -> tuple[bmesh.types.BMesh, bmesh.types.BMesh]:
             cap=True,
         )
 
-    # Sleek lower chin oil-cooler intake scoop right beneath spinner (matches Front View!)
     chin_rings = []
     for zs, w_c, y_top_c, y_bot_c in [
         (-2.72, 0.105, -0.195, -0.280),
@@ -441,7 +409,6 @@ def build_fuselage_and_cowling() -> tuple[bmesh.types.BMesh, bmesh.types.BMesh]:
                 lp[uv_c].uv = uv_fuselage_livery(bl_to_rt(lp.vert.co), face_cx)
     merge_bmesh(bm_fuse, bm_cowl)
 
-    # Authentic Cirrus G7 Roof Antennas (twin GPS shark-fin pucks above cabin + single 45-deg swept VHF whip!)
     for sx_gps in (-0.065, 0.065):
         _, _, yt_g, _, _, _ = interp_fuse_station(-0.46)
         add_box_rt(
@@ -466,7 +433,6 @@ def build_fuselage_and_cowling() -> tuple[bmesh.types.BMesh, bmesh.types.BMesh]:
         segs=8,
         mat_idx=0,
     )
-    # Ventral transponder blade antenna
     add_box_rt(
         bm_fuse,
         0.0,
@@ -480,13 +446,11 @@ def build_fuselage_and_cowling() -> tuple[bmesh.types.BMesh, bmesh.types.BMesh]:
         bevel_w=0.002,
     )
 
-    # Recessed oval flush gull-wing door paddle latches + streamlined boarding step stirrups + wing tie-downs
     for sx in (-1.0, 1.0):
         add_box_rt(bm_fuse, sx * 0.665, 0.165, -0.02, 0.014, 0.036, 0.125, mat_idx=1, bevel_w=0.006)
         add_box_rt(
             bm_fuse, sx * 0.672, 0.165, -0.015, 0.009, 0.018, 0.092, mat_idx=2, bevel_w=0.003
         )
-        # Boarding step leg + oval non-slip foot stirrup anchored cleanly inside lower aft belly
         add_cyl_rt(
             bm_fuse,
             Vector((sx * 0.28, -0.35, 1.04)),

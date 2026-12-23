@@ -28,8 +28,6 @@ import {
 const LAYERS = SURFACE_GRID ** 2;
 const STRIDE = SURFACE_SIZE ** 2 * 4;
 
-/** RGBA stores water, lamps, bridge deck and shore distance. Only newly
- * uncovered array layers need uploading when the aircraft crosses a tile. */
 export function createSurfaceMap() {
   const data = new Uint8Array(STRIDE * LAYERS);
   const atlas = new THREE.DataArrayTexture(data, SURFACE_SIZE, SURFACE_SIZE, LAYERS);
@@ -69,9 +67,7 @@ export function createSurfaceMap() {
         atlas.needsUpdate = true;
       },
     );
-  } catch {
-    // Optional source. An unavailable worker leaves the alpha channel empty.
-  }
+  } catch {}
 
   function setOrigin({ lat, lon }: { lat: number; lon: number }) {
     projection = surfaceProjection(lat, lon);

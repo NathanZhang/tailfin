@@ -4,15 +4,10 @@ const policy = storageCatalog.tiles;
 export type TileCacheKind = 'dem' | 'sat';
 
 function buildCacheUrl(kind: TileCacheKind, z: number, x: number, y: number): string {
-  // Old satellite keys can hold a successful response with a no-coverage image.
   const layer = kind === 'sat' ? 'sat-native' : kind;
   return `${policy.origin}/${layer}/${z}/${x}/${y}`;
 }
 
-/**
- * Persistent Web Cache Storage tile blob cache with bounded eviction and silent fallback
- * when Cache Storage is unavailable (Node, private browsing, or quota rejection).
- */
 export class TileDiskCache {
   private cachePromise: Promise<Cache | null> | null = null;
   private disabled = false;
@@ -34,7 +29,6 @@ export class TileDiskCache {
     return (this.cachePromise ??= this.open());
   }
 
-  /** Read the byte header lazily. Older cached tiles may only have a Blob size. */
   async usage(signal: AbortSignal): Promise<{ count: number; bytes: number } | null> {
     try {
       const cache = await this.getCache();
@@ -61,7 +55,6 @@ export class TileDiskCache {
     }
   }
 
-  // Other application data and caches on the same origin belong to different owners.
   clear(): Promise<boolean> {
     return (this.clearing ??= (async () => {
       try {
@@ -119,9 +112,7 @@ export class TileDiskCache {
         this.writesSincePrune = 0;
         await this.pruneExcessEntries(cache);
       }
-    } catch {
-      // Silently ignore QuotaExceededError / private-mode storage rejections.
-    }
+    } catch {}
   }
 
   private async pruneExcessEntries(cache: Cache): Promise<void> {
@@ -138,7 +129,6 @@ export class TileDiskCache {
         }
       }
     } catch {
-      // Ignore cleanup errors on restricted storage contexts.
     } finally {
       this.pruning = false;
     }

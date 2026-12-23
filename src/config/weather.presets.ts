@@ -37,7 +37,6 @@ export const TIME_OF_DAY_PRESETS: readonly TimeOfDayPresetSpec[] = [
   { id: 'night', label: 'Night', sunElevation: SOLAR_MIN_DEG, sunAzimuth: 278 },
 ] as const;
 
-// aerialExtinction is in m^-1 (~0.72x clear-alpine's 6.8e-6 m^-1 for crystal-clear high-visibility sky)
 export const SKY_CLEAR_STYLE: Readonly<WeatherStyle> = {
   cloudBase: 3200,
   cloudTop: 6800,

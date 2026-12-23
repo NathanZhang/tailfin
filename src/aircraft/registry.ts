@@ -21,7 +21,6 @@ interface AircraftModule<Id extends AircraftId> {
   bindControls(root: THREE.Object3D): (input: AircraftRigUpdateInput) => void;
 }
 
-/** Keep assembly, avionics and texture code out of the startup bundle. */
 export const AIRCRAFT_MODULES: { readonly [Id in AircraftId]: AircraftModule<Id> } = {
   ...pluginModules,
   'c-17': {

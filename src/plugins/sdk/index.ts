@@ -45,7 +45,6 @@ export interface LocalizedText {
   readonly [locale: string]: string;
 }
 
-/** One exterior photo, or both exterior and first-person photos of a specific pairing. */
 export interface FlightPhotos {
   readonly exterior: string;
   readonly cockpit: string;
@@ -56,12 +55,9 @@ export type PairingArt =
 type Covers = Readonly<Record<string, PairingArt>>;
 
 export interface LiverySpec {
-  /** Unique within a vehicle. The first entry is the factory finish. */
   readonly id: string;
   readonly name: LocalizedText;
-  /** Optional unoccupied views. Pair-specific photos belong to the vehicle or rider's covers. */
   readonly photos?: FlightPhotos;
-  /** A pair of sRGB swatches for the hangar. */
   readonly colors: readonly [string, string];
 }
 
@@ -73,7 +69,6 @@ export interface VehicleSpec {
   readonly aliases?: readonly string[];
   readonly span: number;
   readonly art: string;
-  /** Optional photos keyed by rider ID. A rider can override its own pairing. */
   readonly covers?: Covers;
   readonly assets: ModelAsset;
   readonly motion: FlightProfile;
@@ -82,7 +77,6 @@ export interface VehicleSpec {
   readonly audio: AudioProfile;
   readonly shadowHalfExtentM: number;
   readonly seat?: string;
-  /** Set false to reserve the seat without exposing or loading crew. */
   readonly ridersEnabled?: boolean;
   readonly liveries?: readonly LiverySpec[];
   readonly primary?: {
@@ -96,7 +90,6 @@ export interface VehicleSpec {
 export interface RiderSpec {
   readonly name: LocalizedText;
   readonly seats: readonly string[];
-  /** Optional in-flight photos keyed by vehicle ID. The hangar can also render the pair locally. */
   readonly covers?: Covers;
   readonly assets: ModelAsset;
   load(): Promise<{ createRider(context: RiderContext): Rider }>;
@@ -109,48 +102,37 @@ export interface TailfinPlugin {
   readonly riders: Readonly<Record<string, RiderSpec>>;
 }
 
-/** Local motion in addition to the flight pose. A vehicle writes this before its rider is evaluated. */
 export interface SeatMotion {
   readonly pitchRad: number;
   readonly bankRightRad: number;
-  /** Normal acceleration at the cushion in g, positive when the rider is pressed into the seat. */
   readonly heaveG: number;
-  /** Anticipation of an impulse, from relaxed (0) to braced (1). */
   readonly brace?: number;
 }
 
-/** The seat origin is the surface of the cushion under the pelvis. A rider faces -Z, with +Y up. */
 export interface Seat {
   readonly anchor: Object3D;
-  /** Keep the calibrated instrument sightline when the pilot changes. */
   readonly fixedSightline?: boolean;
-  /** Torso inclination to reach forward-mounted flight controls, leaving both hips seated. */
   readonly forwardLeanRad?: number;
   readonly motion?: SeatMotion;
-  /** The grip's local +Y points up through the thumb. Local −Z points from the wrist to the knuckles. */
   readonly leftGrip: Object3D;
   readonly rightGrip: Object3D;
   readonly leftStep: Object3D;
   readonly rightStep: Object3D;
-  /** Vehicle-owned tack may be removed or stowed when the saddle is empty. */
   setOccupied?(occupied: boolean): void;
 }
 
 export interface VehiclePose {
-  /** One shared gesture clock for the seat, controls and rider. Positive bearing looks right. */
   readonly greeting?: { readonly progress: number; readonly bearingRad: number };
   readonly dt: number;
   readonly elapsed: number;
   readonly weather: WeatherPreset;
   readonly cameraMode: CameraMode;
   readonly speedMps: number;
-  /** Normalised deployment fractions after the motion and gear steps. */
   readonly flapsActual?: number;
   readonly gearActual?: number;
   readonly gLoad?: number;
   readonly verticalSpeedMps: number;
   readonly pitchRad: number;
-  /** Measured over the last simulation step. Positive rotates the nose up. */
   readonly pitchRateRadS?: number;
   readonly bankRightRad: number;
   readonly throttle: number;
@@ -170,11 +152,9 @@ export interface VehicleContext {
   readonly sampleElevation: (x: number, z: number) => number;
 }
 
-/** Scene-space effects live outside the model. Step returns true on a camera cut. */
 export interface ActionController {
   readonly world: Object3D;
   readonly following: boolean;
-  /** Optional lens aperture. Set the tracking camera's focus distance in metres. */
   readonly fStop?: number | undefined;
   readonly climbM?: number;
   readonly shadowFocus?: Vector3 | undefined;
@@ -202,11 +182,8 @@ export interface Vehicle {
   readonly root: Object3D;
   readonly exterior: Object3D;
   readonly seat?: Seat;
-  /** Return a setter for this particular exterior. Preview materials must be isolated from flight. */
   bindLivery?(exterior: Object3D, bag: DisposableBag, preview: boolean): (id: string) => void;
-  /** Attached eye in the model hierarchy. The host samples it after the pose. */
   readonly eye?: Object3D;
-  /** Optional subject for the portrait shot with an empty seat. */
   readonly soloPortrait?: { readonly focus: Object3D; readonly distanceM: number };
   readonly action?: VehicleAction;
   readonly sound?: VehicleSound;
@@ -226,9 +203,7 @@ export interface RiderContext {
 
 export interface Rider {
   readonly canWave?: boolean;
-  /** Optional first-person camera origin in the animated hierarchy. Look direction stays under user control. */
   readonly eye?: Object3D;
-  /** Called once after attachment if no flight pose has been sampled yet. */
   mount?(): void;
   readonly root: Object3D;
   animate(pose: VehiclePose): void;

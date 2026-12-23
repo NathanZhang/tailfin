@@ -43,7 +43,6 @@ const TAU = 2 * Math.PI;
 const LINES = 13.7;
 const SKIRT = 6.52;
 
-// Section runs from the reinforced skirt up the bowed shoulder and back down to the vent.
 const profile = [
   [1, 0],
   [1.004, 0.077],
@@ -69,8 +68,6 @@ const profile = [
 type Pose = 'closed' | 'whipping' | 'reefed' | 'full' | 'ruffled' | 'spent';
 type Point = [number, number, number];
 
-// The narrow sleeve still contains the entire canopy. Large, slack pleats
-// travel along its length before the suspension lines pull the skirt round.
 function opening(pose: 'closed' | 'whipping' | 'reefed', a: number, t: number): Point {
   const caught = pose === 'reefed';
   const phase = pose === 'whipping' ? 2.72 : 0;
@@ -199,7 +196,6 @@ function ribbons(count: number, segment: (index: number) => [Point, Point]) {
   return geometry;
 }
 
-// Both meshes use the same skirt points, down to the flutter of individual seams.
 function suspension(pose: Pose) {
   return ribbons(GORES, (i) => {
     const a = (i * TAU) / GORES;
@@ -217,8 +213,6 @@ function rigged(bag: DisposableBag, shape: (pose: Pose) => THREE.BufferGeometry)
   return geo;
 }
 
-// Four webbing straps, one draw. Relative targets move just the apex along
-// the three local axes to meet the riser as the pallet rocks beneath it.
 function bridle(bag: DisposableBag) {
   const geo = bag.track(
     ribbons(4, (i) => [
@@ -272,8 +266,6 @@ function clothTexture(bag: DisposableBag) {
   return texture;
 }
 
-// Project a minimum ribbon width and conserve coverage instead of letting a subpixel
-// cylinder flicker between bright and absent fragments as the camera moves.
 function cordMaterial(bag: DisposableBag, radius: number, extinction: THREE.Node<'float'>) {
   const material = bag.track(
     new THREE.MeshBasicNodeMaterial({
@@ -282,8 +274,6 @@ function cordMaterial(bag: DisposableBag, radius: number, extinction: THREE.Node
       side: THREE.DoubleSide,
       forceSinglePass: true,
       color: 0xb0aa94,
-      // RGB is premultiplied by coverage via blending. Retain the fraction of the
-      // background still visible to the later, lower-resolution cloud pass.
       blending: THREE.CustomBlending,
       blendSrc: THREE.SrcAlphaFactor,
       blendDst: THREE.OneMinusSrcAlphaFactor,
@@ -304,8 +294,6 @@ function cordMaterial(bag: DisposableBag, radius: number, extinction: THREE.Node
     coverage.assign(float(radius).div(width));
     return positionLocal.add(side.mul(uv().x).mul(width));
   })();
-  // The transparent ribbons do not write depth. Attenuate their coverage
-  // before compositing, otherwise cords can outlast the load inside a cloud.
   material.opacityNode = coverage
     .mul(smoothstep(float(0.084), float(0.992), abs(uv().x)).oneMinus())
     .mul(exp(length(positionView).mul(extinction)));
@@ -325,8 +313,6 @@ function ripstop(bag: DisposableBag, weave: THREE.Texture, print: THREE.Texture,
       sheenColor: 0xc6bb8c,
     }),
   );
-  // One mark on each shoulder. The UVs follow the same gores through every
-  // fold, with the weave and panel seams visible through the ink.
   const coord = uv();
   const u = coord.x
     .negate()
@@ -428,7 +414,6 @@ export function parachutes(bag: DisposableBag) {
       anchor.toArray(webbing.morphTargetInfluences);
     }
     function detail(distance: number, projectedHeight: number) {
-      // Both meshes sample the same folds and UVs, including the collapsed pose.
       dome.geometry = projectedHeight < 0.003 ? distant : fabric;
       lines.visible = distance < 820;
     }

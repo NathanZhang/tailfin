@@ -1,4 +1,3 @@
-/** Optional human rig convention. Socket joints mark the palm grip and sole, not the wrist and ankle. */
 export const digits = ['Little', 'Ring', 'Middle', 'Index', 'Thumb'] as const;
 export const bipedJoints = [
   'Pelvis',

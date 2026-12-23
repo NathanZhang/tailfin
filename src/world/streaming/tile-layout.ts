@@ -77,8 +77,6 @@ export function detailProfile(altitude: number, frameWidth = Infinity): DetailPr
       : HIGH;
 }
 
-// Mercator tiles shrink toward the poles. Bound each active working set by the
-// atlas resolution so streaming never evicts its own high-latitude coverage.
 export function tileLayout(geo: GeoTransform, profile: DetailProfile) {
   const fit = (span: number, tileCount: number, ceiling: number) =>
     Math.min(ceiling, Math.floor(Math.log2(tileCount / (span * geo.normPerMeter))));

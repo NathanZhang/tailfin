@@ -12,7 +12,6 @@ interface LanguageOptions {
 
 interface Selection {
   choice: LanguageChoice;
-  // Only a deliberate picker action needs persistence and a result for the dialog.
   finish?: (stored: boolean) => void;
 }
 
@@ -101,7 +100,6 @@ export async function createLanguageSession({
   }
 
   function syncBrowser() {
-    // Keep the picker's completion callback across superseded language downloads.
     return activate(pending ? { ...pending } : { choice: 'auto' });
   }
 

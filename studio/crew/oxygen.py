@@ -13,7 +13,6 @@ def mask(actor):
     shell = actor.polymer
     seal = actor.seal
     silver = color("898e85")
-    # Mouth cup to tapered nose bridge. Front and rear walls have different radii.
     sections = [
         (0, 1.566, 0.034, 0.168, 0.100),
         (1, 1.58, 0.051, 0.186, 0.079),
@@ -117,7 +116,6 @@ def mask(actor):
         disc(shell, p - normal * 0.009, normal, 0.0235, 0.019, GRAPHITE, bone, 24)
         disc(actor.metal, p, normal, 0.0237, 0.007, ALLOY, bone, 24)
 
-    # Uniformly spaced rings share the guide tangents, even on a deep bend.
     def cubic(t):
         u = 1 - t
         return (

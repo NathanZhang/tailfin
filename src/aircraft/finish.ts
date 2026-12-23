@@ -53,7 +53,6 @@ function parseMark(field: Mark, raw: unknown): Marking {
   if (!isRecord(raw) || typeof raw['visible'] !== 'boolean' || typeof raw['text'] !== 'string')
     return CREATOR[field];
   const text = raw['text'];
-  // Never turn an invalid handle into somebody else's visible account.
   if (!validMark(field, text)) return { visible: false, text: '' };
   return { visible: raw['visible'], text: cleanMark(field, text) };
 }

@@ -26,10 +26,6 @@ def add_landing_gear_and_finalize(
     nodes: dict[str, bpy.types.Object],
     scene: bpy.types.Scene,
 ) -> None:
-    # =========================================================================
-    # 5. AUTHENTIC CIRRUS G7 LANDING GEAR + SHARK-NOSED SUBD TEARDROP WHEEL PANTS
-    #    + BERINGER BRAKES + 5-GROOVE AVIATION TIRES (EXACT BOTTOM y = -1.180 m!)
-    # =========================================================================
     def add_wheel_pant_and_tire(
         cx: float,
         axle_y: float,
@@ -81,7 +77,6 @@ def add_landing_gear_and_finalize(
             )
         add_loft_rings(bm_t, t_rings, mat_idx=4, cap_start=True, cap_end=True)
 
-        # Machined Beringer wheel hub & crimson dual-piston brake caliper
         add_cyl_rt(
             bm_t,
             Vector((cx - tire_w * 0.52, axle_y, cz)),
@@ -125,11 +120,10 @@ def add_landing_gear_and_finalize(
             )
         merge_bmesh(bm_fuse, bm_t)
 
-        # Sleek Low-Drag Pointed-Tail Teardrop Wheel Pant hugging tire tightly (only bottom ~20% tire visible!)
         bm_wp = bmesh.new()
         py_center = axle_y + 0.032
         p_stations = [
-            (-0.42, 0.05, 0.06, -0.012),  # Rounded aerodynamic nose cap
+            (-0.42, 0.05, 0.06, -0.012),
             (-0.36, 0.56, 0.58, -0.006),
             (-0.22, 0.90, 0.92, 0.000),
             (-0.04, 1.00, 1.00, 0.004),
@@ -137,7 +131,7 @@ def add_landing_gear_and_finalize(
             (0.34, 0.66, 0.68, 0.010),
             (0.52, 0.36, 0.38, 0.014),
             (0.66, 0.14, 0.16, 0.018),
-            (0.72, 0.03, 0.04, 0.020),  # Sleek long pointed tailcone fairing!
+            (0.72, 0.03, 0.04, 0.020),
         ]
         n_wp = 20
         p_rings = []
@@ -186,8 +180,6 @@ def add_landing_gear_and_finalize(
                 lp[uv_wp].uv = uv_wheel_pant(bl_to_rt(lp.vert.co), cz, pant_l, axle_y, pant_h)
         merge_bmesh(bm_fuse, bm_wp)
 
-    # Nose Gear: Forward-raked (~38 deg, matching AFM Figure 1-1 & EC-ONS!) streamlined strut fairing
-    # Exact tire bottom: axle_y (-1.015) - tire_r (0.165) = -1.180 m!
     add_wheel_pant_and_tire(
         0.0,
         -1.015,
@@ -249,8 +241,6 @@ def add_landing_gear_and_finalize(
         )
     merge_bmesh(bm_fuse, bm_ng)
 
-    # Main Landing Gear: Exact 2.80 m track (x = +-1.40 m), z = -0.16 m under wing spar (matches AFM Figure 1-1!)
-    # Exact tire bottom: axle_y (-0.990) - tire_r (0.190) = -1.180 m!
     for sx in (-1.0, 1.0):
         add_wheel_pant_and_tire(
             sx * 1.40,
@@ -290,7 +280,6 @@ def add_landing_gear_and_finalize(
             bm_mlg, leg_rings, mat_idx=0, cap_start=True, cap_end=True, uv_fn=uv_pearl_white
         )
 
-        # Flush upper wing-belly intersection cuff fairing
         rf_rings = []
         for dz_rf, rx_rf, ry_rf in [
             (-0.20, 0.016, 0.012),
@@ -315,7 +304,6 @@ def add_landing_gear_and_finalize(
             bm_mlg, rf_rings, mat_idx=0, cap_start=True, cap_end=True, uv_fn=uv_pearl_white
         )
 
-        # Smooth ankle intersection cuff blending onto top-inboard shoulder of main wheel pant
         ak_rings = []
         for ty_a, rx_a, rz_a in [(0.00, 0.048, 0.140), (0.05, 0.040, 0.120), (0.11, 0.032, 0.098)]:
             ak_rings.append(
@@ -341,7 +329,6 @@ def add_landing_gear_and_finalize(
                 lp[uv_ml].uv = uv_pearl_white(bl_to_rt(lp.vert.co))
         merge_bmesh(bm_fuse, bm_mlg)
 
-    # Finalize `Fuselage_Body` & `Canopy_Glass`
     bmesh.ops.remove_doubles(bm_fuse, verts=bm_fuse.verts, dist=1e-4)
     bmesh.ops.recalc_face_normals(bm_fuse, faces=bm_fuse.faces)
     mesh_fuse = bpy.data.meshes.new("Fuselage_Body")

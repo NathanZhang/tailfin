@@ -32,7 +32,6 @@ def build_screens_yokes_throttle(
     mat_carbon = mats["carbon"]
     mat_accent_red = mats["accent_red"]
 
-    # --- Dual 14-inch G1000 NXi Display Quads (`MFD_PFD_Screen`, `MFD_Nav_Screen` — EXACT [0,1]x[0,1] UVs!) ---
     def build_g1000_screen(name: str, cx: float, mat: bpy.types.Material) -> bpy.types.Object:
         bm_s = bmesh.new()
         uv_s = bm_s.loops.layers.uv.verify()
@@ -63,11 +62,8 @@ def build_screens_yokes_throttle(
     build_g1000_screen("MFD_PFD_Screen", PFD_X, mat_pfd)
     build_g1000_screen("MFD_Nav_Screen", MFD_X, mat_mfd)
 
-    # --- Inward-Canted (28 deg) Sculpted Cirrus G7 Side-Yokes (`Yoke_L`, `Yoke_R` — Matches `cockpit_perspective.jpg`!) ---
     def build_side_yoke(name: str, sx: float) -> bpy.types.Object:
-        # Materials: 0=Mat_ChromeMetal, 1=Mat_CockpitLeather, 2=Mat_CockpitMetal, 3=Mat_FuselageCarbon, 4=Mat_AccentRed
         bm_y = bmesh.new()
-        # Curved polished chrome telescoping yoke shaft emerging cleanly from accordion boot
         shaft_rings = []
         for ts in np.linspace(0.0, 1.0, 8):
             sz_p = -0.075 + ts * 0.215
@@ -88,7 +84,6 @@ def build_screens_yokes_throttle(
             )
         add_loft_rings(bm_y, shaft_rings, mat_idx=0, cap_start=True, cap_end=True)
 
-        # Inward-canted (~25 deg roll toward cabin centerline + -14 deg forward lean) so thumb crown faces UP toward Pilot_Eye_Anchor!
         cant_roll = sx * math.radians(25.0)
         rake_pitch = math.radians(-14.0)
         m_grip = (
@@ -123,7 +118,6 @@ def build_screens_yokes_throttle(
         bm_grip = apply_subsurf_to_bmesh(bm_grip, levels=2)
         assign_cockpit_quadrant_uv(bm_grip, bm_grip.faces, "obsidian", proj="front")
 
-        # Map rear spine of grip onto V=[0.444..0.480] burnt-copper double contrast stitch seam!
         uv_gp = bm_grip.loops.layers.uv.verify()
         inv_grip = m_grip.inverted()
         for f in bm_grip.faces:
@@ -136,7 +130,6 @@ def build_screens_yokes_throttle(
                     lp[uv_gp].uv = (u_s, v_s)
         merge_bmesh(bm_y, bm_grip)
 
-        # Sculpted Angled Oval Thumb-Face Bezel Plate aimed directly toward Pilot_Eye_Anchor!
         m_crown = (
             m_grip
             @ Matrix.Translation((0.0, 0.142, 0.018))
@@ -153,7 +146,6 @@ def build_screens_yokes_throttle(
             segs=20,
             mat_idx=2,
         )
-        # Conical 8-way ribbed Electric Pitch/Roll Trim Coolie-Hat Switch in lower-center of thumb crown
         add_cyl_rt(
             bm_y,
             m_crown @ Vector((0.0, -0.006, 0.003)),
@@ -172,7 +164,6 @@ def build_screens_yokes_throttle(
             segs=16,
             mat_idx=3,
         )
-        # Bright Crimson-Red `AP DISC` Circular Thumb Button above trim hat (exact `cockpit_perspective.jpg` layout!)
         add_cyl_rt(
             bm_y,
             m_crown @ Vector((-sx * 0.003, 0.009, 0.003)),
@@ -191,7 +182,6 @@ def build_screens_yokes_throttle(
             segs=16,
             mat_idx=4,
         )
-        # Forefinger PTT trigger switch on front index hollow
         p_ptt = m_grip @ Vector((0.0, 0.104, -0.022))
         add_box_rt(bm_y, p_ptt.x, p_ptt.y, p_ptt.z, 0.011, 0.018, 0.008, mat_idx=3, bevel_w=0.002)
 
@@ -211,9 +201,7 @@ def build_screens_yokes_throttle(
     build_side_yoke("Yoke_L", -1.0)
     build_side_yoke("Yoke_R", 1.0)
 
-    # --- Vision-Jet-Inspired Sculpted Cirrus G7 Single-Movement Power Lever (`Throttle_Lever`) ---
     bm_th = bmesh.new()
-    # Angled brushed-chrome flat/oval stalk + sculpted contoured leather & anodized T-handle + TOGA button
     add_cyl_rt(
         bm_th,
         Vector((0.0, 0.0, 0.0)),
@@ -248,7 +236,6 @@ def build_screens_yokes_throttle(
     bm_th_h = apply_subsurf_to_bmesh(bm_th_h, levels=1)
     assign_cockpit_quadrant_uv(bm_th_h, bm_th_h.faces, "obsidian", 3.6)
     merge_bmesh(bm_th, bm_th_h)
-    # Brushed chrome front accent trim & left-tip TOGA Go-Around thumb button
     add_box_rt(bm_th, 0.0, 0.125, -0.048, 0.068, 0.010, 0.008, mat_idx=0, bevel_w=0.0025)
     add_cyl_rt(
         bm_th,

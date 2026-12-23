@@ -71,7 +71,6 @@ try {
     }
   };
   await size(1440, 700);
-  // Pin initial copy only in this disposable profile, regardless of the host OS.
   await cdp.send('Page.addScriptToEvaluateOnNewDocument', {
     source: `if(location.origin===${JSON.stringify(origin.origin)} && !localStorage.getItem('tailfin:language')){
       localStorage.setItem('tailfin:language',JSON.stringify('en'));
@@ -336,8 +335,6 @@ try {
   await wait(
     `document.querySelector('.tf-hotspot') && window.__STAGE__.call('getMetrics').tileStats?.detailTilesLoaded > 0`,
   );
-  // A moving flight can enqueue a new batch before the last one drains.
-  // Verify the shared view at its native zoom without moving past the landmark.
   const sharedProof = await run(`(async () => {
     const stage = window.__STAGE__;
     stage.setManualLoop(true);

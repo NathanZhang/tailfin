@@ -9,7 +9,6 @@ interface Entry<T> {
   value?: T;
 }
 
-/** Share in-flight assembly and evict the least recently requested unpinned model. */
 export function createAirframeCache<Id, T>(
   lifetime: DisposableBag,
   load: (id: Id, bag: DisposableBag, progress?: Progress) => Promise<T>,

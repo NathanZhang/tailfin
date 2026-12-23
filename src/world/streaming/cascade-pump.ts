@@ -103,7 +103,6 @@ export function createCascadePumper(deps: CascadePumperDeps): CascadePumper {
               if (deps.isDisposed() || epoch !== deps.getActiveEpoch() || res === null) return;
               if (job.cascade === 'far') stats.baseTilesLoaded += 1;
               else stats.detailTilesLoaded += 1;
-              // The same tile can serve two rings and can survive recentering.
               const layout = deps.getLayout();
               const geo = deps.getGeo();
               const invalidate = (slot: CascadeSlot, zooms: readonly number[]) => {
@@ -133,7 +132,6 @@ export function createCascadePumper(deps: CascadePumperDeps): CascadePumper {
     return promises;
   };
 
-  // Capture checks the cache independently and retries any missing tiles.
   const stream = (
     jobs: readonly GlobalTileJob[],
     epoch: number,
@@ -287,8 +285,6 @@ export function createCascadePumper(deps: CascadePumperDeps): CascadePumper {
       tileLoader,
       layout,
     );
-    // A level chase view at cruise altitude starts around 15 km ahead. Cover
-    // that footprint before spending the queue on tiles below the fuselage.
     const midCount = layout.detailColor <= 14 ? 16 : 8;
     const nearCount = layout.detailColor <= 14 ? 12 : 20;
     priorityPromises.push(
@@ -318,8 +314,6 @@ export function createCascadePumper(deps: CascadePumperDeps): CascadePumper {
 
     rebuildCascadeSynchronously(farSlot, buffers, geo, tileLoader, layout.farDem, layout.farColors);
 
-    // Bring the first visible mountain range into the initial frame when the
-    // overview is already cached. A cold start keeps the bounded loading time.
     const warm = priorityFarJobs.length === 0 || stats.farTilesPending === 0;
     if (warm && (midSlot.colorDirty || middle.length === 0)) {
       rebuildCascadeSynchronously(
@@ -333,7 +327,6 @@ export function createCascadePumper(deps: CascadePumperDeps): CascadePumper {
     } else {
       midSlot.stagingRequested = true;
     }
-    // A revisit can be fully cached, with no network callback to request a rebuild.
     detailSlot.stagingRequested = true;
 
     const outerFarJobs = collectFarTileJobs(

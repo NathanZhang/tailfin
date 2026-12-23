@@ -9,7 +9,6 @@ NOSE_START, NOSE_SPLIT, NOSE_END = 1.23, 4.04, 6.04
 MAIN_START, LEG_END, MAIN_END = 35.4, 38.33, 40.42
 KEEL, ELBOW, OUTER = 0.32, 3.2, 6.05
 LEG_SPLIT = 3.88
-# Clearance for the main panel as its outboard corner rolls past the fixed return.
 SWEEP_GAP = 0.006
 NOSE_ROOF, MAIN_ROOF, LEG_ROOF = -0.49, -0.48, -1.56
 
@@ -19,7 +18,6 @@ def shoulder(x):
 
 
 def _cut(part, lo, hi, front, back, top, sloped=False):
-    # Subtract a convex opening, retaining the source winding, shared edges and livery UVs.
     planes = [
         lambda p: p[0] - lo,
         lambda p: hi - p[0],
@@ -95,8 +93,6 @@ def _main_roof(x):
 
 
 def _fairing(part, underside):
-    # The leg trunnion sits below the wing box. Blend the housing back into the wing,
-    # leaving the L-shaped aperture clear all the way through the three overlapping lofts.
     def ramp(t):
         u = min(1, max(t, 0))
         return u * u * (3 - 2 * u)
@@ -132,7 +128,6 @@ def _fairing(part, underside):
     for sign in [-1, 1]:
         previous = None
         for s in stations:
-            # The outer apron must disappear inside the wing before its trailing edge.
             limit = ELBOW + 0.49 if s > LEG_END + 1.43 else xs[-1]
             row = part.row([point(x, s, sign) for x in xs if x <= limit])
             if previous:
@@ -162,7 +157,6 @@ def _liner(part, border, floor, roof):
         part.bridge(lower, lip, "Rubber", False, closed=False)
         part.bridge(lip, upper, "Panel", False, closed=False)
         if a == b:
-            # Recess the seal behind the skin, leaving room for the door thickness.
             inset = -0.035 if s1 > s0 else 0.035
             follow = part.row([(x + inset, y + 0.083, s) for x, y, s in row])
             part.bridge(lip, follow, "Rubber", False, closed=False)
@@ -174,7 +168,6 @@ def _roof(part, xs, s0, s1, height):
 
 
 def _leg_edges(x):
-    # The strut needs a wider throat near the belly than at the hinge.
     return interp(
         abs(x),
         [
@@ -189,7 +182,6 @@ def _leg_edges(x):
 
 
 def _leg_returns(well, side):
-    # The fixed skin and the moving panel share one profile, including the shoulder.
     xs = sorted(side * x for x in _span(LEG_SPLIT, OUTER, 20))
     for edge, station, sign in [(0, MAIN_START, 1), (1, LEG_END, -1)]:
         outer = [(x, _main_floor(x, station), station) for x in xs]
@@ -208,7 +200,6 @@ def _leg_returns(well, side):
 
 
 def _hinge_cover(shell, side):
-    # A shallow overlapping cheek follows the door camber, proud at its free lip.
     rings = []
     for x in _span(5.12, OUTER - 0.025, 8):
         u = (x - 5.12) / (OUTER - 0.025 - 5.12)
@@ -230,12 +221,10 @@ def _hinge_cover(shell, side):
 
 def _door(root, well, name, hinge, free, start, end, floor, *, stays_open, mapper=None):
     gap = 0.012
-    # Use a straight hinge even where the nose curves away from the line of its pins.
     y = floor(hinge, start)
     rise = (floor(hinge, end) - y) / (end - start)
     direction = 1 if hinge > free else -1
     forward = mapper is not None and not stays_open
-    # Drop the forward pins below the curved lip to clear the radome during rotation.
     pivot = (hinge + direction * 0.044, y - 0.155, start) if forward else (hinge, y, start)
     shell = Part(name, pivot)
     free_gap = 0.005 if free == 0 else gap
@@ -261,8 +250,6 @@ def _door(root, well, name, hinge, free, start, end, floor, *, stays_open, mappe
     thickness = 0.036 if mapper else 0.055
     front, back = [], []
     for s in ss:
-        # The forward part of the main panel closes below the side stay when the gear
-        # is down. Extending it outboard keeps the strut door clear of the bogie.
         band = xs
         if main and s < LEG_END:
             side = -direction
@@ -293,7 +280,6 @@ def _door(root, well, name, hinge, free, start, end, floor, *, stays_open, mappe
 
     shell.bridge(border(front), border(back), "Seal", False, reverse=True)
 
-    # Pressed stiffeners on the inner skin follow the curvature of the door.
     for t in (0.09, 0.35, 0.65, 0.91):
         rows = []
         for x in xs[1:-1]:
@@ -321,7 +307,6 @@ def _door(root, well, name, hinge, free, start, end, floor, *, stays_open, mappe
             10,
         )
         if forward:
-            # A fork on the hull straddles the curved door's rotating hinge arm.
             for offset in (-0.045, 0.045):
                 pin = (px, py + offset * rise, s + offset)
                 well.tube(pin, (px, floor(px, s + offset) + 0.012, s + offset), 0.016, "Ink", 8)

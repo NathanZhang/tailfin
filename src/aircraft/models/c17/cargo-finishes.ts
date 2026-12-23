@@ -158,8 +158,6 @@ export function holdLining(bag: DisposableBag) {
   return texture;
 }
 
-/** The rolling floor is split across two pivots. Evaluate the shadows in the same
- * continuous track coordinate on both sides of the hinge. */
 export function rollerShadows(
   bag: DisposableBag,
   ramp: THREE.Object3D,

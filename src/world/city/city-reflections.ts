@@ -22,8 +22,6 @@ export type HarborSample = (
   shore: THREE.Node<'float'>,
 ) => Light;
 
-// At cruise altitude the strongest reflected silhouettes are towers and
-// bridges over tidal water. One projective pass covers the entire coastline.
 export function createCityReflections() {
   const map = createCappedHdrRenderTarget(896, 504, 896);
   map.texture.name = 'Waterfront radiance';

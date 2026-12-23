@@ -25,13 +25,11 @@ PFD_X = -0.255
 MFD_X = 0.155
 
 
-# Sculpted Wemac Metallic Eyeball Air Vents (knurled gunmetal collar + spherical chrome ball + inner vanes!)
 def add_wemac_eyeball_vent(bm_dst: bmesh.types.BMesh, pos_rt: Vector, r_outer: float = 0.027):
     p_back = pos_rt + Vector((0.0, 0.0, -0.016))
     p_mid = pos_rt + Vector((0.0, 0.0, 0.004))
     p_front = pos_rt + Vector((0.0, 0.0, 0.012))
     add_knurled_knob_rt(bm_dst, p_back, p_mid, r_outer, teeth=24, flute_depth=0.05, mat_idx=2)
-    # Spherical brushed chrome rotatable eyeball ring
     ball_rings = []
     for tz, rs in [(-0.004, 0.84), (0.003, 0.80), (0.009, 0.70), (0.013, 0.54)]:
         ball_rings.append(
@@ -48,7 +46,6 @@ def add_wemac_eyeball_vent(bm_dst: bmesh.types.BMesh, pos_rt: Vector, r_outer: f
             ]
         )
     add_loft_rings(bm_dst, ball_rings, mat_idx=4, cap_start=False, cap_end=False)
-    # Deep dark open air duct throat + 3 directional airflow louver vanes
     add_cyl_rt(
         bm_dst,
         p_back,
@@ -103,10 +100,6 @@ def build_cockpit_avionics(bm_cockpit: bmesh.types.BMesh) -> None:
     for sx in (-1.0, 1.0):
         add_wemac_eyeball_vent(bm_cockpit, Vector((sx * 0.505, 0.215, -0.892)), r_outer=0.028)
 
-    # 6E. SIGNATURE CIRRUS G7 EYEBROW `GMC 707` AUTOPILOT MODE CONTROLLER
-    #     - Positioned cleanly at (x=-0.05, y=0.304, z=-0.882) under the raised glareshield arch!
-    #     - Modeled beveled mode keys, active emerald-green status LEDs, ribbed pitch/VS wheel,
-    #       knurled HDG/ALT/CRS encoders, and the iconic Cirrus Blue `LVL` button (`mat_idx=7`)!
     ap_rot = Euler((math.radians(-12.0), 0.0, 0.0), "XYZ")
     m_ap = Matrix.Translation((-0.05, 0.304, -0.884)) @ ap_rot.to_matrix().to_4x4()
     f_ap = add_box_rt(
@@ -135,7 +128,6 @@ def build_cockpit_avionics(bm_cockpit: bmesh.types.BMesh) -> None:
         rot_rt=ap_rot,
     )
 
-    # 10 tactile dark mode keys + razor-thin backlit legend slits + active green mode LEDs on AP/NAV/YD/ALT
     active_ap_leds = {1, 3, 4, 6}
     for kb in range(10):
         lx_k = -0.215 + kb * 0.038 + (0.024 if kb >= 5 else 0.0)
@@ -165,7 +157,6 @@ def build_cockpit_avionics(bm_cockpit: bmesh.types.BMesh) -> None:
                     bm_cockpit, pg.x, pg.y, pg.z, 0.009, 0.0022, 0.002, mat_idx=8, rot_rt=ap_rot
                 )
 
-    # Ribbed Pitch / Vertical-Speed (`NOSE UP / DN`) thumbwheel in center recessed slot
     p_vs_slot = m_ap @ Vector((-0.012, 0.0, 0.015))
     add_box_rt(
         bm_cockpit,
@@ -192,7 +183,6 @@ def build_cockpit_avionics(bm_cockpit: bmesh.types.BMesh) -> None:
         pw = m_ap @ Vector((-0.012, math.sin(ang_w) * 0.0125, 0.014 + math.cos(ang_w) * 0.0125))
         add_box_rt(bm_cockpit, pw.x, pw.y, pw.z, 0.0095, 0.0016, 0.0025, mat_idx=4, rot_rt=ap_rot)
 
-    # Knurled HDG, CRS & ALT SEL rotary knobs on GMC 707
     for lx_kn in (-0.232, 0.022, 0.175):
         add_knurled_knob_rt(
             bm_cockpit,
@@ -212,7 +202,6 @@ def build_cockpit_avionics(bm_cockpit: bmesh.types.BMesh) -> None:
             mat_idx=4,
         )
 
-    # Iconic Cirrus Blue `LVL` (Straight-and-Level) Emergency Recovery Button on right end of GMC 707!
     add_cyl_rt(
         bm_cockpit,
         m_ap @ Vector((0.222, 0.0, 0.014)),
@@ -231,8 +220,6 @@ def build_cockpit_avionics(bm_cockpit: bmesh.types.BMesh) -> None:
         segs=18,
         mat_idx=7,
     )
-
-    # 6F. DUAL 14-INCH GARMIN PERSPECTIVE TOUCH+ BEZELS + TACTILE SOFTKEYS + 20-TOOTH KNURLED KNOBS
 
     def add_garmin_bezel(cx: float):
         bw = 0.020
@@ -257,7 +244,6 @@ def build_cockpit_avionics(bm_cockpit: bmesh.types.BMesh) -> None:
                 assign_cockpit_quadrant_uv(bm_cockpit, fs, quad, 3.0)
             return fs
 
-        # Multi-stepped CNC dark-anodized outer frame + dark anti-glare inner shadow rebate
         local_box(
             0.0,
             SCREEN_H * 0.5 + bw * 0.5,
@@ -302,12 +288,9 @@ def build_cockpit_avionics(bm_cockpit: bmesh.types.BMesh) -> None:
             0.003,
             "aluminum",
         )
-        # Crisp GARMIN top center logo bar & ambient photocell dot
         local_box(0.0, SCREEN_H * 0.5 + bw * 0.5, 0.0185, 0.032, 0.0032, 0.0015, 5, 0.0)
-        # Dual SD-card slot recess on right bezel rail
         local_box(SCREEN_W * 0.5 + bw * 0.52, 0.022, 0.017, 0.005, 0.048, 0.004, 3, 0.0008)
 
-        # 12 dark tactile softkeys along bottom bezel rail with razor-sharp backlit legend pips (NOT cyan cubes!)
         for k in range(12):
             kx = -SCREEN_W * 0.455 + k * (SCREEN_W * 0.91 / 11.0)
             local_box(kx, -(SCREEN_H * 0.5 + bh * 0.52), 0.0185, 0.0155, 0.0095, 0.0055, 3, 0.0012)
@@ -315,7 +298,6 @@ def build_cockpit_avionics(bm_cockpit: bmesh.types.BMesh) -> None:
                 kx, -(SCREEN_H * 0.5 + bh * 0.52) + 0.0022, 0.0215, 0.0085, 0.0020, 0.0012, 5, 0.0
             )
 
-        # Dual-concentric 20-tooth knurled rotary knobs on outer bezel columns (authentic sizing!)
         for side_x in (-(SCREEN_W * 0.5 + bw * 0.52), (SCREEN_W * 0.5 + bw * 0.52)):
             for ky in (0.072, -0.068):
                 p0 = m_panel @ Vector((side_x, ky, 0.014))
@@ -340,7 +322,6 @@ def build_cockpit_avionics(bm_cockpit: bmesh.types.BMesh) -> None:
     add_garmin_bezel(PFD_X)
     add_garmin_bezel(MFD_X)
 
-    # 6G. MID-CONTINENT `MD302` STANDBY ATTITUDE MODULE (Dual mini-LCD windows + horizon + knurled sync knob)
     m_stby = Matrix.Translation((0.418, 0.165, -0.896)) @ PANEL_ROT.to_matrix().to_4x4()
     f_sb = add_box_rt(
         bm_cockpit,
@@ -355,7 +336,6 @@ def build_cockpit_avionics(bm_cockpit: bmesh.types.BMesh) -> None:
         bevel_w=0.004,
     )
     assign_cockpit_quadrant_uv(bm_cockpit, f_sb, "aluminum", 3.0)
-    # Upper & lower high-contrast standby LCD windows
     for ly_w in (0.017, -0.016):
         pw = m_stby @ Vector((-0.004, ly_w, 0.010))
         add_box_rt(bm_cockpit, pw.x, pw.y, pw.z, 0.062, 0.026, 0.004, mat_idx=3, rot_rt=PANEL_ROT)

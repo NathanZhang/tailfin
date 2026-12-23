@@ -212,6 +212,9 @@ importers:
       '@commitlint/config-conventional':
         specifier: ^21.3.0
         version: 21.3.0
+      '@csstools/css-tokenizer':
+        specifier: ^4.0.3
+        version: 4.0.3
       '@tailwindcss/vite':
         specifier: ^4.3.5
         version: 4.3.5(vite@8.4.1(@types/node@22.20.7)(esbuild@0.28.2)(jiti@2.7.0)(yaml@2.9.1))
@@ -275,6 +278,9 @@ importers:
       oxlint-tsgolint:
         specifier: 7.0.2009
         version: 7.0.2009
+      parse5:
+        specifier: ^8.1.1
+        version: 8.1.1
       tailwindcss:
         specifier: ^4.3.5
         version: 4.3.5

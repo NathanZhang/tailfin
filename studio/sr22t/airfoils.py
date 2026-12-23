@@ -82,13 +82,8 @@ def naca_0010_ring(
     return list(reversed(pts_u)) + pts_l[1:-1]
 
 
-# Official 2025 Cirrus SR22T G7 Fuselage Master Stations (calibrated to AFM Figure 1-1 Three-View):
-#   - Spinner tip at z = -3.12 m, rudder TE at z = +4.80 m -> exact 7.92 m overall length
-#   - Tire bottom at y = -1.180 m, vertical tail tip at y = +1.530 m -> exact 2.71 m overall height
-#   - Windshield base stays at z = -1.52 m so virtual cockpit & Pilot_Eye_Anchor align flush
-# Tuple: (z, w_half, y_bot, y_top, y_mid_bias, p_top, p_bot)
 FUSE_MASTER = [
-    (-2.76, 0.215, -0.195, 0.235, 0.000, 2.02, 2.02),  # Spinner backplate flange (centered y=+0.02)
+    (-2.76, 0.215, -0.195, 0.235, 0.000, 2.02, 2.02),
     (
         -2.64,
         0.455,
@@ -97,7 +92,7 @@ FUSE_MASTER = [
         -0.010,
         2.45,
         2.26,
-    ),  # Muscular G7 nose bowl housing twin kidney inlets
+    ),
     (
         -2.42,
         0.528,
@@ -106,7 +101,7 @@ FUSE_MASTER = [
         -0.018,
         2.48,
         2.34,
-    ),  # Plump forward cowling cheek & shark-belly sweep
+    ),
     (
         -2.10,
         0.578,
@@ -115,20 +110,20 @@ FUSE_MASTER = [
         -0.022,
         2.42,
         2.44,
-    ),  # Mid horizontally-opposed TSIO-550-K cowling
-    (-1.74, 0.618, -0.470, 0.330, -0.026, 2.38, 2.54),  # Aft engine cowling
-    (-1.52, 0.635, -0.478, 0.344, -0.028, 2.36, 2.60),  # Firewall / flush windshield base sill
-    (-1.20, 0.658, -0.482, 0.585, -0.026, 2.24, 2.64),  # Mid steeply raked panoramic windshield
-    (-0.82, 0.674, -0.480, 0.798, -0.024, 2.18, 2.66),  # Windshield header arch
-    (-0.36, 0.680, -0.476, 0.858, -0.022, 2.16, 2.68),  # Cabin crown (2.04 m above ground)
-    (0.16, 0.672, -0.462, 0.842, -0.020, 2.16, 2.64),  # B-pillar / aft gull-wing door
-    (0.64, 0.640, -0.436, 0.778, -0.016, 2.14, 2.54),  # Swept teardrop rear cabin window
-    (1.12, 0.580, -0.392, 0.682, -0.010, 2.10, 2.40),  # Fastback turtledeck shoulder
-    (1.62, 0.472, -0.334, 0.562, -0.005, 2.06, 2.24),  # Aft cabin taper
-    (2.22, 0.335, -0.256, 0.458, 0.000, 2.02, 2.12),  # Mid tailcone
-    (2.86, 0.218, -0.180, 0.422, 0.000, 2.00, 2.06),  # Tailcone saddle ahead of dorsal fin
-    (3.48, 0.138, -0.120, 0.415, 0.000, 2.00, 2.02),  # H-tail root station
-    (4.02, 0.076, -0.078, 0.375, 0.000, 2.00, 2.00),  # Aft H-tail fairing
+    ),
+    (-1.74, 0.618, -0.470, 0.330, -0.026, 2.38, 2.54),
+    (-1.52, 0.635, -0.478, 0.344, -0.028, 2.36, 2.60),
+    (-1.20, 0.658, -0.482, 0.585, -0.026, 2.24, 2.64),
+    (-0.82, 0.674, -0.480, 0.798, -0.024, 2.18, 2.66),
+    (-0.36, 0.680, -0.476, 0.858, -0.022, 2.16, 2.68),
+    (0.16, 0.672, -0.462, 0.842, -0.020, 2.16, 2.64),
+    (0.64, 0.640, -0.436, 0.778, -0.016, 2.14, 2.54),
+    (1.12, 0.580, -0.392, 0.682, -0.010, 2.10, 2.40),
+    (1.62, 0.472, -0.334, 0.562, -0.005, 2.06, 2.24),
+    (2.22, 0.335, -0.256, 0.458, 0.000, 2.02, 2.12),
+    (2.86, 0.218, -0.180, 0.422, 0.000, 2.00, 2.06),
+    (3.48, 0.138, -0.120, 0.415, 0.000, 2.00, 2.02),
+    (4.02, 0.076, -0.078, 0.375, 0.000, 2.00, 2.00),
     (
         4.34,
         0.024,
@@ -137,7 +132,7 @@ FUSE_MASTER = [
         0.000,
         2.00,
         2.00,
-    ),  # Rounded tailcone heel tucked cleanly inside rudder
+    ),
 ]
 
 
@@ -194,7 +189,6 @@ def fuse_surface_pt(z: float, theta: float, inset: float = 0.0) -> Vector:
     sgn_x = 1.0 if st >= 0.0 else -1.0
     sgn_y = 1.0 if ct >= 0.0 else -1.0
 
-    # Sculpted front cowling cheek inlets indentation right beside spinner (smooth molded nose bowl)
     cowl_indent = 0.0
     if -2.75 < z < -2.36:
         ax_est = abs(st) * w_eff
@@ -217,10 +211,6 @@ TAN_DIHEDRAL = math.tan(DIHEDRAL_RAD)
 
 
 def wing_planform(ax: float) -> tuple[float, float, float, float]:
-    # Official AFM Figure 1-1 Top & Front Views:
-    #   - Wing root low at belly y = -0.375 m, 5.5 deg dihedral -> tip y = +0.11 m (below H-tail!)
-    #   - Nearly straight leading edge (+0.10 m sweep over 4.9 m), crisp stepped Cirrus Wing Cuff at x = 3.16 m
-    #   - Forward-sweeping tapered trailing edge (chord 1.53 m root -> 1.15 m mid -> 0.855 m tip)
     y = -0.375 + max(0.0, ax - 0.56) * TAN_DIHEDRAL
     t_span = min(1.0, max(0.0, (ax - 0.56) / (5.54 - 0.56)))
     z_le = -0.61 + 0.15 * t_span

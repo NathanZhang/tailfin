@@ -5,7 +5,6 @@ from math import cos, pi, sin, sqrt
 from widebody_bays import cut_wells
 from widebody_mesh import TAU, Part, interp, subdivide
 
-# Semi-span, leading-edge station, chord, quarter chord height, section thickness, nose-up incidence
 WING = [
     (1.61, 23.72, 16.36, -1.42, 0.153, 0.051),
     (3.48, 25.635, 14.45, -1.38, 0.147, 0.05),
@@ -168,7 +167,6 @@ def wings(root):
             20,
         )
         base.ellipsoid((side * 30.712, 3.296, 44.084), (0.137, 0.069, 0.11), "Mat_NavWhite", 20)
-        # Horizontal tailplanes and elevators use separate hinge axes.
         make_part(base, 0.41, 9.395, side, TAIL, 0, 0.716, "Porcelain")
         tail = Part("JetPitch" + label, skin(1.22, 0.718, side, TAIL))
         make_part(tail, 1.22, 9.395, side, TAIL, 0.719, 1, "Porcelain")

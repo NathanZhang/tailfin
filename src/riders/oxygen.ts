@@ -3,7 +3,6 @@ import type { Model } from '@/plugins/sdk';
 import { joint } from '@/plugins/sdk/model';
 import { spring } from '@/plugins/sdk/spring';
 
-/** A chain of fixed-length intervals. The two strain-relief sleeves resist bending more than the span. */
 export function oxygen(model: Model) {
   const chest = joint(model, 'Chest'),
     mask = joint(model, 'MaskPort'),
@@ -34,7 +33,6 @@ export function oxygen(model: Model) {
   const end = nodes[0]!.position;
 
   function constrain() {
-    // The derivative of normalising a unit vector is the projection onto its tangent plane.
     residual.copy(gap);
     let xx = 0,
       yy = 0,
@@ -65,7 +63,6 @@ export function oxygen(model: Model) {
     chest.worldToLocal(mask.getWorldPosition(end));
     chest.worldToLocal(guide.getWorldPosition(maskAxis)).sub(end).normalize();
     gap.subVectors(vest, end);
-    // A low-pass lateral sway lags the pilot and the extra slack hangs away from the vest.
     sway.set(-0.12 + 0.075 * trail(-turn, dt, snap), 0.71, -0.174 - 0.083 * settle(load, dt, snap));
     axis.copy(gap).normalize();
     for (const [i, { direction }] of rod.entries()) {
@@ -79,7 +76,6 @@ export function oxygen(model: Model) {
         .addScaledVector(sway, Math.sin(t * 2 * Math.PI))
         .normalize();
     }
-    // Relax the bending energy around the joints between endpoint projections.
     for (let round = 0; round < 5; round++) {
       for (let i = 1; i < last - 1; i++)
         smooth[i]!.addVectors(rod[i - 1]!.direction, rod[i + 1]!.direction).multiplyScalar(0.5);

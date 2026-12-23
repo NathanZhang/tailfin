@@ -13,7 +13,6 @@ export const RESTORE_DURATION = 1.04;
 
 type Phase = 'carried' | 'launch' | 'climbing' | 'away' | 'restore';
 
-/** The action can finish before the flight and its fading exhaust leave the scene. */
 export class LaunchCycle {
   phase: Phase = 'carried';
   time = 0;
@@ -39,8 +38,6 @@ export class LaunchCycle {
   get command() {
     return this.phase === 'carried' || this.phase === 'launch' ? 'launch' : 'restore';
   }
-  // The autopilot eases off while the stack is still climbing. Leave the
-  // pilot's selected altitude alone so the carrier settles back onto it.
   get climbM() {
     if (this.phase !== 'launch') return 0;
     return 24 * ease(0, 0.89, this.time) * (1 - ease(RELEASE - 0.56, RELEASE + 1.31, this.time));
@@ -70,8 +67,6 @@ export class LaunchCycle {
   }
 }
 
-/** Light both engines on the saddle. Hold reduced power until the jets
- * have room to expand above the carrier's tail. */
 export function thrust(t: number) {
   return ease(IGNITION, IGNITION + 0.21, t) * (0.4 + 0.6 * ease(POWER_UP, RELEASE + 1.48, t));
 }
@@ -80,8 +75,6 @@ export function ignition(t: number, altitudeM: number) {
   return thrust(t) * (1 - ease(SPACE_ALTITUDE_M * 0.8, SPACE_ALTITUDE_M, altitudeM));
 }
 
-/** Distances and rates relative to the carrier's velocity at release.
- * Separate along its normal, then bend the trajectory towards world up. */
 export function sampleAscent(t: number) {
   const coast = Math.max(0, t - HANDOFF);
   const shot = Math.min(HANDOFF, t);

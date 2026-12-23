@@ -88,7 +88,6 @@ def tack(drake):
 
         drake.joint("Grip" + suffix, pos(0.182, 0.548, 0.299), seat)
         stirrup(drake, metal, leather, pos, seat, side, suffix)
-        # Flank hardware and a broad girth following the rib cage.
         buckle = trunk(2.084, side * 0.958) * ADULT_SCALE + Vector((side * 0.129, 0, 0.06))
         ring(buckle, Y, Z, 0.152, 0.026)
         ring(buckle, Y, Z, 0.092, 0.011)
@@ -114,7 +113,6 @@ def tack(drake):
             rivet(buckle + Y * 0.123 * i + X * 0.019 * side, X * side)
 
         def girth(u, v, side=side):
-            # Roll the selvage in against the skin. Only the keeled belly plates need extra clearance.
             edge = min(v, 1 - v)
             y = 2.147 - 0.358 * u + 0.213 * (v - 0.5) / 0.875
             a = side * (0.958 + (pi - 0.958) * u)

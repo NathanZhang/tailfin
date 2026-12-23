@@ -5,7 +5,6 @@ const BT709_FILTER_TAIL =
   'setparams=range=tv:color_primaries=bt709:color_trc=bt709:colorspace=bt709';
 
 export function buildFfmpegArgs({ fps, fast, watermarkPath, outMp4, width = 1920, height = 1080 }) {
-  // Let x264 choose its level from the actual macroblocks per second.
   const pixels = width * height;
   const peak = Math.round(
     Math.max(16, Math.min(156, 41 * (pixels / 2073600) ** 0.71 * (fps / 60) ** 0.54)),

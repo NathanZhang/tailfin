@@ -130,7 +130,6 @@ export function compilePlanTracks(plan, fps) {
     }
   }
 
-  // A single captured pointer must release the first button before the next drag.
   dragTracks.sort((a, b) => a.startFrame - b.startFrame);
   for (let i = 1; i < dragTracks.length; i++) {
     if (dragTracks[i].startFrame < dragTracks[i - 1].endFrame)
@@ -138,7 +137,6 @@ export function compilePlanTracks(plan, fps) {
         'Invalid flight plan. Camera drags overlap at frame ' + dragTracks[i].startFrame,
       );
   }
-  // Merge overlapping holds before emitting transitions. One cue releasing a key mustn't cancel another.
   for (const [key, intervals] of holds) {
     let release = -1;
     for (const [start, end] of intervals.toSorted((a, b) => a[0] - b[0])) {

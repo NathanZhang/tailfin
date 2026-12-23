@@ -6,13 +6,9 @@ import type { AtmosphereUniforms } from '../atmosphere-uniforms';
 export const BILLOW_SPAN = 2970;
 export const PLUME_SPAN = 946;
 
-// Wind already advects the whole bank. Keep internal erosion slower than
-// the bulk deformation so a drifting wisp retains its silhouette.
 const SHAPE_RATE = 1 / 4;
 const EROSION_RATE = 1 / 6;
 
-// Integrate with the fixed simulation clock. Only the texture coordinates wrap.
-// Large-scale displacements stay inside the guard band of the moving cache.
 export function setCloudMotion(u: AtmosphereUniforms, style: WeatherStyle, seconds: number) {
   const deck = MathUtils.smoothstep(style.overcastMix, 0.25, 0.9);
   const convection = MathUtils.smoothstep(style.stormDarkening, 0.22, 0.58);
@@ -26,7 +22,6 @@ export function setCloudMotion(u: AtmosphereUniforms, style: WeatherStyle, secon
     lift * Math.sin(shapeTime * 0.047) * 0.68,
   );
 
-  // Integer harmonics in the detail samplers keep every octave seamless.
   const detailTime = seconds * EROSION_RATE;
   const scroll = detailTime / BILLOW_SPAN;
   const rise = MathUtils.lerp(3.9 + 3.6 * convection, 0.55, deck);
@@ -41,8 +36,6 @@ export function setCloudMotion(u: AtmosphereUniforms, style: WeatherStyle, secon
 const ROLL = [0.00113, -0.00074, 0.00079] as const;
 const CELL = [-0.00067, 0.00039, 0.00141] as const;
 
-// Linear in flow so that exactly the same map can reproject by the difference
-// between two frames. Vertical displacement vanishes at the floor and ceiling.
 export function cloudDisplacement(u: AtmosphereUniforms, p: Node<'vec3'>, flow: Node<'vec4'>) {
   const h = clamp(
     p.y.sub(u.uCloudBase).div(u.uCloudTop.sub(u.uCloudBase)),

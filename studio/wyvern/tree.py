@@ -13,7 +13,6 @@ IRON = color("504939")
 
 
 def carve(leather, metal, seat, origin):
-    # Profile from the underside of the tree to the narrow weight-bearing part of the seat.
     sections = [
         (0, 0.617, 0.785, -0.754),
         (1, 0.675, 0.816, -0.695),
@@ -60,7 +59,6 @@ def carve(leather, metal, seat, origin):
             p = tree(t, j / 94)[0]
             end = tree(t, (j + 0.58) / 94)[0]
             sweep(leather, [p, end], [0.0021, 0.0021], WAX, seat, steps=1, sides=4)
-    # The two sweat flaps follow the tree rather than occupying the space under the knees.
     for sign in [-1, 1]:
 
         def flap(t, v, sign=sign):
@@ -84,7 +82,6 @@ def carve(leather, metal, seat, origin):
 def stirrup(drake, metal, leather, pos, seat, side, suffix):
     rest = pos(0.411, 0.105, -0.598)
     drake.joint("Step" + suffix, rest, seat)
-    # Align the tread to the ball of the foot with the same yaw and pitch as the boot.
     u = Vector((cos(0.13), -side * sin(0.13), 0))
     v = Vector((side * sin(0.13) * cos(0.078), cos(0.13) * cos(0.078), sin(0.078)))
     n = u.cross(v)
@@ -124,7 +121,6 @@ def stirrup(drake, metal, leather, pos, seat, side, suffix):
         ref=v,
         ratio=1.28,
     )
-    # Offset hanger keeps the leather inside the leg, clear of the ankle and knee.
     anchor = arc[1 if side == 1 else -2]
     top = anchor + Z * 0.042 - X * side * 0.007
     sweep(metal, [anchor, top], [0.012, 0.013], IRON, seat, steps=4, sides=10)

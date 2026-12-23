@@ -11,21 +11,13 @@ export interface LoadedGLB {
   readonly scene: THREE.Group;
   readonly animations: readonly THREE.AnimationClip[];
   readonly gltf: GLTF;
-  /** Quick lookup of every named Object3D inside the loaded scene graph. */
   readonly byName: ReadonlyMap<string, THREE.Object3D>;
   getNode(name: string): THREE.Object3D | undefined;
 }
 let sharedDracoLoader: DRACOLoader | null = null;
-/**
- * Returns a persistent module-level `DRACOLoader` worker pool so Draco WASM and decoder
- * workers are initialized once per browser session rather than torn down & re-spawned on
- * every scene mount.
- */
 function getSharedDracoLoader(): DRACOLoader {
   if (!sharedDracoLoader) {
     const loader = new DRACOLoader();
-    // Prefer Three.js's bundled Vite-hashed glTF Draco WASM decoder (~192 kB vs ~285 kB full
-    // decoder) when WebAssembly is available; otherwise retain the loader's bundled JS fallback.
     if (typeof WebAssembly === 'object') {
       loader.setDecoderPath(DRACO_GLTF_CONFIG);
     }
@@ -36,17 +28,12 @@ function getSharedDracoLoader(): DRACOLoader {
   return sharedDracoLoader;
 }
 
-/**
- * Yields one animation frame to the browser so loading progress bars, CSS transitions,
- * and input remain fluid between heavy scene assembly steps.
- */
 export function yieldToMain(): Promise<void> {
   return new Promise<void>((resolve) => {
     if (typeof requestAnimationFrame !== 'function') {
       setTimeout(resolve, 0);
       return;
     }
-    // A covered Safari window can suspend animation frames during a browser handoff.
     const frame = requestAnimationFrame(() => {
       clearTimeout(fallback);
       resolve();
@@ -58,16 +45,6 @@ export function yieldToMain(): Promise<void> {
   });
 }
 
-/**
- * Asynchronously precompiles WGSL/GLSL render pipelines via `renderer.compileAsync()`
- * before clearing the loading overlay, preventing the multi-second main-thread freeze
- * that otherwise occurs on the first `render()` call.
- *
- * Never invoke concurrently on the same `WebGPURenderer` instance (`compileAsync`
- * mutates single-slot internal precompilation state). Pass `renderTarget` when
- * precompiling an offscreen/portal scene so cached pipelines match its HDR format
- * and sample count.
- */
 export async function precompileSceneAsync(
   renderer: THREE.WebGPURenderer,
   scene: THREE.Scene,
@@ -85,7 +62,6 @@ export async function precompileSceneAsync(
     }
     await renderer.compileAsync(scene, camera);
   } catch (error) {
-    // Graceful fallback: first live render will still compile any remaining pipelines.
     console.warn('[assetLoader] compileAsync fallback:', error);
   } finally {
     if (renderTarget !== undefined) {
@@ -94,11 +70,6 @@ export async function precompileSceneAsync(
   }
 }
 
-/**
- * Loads a Draco- and/or Meshopt-compressed `.glb` model 100% offline (bundled Vite-hashed
- * Draco WASM decoder + `MeshoptDecoder`) and automatically registers all geometries,
- * materials, and textures in `disposables`.
- */
 export async function loadCompressedGLB(
   url: string,
   disposables: DisposableBag,

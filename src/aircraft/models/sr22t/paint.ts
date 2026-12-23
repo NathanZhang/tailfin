@@ -65,7 +65,6 @@ export function prepareCirrusWings(root: THREE.Object3D, bag: DisposableBag) {
     if (!Array.isArray(mesh.material) && mesh.material.name === 'Mat_FuselagePaint')
       wings.push(mesh);
   });
-  // The wheel spats share a patch of the cabin stripe in the original atlas.
   for (const mesh of wings) {
     const position = mesh.geometry.getAttribute('position'),
       atlas = mesh.geometry.getAttribute('uv');
@@ -102,7 +101,6 @@ export function prepareCirrusWings(root: THREE.Object3D, bag: DisposableBag) {
       }),
     );
     for (const mesh of wings) {
-      // The fixed wing narrows near the tip. Keep the full mark ahead of the aileron hinge.
       const geometry = new DecalGeometry(
         mesh,
         new THREE.Vector3(side * 3.26, 0.16, 0),

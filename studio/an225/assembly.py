@@ -71,7 +71,6 @@ class Buran(AirframePart):
         super().face(indices, mat, smooth, uv, reverse)
 
 
-# Buran's zero waterline is the flat underside, not the payload bay centre.
 SADDLE = (0.0, 6.13, 15.55 + Buran.centre)
 
 
@@ -118,7 +117,6 @@ def seam(part, points, radius, mat="Seals", sides=6):
 
 
 def glazing(part, side, glass, finish="Glass"):
-    # The orbiter carries a much wider carbon surround than the carrier.
     reveal = 0.089 if finish == "Quartz" else 0.052
     frame = "Carbon" if finish == "Quartz" else "Oxide"
     edges = (0, 0.02, 0.06, 0.13, 0.27, 0.45, 0.55, 0.73, 0.87, 0.94, 0.98, 1)

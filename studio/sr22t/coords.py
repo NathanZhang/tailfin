@@ -16,7 +16,6 @@ CIRRUS_TEXTURE_DIR = os.path.join(CIRRUS_DIR, "textures")
 CIRRUS_GLB_PATH = os.path.join(CIRRUS_DIR, "cirrus-sr22t.glb")
 CIRRUS_BLEND_PATH = os.path.join(STUDIO_DIR, "cirrus_sr22t.blend")
 
-# Runtime Y-up (-Z forward, +X starboard, +Y up) -> Blender Z-up (+Y forward, +X starboard, +Z up)
 C_RT_TO_BL = Matrix(
     (
         (1.0, 0.0, 0.0, 0.0),

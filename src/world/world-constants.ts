@@ -18,7 +18,6 @@ export const TERRARIUM_DEM_URL = (z: number, x: number, y: number): string =>
 export const TERRARIUM_ALT_URL = (z: number, x: number, y: number): string =>
   `https://elevation-tiles-prod.s3.amazonaws.com/terrarium/${z}/${x}/${y}.png`;
 
-// Higher levels on the Antarctic ice sheet currently return a static placeholder.
 export const imageryZoom = (latitude: number, zoom: number) =>
   latitude < -60 ? Math.min(13, zoom) : zoom;
 
@@ -28,7 +27,6 @@ export const ESRI_IMAGERY_URL = (z: number, x: number, y: number): string =>
 export const EOX_FALLBACK_IMAGERY_URL = (z: number, x: number, y: number): string =>
   `https://tiles.maps.eox.at/wmts/1.0.0/s2cloudless-2021_3857/default/GoogleMapsCompatible/${z}/${y}/${x}.jpg`;
 
-// Three overlapping windows with a view bias centred on the visible ground footprint.
 export const BASE_DEM_SIZE = 1024;
 export const BASE_COLOR_SIZE = 2048;
 export const FAR_WINDOW_METERS = 220_000;

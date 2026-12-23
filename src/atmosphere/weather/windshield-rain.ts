@@ -185,11 +185,9 @@ export function createApplyWindscreenRain(params: {
             clamp(u.uCockpitRainStrength, float(0.0), float(1.0)),
           ).toConst();
 
-          // Search upstream cells along airflow so sliding drops never clip at Voronoi boundaries
           for (let oy = -2; oy <= 0; oy += 1) {
             for (let ox = -1; ox <= 1; ox += 1) {
               const cell = baseCell.add(vec2(float(ox), float(oy)));
-              // Offset cell indices strictly positive so WGSL u32(hash) never clamps negative coords to 0
               const cellKey = cell.add(vec2(512.0, 512.0));
               const h1 = hash(cellKey.x.mul(127.1).add(cellKey.y.mul(311.7)));
               const h2 = hash(cellKey.x.mul(269.5).add(cellKey.y.mul(183.3)));
@@ -266,7 +264,6 @@ export function createApplyWindscreenRain(params: {
                 );
               });
 
-              // Expanding splash ring during 0.00-0.04 impact phase
               const activeImpactGate = smoothstep(float(0.05), float(0.2), w.uRainImpactRate);
               const inSplash = smoothstep(float(0.03), float(0.045), phase).oneMinus();
               const splashR = rBase.mul(mix(float(0.65), float(1.9), impactT));
@@ -278,7 +275,6 @@ export function createApplyWindscreenRain(params: {
                 .mul(activeImpactGate);
               splashRing.assign(max(splashRing, ring));
 
-              // Trailing wet wake behind accelerating drop
               const fromStart = g.sub(c0);
               const proj = dot(fromStart, cellFlow);
               const perpDist = abs(dot(fromStart, cellPerp));
@@ -300,8 +296,6 @@ export function createApplyWindscreenRain(params: {
             }
           }
 
-          // A streamline obeys dx/dy = 0.64 x. Its cross-flow coordinate
-          // remains stable as the pilot looks around and the drops race aft.
           const flowCoord = g.y;
           const perpCoord = g.x.mul(exp(g.y.mul(-0.64))).toConst();
           const sampleFlow = (x: THREE.Node<'float'>, y: THREE.Node<'float'>) =>
@@ -386,7 +380,6 @@ export function createApplyWindscreenRain(params: {
               mix(result, trailRgb, clamp(trailFilm.mul(glassMask), float(0.0), float(1.0))),
             );
 
-            // Splash impact ring highlight
             const splashRgb = refrRgb.mul(1.04).add(wetLight.mul(0.22));
             result.assign(
               mix(
@@ -396,7 +389,6 @@ export function createApplyWindscreenRain(params: {
               ),
             );
 
-            // Bead optical shading: 60% refracted scene/clouds, dark TIR rim, specular glint & sky fill
             If(beadCov.greaterThan(0.004), () => {
               const tRight = normalize(vec3(dirL.z.negate(), float(0.0), dirL.x));
               const tUp = normalize(cross(tRight, dirL));

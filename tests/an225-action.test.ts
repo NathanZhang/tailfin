@@ -192,7 +192,6 @@ describe('Carrier flight with a detachable orbiter', () => {
         const bell = active.getObjectByName(key)!;
         bell.getWorldQuaternion(aim);
         bell.localToWorld(start.set(0, -0.66, 0));
-        // Include the outer edge of the turbulent jet, not just its axis.
         ray.set(start, direction.set(0, -0.14, 1).normalize().applyQuaternion(aim));
         ray.far = 36 * thrust(t) * 1.02;
         expect(ray.intersectObjects(carrier, false).length, key + ' at ' + t).toBe(0);

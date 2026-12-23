@@ -1,14 +1,11 @@
-/** Scene metres above sea level. The manual ceiling includes any gameplay margin. */
 export interface FlightEnvelope {
   readonly minimumM: number;
   readonly cruiseM: number;
   readonly maximumM: number;
   readonly stepM: number;
   readonly manualCeilingM: number;
-  /** Look-ahead clearance for guidance and the hard floor immediately below the vehicle. */
   readonly terrainClearanceM: number;
   readonly minimumAglM: number;
-  /** Assisted capture rates. Manual pitch and independent drivers can exceed these. */
   readonly climbMps: number;
   readonly descentMps: number;
   readonly captureM: number;
@@ -23,14 +20,11 @@ export interface FlightInstruments {
 export interface FlightOptions {
   readonly envelope?: FlightEnvelope;
   readonly instruments?: FlightInstruments;
-  /** Driver guidance receives the AP switch without regional waypoints or a bank command. */
   readonly guidance?: 'tour' | 'driver' | 'manual';
   readonly altitudeSelector?: boolean;
-  /** Fixed-wing profiles have flaps by default. Other drivers can opt in with setFlaps. */
   readonly flaps?: boolean;
 }
 
-// Existing v1 packages can adopt the new contracts independently.
 const legacy: FlightEnvelope = {
   minimumM: 4000,
   cruiseM: 12000,
@@ -48,7 +42,6 @@ export function flightEnvelope(profile: FlightOptions): FlightEnvelope {
   return profile.envelope ?? legacy;
 }
 
-/** v1 captures may start outside the current model's envelope. Apply limits as time advances. */
 export function captureRange(envelope: FlightEnvelope) {
   return [
     Math.min(legacy.minimumAglM, envelope.minimumAglM),
@@ -98,7 +91,6 @@ export function validateFlightOptions(profile: FlightOptions): void {
 
 const steps = (span: number, step: number) => Math.ceil(span / step - 1e-9);
 
-/** Anchor at cruise to preserve exact flight levels, including a shorter end interval. */
 export function altitudeScale(e: FlightEnvelope) {
   const cruise = steps(e.cruiseM - e.minimumM, e.stepM);
   const last = cruise + steps(e.maximumM - e.cruiseM, e.stepM);

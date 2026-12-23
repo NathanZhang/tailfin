@@ -6,7 +6,6 @@ from _shared.skinning import TAU, X, Y, Z, blend, color, ease, sat, spline, swee
 from form import BASALT, CHITIN, IRON, PEARL, PLATE, RIDGE, core, horn, scute, spine_weights
 from mathutils import Vector
 
-# Each finger is a curve from the carpus, with two distal hinges.
 FINGERS = [
     [(13.16, 3.76, 1.694), (16.74, 2.67, 1.22), (19.91, -0.11, 0.33)],
     [(12.53, 2.24, 1.37), (15.95, -0.553, 0.739), (18.22, -4.873, -0.445)],
@@ -133,7 +132,6 @@ def wing(drake, sign):
         tip=RIDGE,
         ref=X,
     )
-    # Alula and opposing hook.
     horn(
         drake,
         [
@@ -250,12 +248,10 @@ def wing(drake, sign):
 
 
 def coordinates(u, v, panel):
-    # Four vascular fields with a 16-texel gutter to retain independent mip chains.
     return ((panel % 2 + 0.018 + 0.964 * v) * 0.5, (panel // 2 + 0.018 + 0.964 * u) * 0.5)
 
 
 def membrane(drake, outer, inner, sign, cut, index):
-    # Both edges share the spar's exact interpolation, including through the upstroke.
     def sample(u, v):
         a, b = outer(u), inner(u)
         p = a[0].lerp(b[0], v)

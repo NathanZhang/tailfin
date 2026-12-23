@@ -22,7 +22,6 @@ type WingMount =
       readonly fov: number;
     };
 
-/** External framing uses the projected silhouette, which can be longer than the wingspan. */
 export interface CameraProfile {
   readonly formationSpanM: number;
   readonly exterior: Readonly<

@@ -75,7 +75,6 @@ def wheel_wells(root, part, stations, section):
             if kind == "Main":
                 door(root, kind, side, key, loops)
             else:
-                # The front and rear leaves close around the narrow leg slot.
                 first, last = [
                     min(range(len(loops)), key=lambda j, t=t: abs(loops[j][0][2] - t))
                     for t in (9.398, 10.76)
@@ -90,8 +89,6 @@ def wheel_wells(root, part, stations, section):
                 *[line[0] for line in loops[-2:0:-1]],
             ]
             if kind == "Main":
-                # The inboard wall follows the bogie's inward travel. Leave
-                # room for the outer tyre until it clears the blister.
                 roof = [(side * (2.025 + (abs(x) - 3.1) * 1.11), -0.328, s) for x, _, s in rim]
             else:
                 roof = [(x * 0.939, -0.936, s) for x, _, s in rim]
@@ -130,7 +127,6 @@ def wheel(p, x, y, s, r, w, face, nose):
         ]
     )
     lathe(p, (x, y, s), [(u * w, v * r) for u, v in profile], "Rubber", 32, axis=0, mapper=sidewall)
-    # The dish sits inboard of the bead. Only the cap and the lip catch full sunlight.
     p.tube((x - w * face * 0.97, y, s), (x + w * face * 0.163, y, s), r * 0.535, "Oxide", 28)
     a = x + w * face * 0.963
 
@@ -224,7 +220,6 @@ def strut(p, side, x, s, nose):
         )
     p.tube((x - 0.352, center, s), (x + 0.352, center, s), 0.145, "Steel")
     p.tube((x, center, s), (x, center + 0.64, z), 0.108, "Steel")
-    # Cast torque links, dark hoses, polished pins and the landing lamp housing.
     p.box(
         (x, center + 0.226, s - 0.066),
         (0.139 if nose else 0.213, 0.69, 0.317),

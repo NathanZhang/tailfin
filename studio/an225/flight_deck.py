@@ -53,7 +53,6 @@ def instruments(p):
         x = 0.654 * side
         p.box((x, 2.639, z), (0.732, 0.566, 0.007), "Panel", 0.003)
         patch(p, "Stencils", (x, 2.639, z + 0.004), (0.732, 0.566), (0, 0, 0.5, 0.75))
-        # Attitude, airspeed, altitude, rate, course and trim.
         for offset, y, r, idx in [
             (-0.249, 2.786, 0.076, 0),
             (-0.044, 2.786, 0.102, 1),
@@ -92,7 +91,6 @@ def instruments(p):
             dial(p, x + 0.082 * (i * 2 - 1), 2.604, 0.059, 6 + i)
         for j in range(4):
             knob(p, x - 0.101 + j * 0.066, 2.452, z + 0.009, 0.018, "Yoke")
-        # The black anti-glare coaming has a blue rail beneath it.
         p.box((0.818 * side, 2.967, 7.033), (1.052, 0.121, 0.46), "Vinyl", 0.049)
         p.box((0.818 * side, 2.931, 7.26), (1.024, 0.032, 0.019), "Seals", 0.007)
         patch(p, "Stencils", (0.803 * side, 2.971, 7.267), (0.897, 0.059), (0, 0.78, 0.739, 0.084))

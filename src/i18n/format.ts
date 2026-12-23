@@ -26,7 +26,6 @@ export function createFormatters(locale: Locale, { places, messages }: LanguageP
     regionNames.set(code, name);
     return name;
   }
-  // Imported flights and older photographs can carry only the canonical name.
   const byName = new Map(GLOBAL_LANDMARKS.map(({ id, name }) => [name, places[id] ?? name]));
   const location = (original: string) => byName.get(original) ?? original;
   function place(id: string | null, original: string) {

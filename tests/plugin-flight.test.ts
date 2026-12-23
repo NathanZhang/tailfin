@@ -277,7 +277,6 @@ describe('production creature skeletons', () => {
           bounds.expandByPoint(p);
           clearance = Math.min(clearance, name.endsWith('R') ? p.x : -p.x);
         }
-        // The scapular panels attach to the torso. Only measure the free, finger-supported web.
         expect(clearance).toBeGreaterThan(2);
         return bounds.max.x - bounds.min.x;
       };
@@ -335,7 +334,6 @@ describe('production creature skeletons', () => {
       const catchWing = hold(1, 0.6);
       const push = hold(1, 0.7);
       const climb = hold(1, 0.7);
-      // Measure bone positions in the vehicle frame so a pitch change alone cannot pass.
       expect(dive.span).toBeLessThan(spread.span * 0.7);
       expect(dive.aft - spread.aft).toBeGreaterThan(10);
       expect(dive.head).toBeLessThan(spread.head - 0.035);
@@ -556,7 +554,6 @@ describe('production creature skeletons', () => {
     await frame.riders!.select('pilot');
     const reins = part('Reins') as THREE.Mesh;
     const points = reins.geometry.getAttribute('position');
-    // Each cross-section shares a longitudinal texture coordinate. Average its outer edges.
     const uv = reins.geometry.getAttribute('uv');
     let stride = 1;
     while (stride < uv.count && uv.getY(stride) === uv.getY(0)) stride++;
@@ -594,7 +591,6 @@ describe('production creature skeletons', () => {
       minLength = Math.min(minLength, length);
       maxLength = Math.max(maxLength, length);
       for (const side of [-1, 1]) {
-        // The terminal eye in studio/wyvern/bridle.py has an 87 mm radius and 13 mm stock.
         const ring = part(side > 0 ? 'ReinRingR' : 'ReinRingL');
         matrix.copy(ring.matrixWorld).invert().multiply(reins.matrixWorld);
         let closest = Infinity;
@@ -668,7 +664,6 @@ describe('production creature skeletons', () => {
               if (Math.abs(sample.x - pad.x) < 0.064 && Math.abs(sample.z - pad.z) < 0.023)
                 sole = Math.min(sole, sample.y - pad.y);
             }
-            // Measure the posed gloves against the actual leather surface, including the raised welt.
             expect(Math.sqrt(palm)).toBeLessThan(0.006);
             expect(sole).toBeGreaterThan(-0.0031);
             expect(sole).toBeLessThan(0.001);

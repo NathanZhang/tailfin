@@ -93,7 +93,6 @@ function isPhoto(value: unknown): value is Photo {
   );
 }
 
-// Missing presets and riders affect replay only. Reinstalling a pack restores the original pairing.
 function withAvailableOptions(row: unknown) {
   if (!isRecord(row)) return row;
   const { aircraft, rider, livery } = row;

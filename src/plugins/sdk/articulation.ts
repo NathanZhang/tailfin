@@ -6,13 +6,11 @@ import type { Model, Seat } from './index';
 import { digits } from './biped-joints';
 
 type Flexion = readonly [number, number, number];
-/** Per-glove joint angles in radians, measured against the grip in the bind frame. */
 export interface Grasp {
   fingers: readonly [Flexion, Flexion, Flexion, Flexion];
   thumb: readonly [number, number, number, number, number];
 }
 
-/** Aligned bind axes in metres. The avatar's local +Y points forward and +Z points up. */
 export function biped(model: Model) {
   const pelvis = joint(model, 'Pelvis');
   const spine = joint(model, 'Spine');
@@ -82,7 +80,6 @@ export function biped(model: Model) {
         arm.pin(index === 0 ? seat.leftGrip : rightHand, null, elbow);
         leg.pin(index === 0 ? seat.leftStep : seat.rightStep, shoe, knee);
         forearm();
-        // Mid-rotation skin supports keep cloth volume at the compression folds.
         thigh.quaternion.identity().slerp(hip.quaternion, 0.57);
         pad.quaternion.identity().slerp(kneeJoint.quaternion, 0.51);
         cuff.quaternion.identity().slerp(elbowJoint.quaternion, 0.5);

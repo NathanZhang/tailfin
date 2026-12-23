@@ -22,7 +22,6 @@ export const EARTH_CURVATURE_FACTOR = 0.5 / EARTH_RADIUS_M;
 export const MAX_CLOUD_DIST = 115_000;
 export const MARCH_ITERS = 132;
 export const IMC_NEAR_ONLY = 0.85;
-// The volume stores the signed humidity margin biased by 0.5.
 export const CLOUD_DETAIL_CUTOFF = 0.329;
 export const BILLOW_WEIGHT = 0.455;
 export const PLUME_WEIGHT = 0.231;
@@ -219,8 +218,6 @@ export function createAtmosphereUniforms(params: {
   };
 }
 
-// Match the GPU's repeat wrapping and half-texel offsets at both weather and
-// density boundaries. Nearest-neighbor lookup makes cockpit light jump in steps.
 function samplePeriodicRgba(
   bytes: ArrayLike<number>,
   size: number,
@@ -394,8 +391,6 @@ export function sampleCloudDensityOnCpu(
   const localTop = lerp(taperedTop, 1, imcCore);
   const h = clamp(hRaw / Math.max(localTop, 0.18), 0, 1);
 
-  // Match the signed weather field in cloud-density-shader. The two smallest
-  // octaves are filtered out for the aircraft, lightning and cockpit sensors.
   const { data, width } = u.noise3DTexture.image;
   if (!data) return 0;
   const sheet = smoothstep(u.uOvercastMix.value, 0.15, 0.85);

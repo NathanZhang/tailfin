@@ -7,7 +7,6 @@ export function dropletTexture(ctx: AudioContext) {
   const rate = ctx.sampleRate;
   const length = Math.round(rate * 7.37);
   const buffer = ctx.createBuffer(2, length, rate);
-  // Each hit makes a short, broadband impact and a damped vibration in the glazing.
   for (let j = 0; j < 1470; j++) {
     const start = Math.floor(Math.random() * length);
     const pan = Math.random() * 1.7 - 0.85;

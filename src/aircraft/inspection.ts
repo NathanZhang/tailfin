@@ -49,7 +49,6 @@ function lightStage(scene: THREE.Scene, size: number, bag: DisposableBag, portra
   scene.add(new THREE.HemisphereLight(0xe1eeff, 0x8fa1c1, 1.38), key, edge, rim);
 }
 
-/** Draw into a second canvas on the flight GPU. Nothing on the flight scene is reparented. */
 export function createInspection(
   renderer: THREE.WebGPURenderer,
   canvas: HTMLCanvasElement,
@@ -86,7 +85,6 @@ export function createInspection(
     model.position.set(0, 0, 0);
     model.quaternion.identity();
     preparePreview?.(model, bag);
-    // SkinnedMesh copies its live world-space bind inverse. Recompute it at the origin before measuring.
     model.updateMatrixWorld(true);
     const bounds = new THREE.Box3().setFromObject(model, true);
     const size = bounds.getSize(new THREE.Vector3());
@@ -103,7 +101,6 @@ export function createInspection(
     function measureRider() {
       boundsOfRider.makeEmpty();
       if (!occupant) return;
-      // Refresh SkinnedMesh.bindMatrixInverse after reparenting the live rider to the preview.
       occupant.updateMatrixWorld(true);
       boundsOfRider.setFromObject(occupant, true);
     }
@@ -161,7 +158,6 @@ export function createInspection(
         lookAt.z -= 0.048;
         d = (stature * Math.min(0.79, Math.max(0.714, 0.642 / camera.aspect))) / zoom;
       } else if (portrait) {
-        // Frame the deformed rider above the selector. When zooming in, follow the upper body.
         const reserve = Math.min(0.28, 68 / height);
         const angle = 2 * Math.tan(THREE.MathUtils.degToRad(camera.fov * 0.5));
         const spanY = boundsOfRider.isEmpty() ? 1.6 : boundsOfRider.max.y - boundsOfRider.min.y;
@@ -189,7 +185,6 @@ export function createInspection(
       const original = renderer.getCanvasTarget();
       try {
         renderer.setCanvasTarget(target);
-        // Resize events reach the backend only while this canvas is active.
         if (
           canvas.width !== Math.floor(width * ratio) ||
           canvas.height !== Math.floor(height * ratio)
@@ -204,7 +199,6 @@ export function createInspection(
       if (!frame && !bag.isDisposed) frame = requestAnimationFrame(draw);
     }
     if (saddle && riders) {
-      // Only the rider changes. Keep the preview camera, GPU target and vehicle rig alive.
       bag.add(
         riders.watch((next) => {
           occupant?.removeFromParent();

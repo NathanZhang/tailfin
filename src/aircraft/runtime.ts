@@ -31,10 +31,8 @@ interface AssetContext<Assets extends AircraftDefinition['assets']> extends Airc
   loadModel(): Promise<LoadedGLB>;
 }
 
-/** Variants share an assembler when they share assets, even with different flight profiles. */
 export type AssemblyContext<Id extends AircraftId> = AssetContext<(typeof FLEET)[Id]['assets']>;
 
-/** Attached for the active airframe only. The simulation clock is the sole animation clock. */
 export interface AircraftAction extends ActionController {
   readonly id: AircraftActionId;
   readonly sound?: AircraftActionSound | undefined;
@@ -42,7 +40,6 @@ export interface AircraftAction extends ActionController {
   status(): AircraftActionStatus;
 }
 
-/** An assembled aircraft stays detached until a selection is committed. */
 export interface Airframe extends Pick<Vehicle, 'seat' | 'eye' | 'soloPortrait' | 'bindLivery'> {
   readonly root: THREE.Object3D;
   readonly exterior: THREE.Object3D;
@@ -72,7 +69,6 @@ export interface AircraftRigUpdateInput {
   aileronDeflection: number;
   elevatorDeflection: number;
   rudderDeflection: number;
-  /** 0 = retracted, 1 = extended. Fixed-gear airframes ignore this. */
   gearActual: number;
   readonly motion?: VehiclePose;
 }

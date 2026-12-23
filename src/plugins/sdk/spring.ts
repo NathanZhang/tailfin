@@ -1,4 +1,3 @@
-/** Integrate a critically damped response to a linearly moving target over one simulation interval. */
 export function spring(rate: number) {
   let value = 0,
     velocity = 0,
@@ -13,7 +12,6 @@ export function spring(rate: number) {
     if (dt <= 0) return value;
     const speed = (goal - previous) / dt;
     const lag = (2 * speed) / rate;
-    // Velocity differences are already averages over this interval.
     const offset = value - previous - mean + lag;
     const relative = velocity - speed;
     const c = relative + rate * offset;

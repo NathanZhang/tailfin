@@ -6,8 +6,6 @@ import { pathToFileURL } from 'node:url';
 import { readManifest } from './release-manifest.mjs';
 
 async function latest(get, publishedTag, pause) {
-  // A publication webhook may arrive before /latest changes. GitHub's Latest
-  // designation still wins when an older build was intentionally published.
   const delays = [0, 2000, 6000];
   for (const wait of delays) {
     if (wait) await pause(wait);
@@ -34,7 +32,6 @@ function checkAsset(asset, file, size, sha256) {
   }
 }
 
-// Only the published release describes downloadable builds. main can be ahead of it.
 export async function websiteManifest(
   directory,
   { repository, token, publishedTag, request = fetch, pause = delay },

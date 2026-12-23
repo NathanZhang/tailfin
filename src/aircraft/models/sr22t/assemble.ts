@@ -113,14 +113,11 @@ export async function assemble(context: AssemblyContext<'sr22t'>): Promise<Airfr
     bag,
   );
   if (!cockpit) {
-    // Keep startup responsive from exterior cameras. The neutral atlas remains usable offline.
     void loadCockpit()
       .then((maps) => {
         if (!bag.isDisposed) materials.cockpitAtlas.update(...maps);
       })
-      .catch(() => {
-        // An optional cockpit map can fail independently of the exterior model.
-      });
+      .catch(() => {});
   }
   prepareCirrusWings(root, bag);
   root.add(instrumentFaces);

@@ -49,7 +49,6 @@ class Field:
 
 
 def pbr(surfaces, label, albedo, height, strength, roughness, *, uv_layer=None):
-    # Shared normal detail, preserving the pigments painted into the geometry.
     red = (np.roll(height, 1, 1) - np.roll(height, -1, 1)) * strength
     green = (np.roll(height, 1, 0) - np.roll(height, -1, 0)) * strength
     if albedo is not None and albedo.ndim == 2:

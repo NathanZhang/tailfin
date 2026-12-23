@@ -81,8 +81,6 @@ function computeScaleRelativeToRoot(obj: THREE.Object3D, root: THREE.Object3D): 
 }
 
 function createCanopyGlass(): THREE.MeshPhysicalNodeMaterial {
-  // A single acrylic sheet has no useful refractive offset at this thickness.
-  // Keep the transparent pass depth-free for the cloud composite behind the windows.
   const glass = new THREE.MeshPhysicalNodeMaterial({
     name: AIRCRAFT_MATERIALS.Mat_CanopyGlass,
     transparent: true,

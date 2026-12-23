@@ -7,7 +7,6 @@ from _shared.skinning import TAU, X, Y, Z, blend, color, ease, lens, spline, swe
 from form import BASALT, CHITIN, PLATE, RIDGE, horn, scute
 from mathutils import Vector
 
-# sagitta, maximum breadth, lip, bridge, jaw breadth, chin
 FACE = [
     (7.52, 0.358, 0.99, 1.516, 0.325, 0.835),
     (7.93, 0.71, 1.035, 1.848, 0.597, 0.647),
@@ -34,7 +33,6 @@ BONE = color("ead5a7")
 
 
 def naris(y, a):
-    # A forward-facing slit cut into the bridge, with the outer lip rolled upwind.
     u = (y - 10.449) / 0.194
     v = (abs(a) - 0.953 + u * 0.13) / 0.254
     return (u * u + (v * (1 + 0.284 * u)) ** 2) ** 0.5, u, v
@@ -81,14 +79,11 @@ def face(drake, upper):
             d, _, _ = naris(y, a)
             tint = color("0b0707").lerp(tint, ease(0.613, 1.042, d))
             tint *= 1 + 0.341 * exp(-((d - 1.09) ** 2) * 54)
-        # The lip is broken into short labial scales. Keep their roots dark in profile.
         ridge = ease(1.21, 1.51, abs(a)) * ease(1.61, 1.534, abs(a))
         lobe = sin(53 * y + sin(y * 21) + sin(8.3 * a)) * 0.5 + 0.5
         q.x *= 1 + ridge * (0.031 * lobe + 0.022 * lobe**4)
         tint *= 1 + ridge * (0.669 * lobe - 0.181)
         tint = WINE.lerp(tint, thin)
-        # Unfold the snout across its measured breadth, then down the rounded nose.
-        # Fixed increments in angle pinch the scales into spokes near the tip.
         _, lip, bridge, _, chin = spline(FACE, y)
         depth = bridge - q.z if upper else q.z - chin
         lateral = q.x + (0.47 if a >= 0 else -0.47) * depth * ease(10.86, 10.53, y)
@@ -209,7 +204,6 @@ def rostrum(drake, side):
 
 
 def sight(drake, side):
-    # The orbital ridge recesses the pupil, keeping the eye legible against the sky.
     mid = Vector((0.652 * side, 8.98, 1.395))
     out = Vector((0.88 * side, 0.54, 0.047)).normalized()
     along = out.cross(Z).normalized()
@@ -225,7 +219,6 @@ def sight(drake, side):
         amber = Vector((0.134 * a, 0.108 * b))
         w = max(0, (u - 0.25) / 0.75)
         x, y = pupil * (4 * u) if u < 0.25 else pupil.lerp(amber, w)
-        # Lay the iris and pupil on one continuous corneal arc. Both clear the globe even at grazing incidence.
         sag = (1 - (x / 0.196) ** 2 - (y / 0.168) ** 2) ** 0.5
         p = mid + along * x + up * y + out * (0.184 * sag)
         fibre = sin(51 * t + w * 3.7) + 0.68 * cos(39 * t - w * 2.365) + 0.53 * cos(7 * t)
@@ -284,7 +277,6 @@ def crown(drake, side):
     def pt(x, y, z):
         return Vector((x * side, y, z))
 
-    # Long weathered lyre horns, compact orbital and auricular spines.
     path = [
         pt(0.439, 8.68, 1.541),
         pt(0.613, 8.28, 1.876),
@@ -373,7 +365,6 @@ def crown(drake, side):
 
 
 def mouth(drake):
-    # A folded commissure stretches between both jaws as the mandible drops.
     for side in [-1, 1]:
 
         def cheek(u, v, side=side):

@@ -30,7 +30,6 @@ def fighter(actor):
     alloy = actor.metal
     warm = color("adaeaa")
     temple = TEMPLE - Y * 0.024
-    # A dark flight hood is visible between the jaw, the ear cups and the collar.
     lens(gasket, temple - Z * 0.083, (X, Y, Z), (0.092, 0.099, 0.137), color("262426"), "Nape", 32)
     lens(gasket, temple, (X, Y, Z), (0.114, 0.13, 0.139), color("1c1d1e"), HEAD, 42)
 
@@ -53,7 +52,7 @@ def fighter(actor):
     grid_edge(gasket, shell_point, 1, 0.0052, RUBBER, HEAD, 112)
     grid_edge(shell, shell_point, 0.968, 0.0018, color("777974"), HEAD, 112)
     for sign in [-1, 1]:
-        # Distinct scuff panels under the side straps and a reflective stripe over the crown.
+
         def patch(u, v, sign=sign):
             a = (1.049 + 0.985 * v - 0.071 * sin(pi * u)) * sign
             phi = 0.548 + 0.331 * (v - 0.48) ** 2 + u * (1.143 - 0.25 * abs(v - 0.5))

@@ -125,9 +125,7 @@ export async function connectCDP(port) {
         });
         return new CDPClient(ws);
       }
-    } catch {
-      // Retry until Chrome CDP is listening
-    }
+    } catch {}
     await sleep(250);
   }
   throw new Error('Timed out waiting for Chrome CDP');
@@ -286,7 +284,6 @@ export async function applyFrameDirector(
     }
     const u = (frame - track.startFrame) / (track.endFrame - track.startFrame);
     const ease = track.easing === 'linear' ? u : smoothstep(u);
-    // The player's pan is relative to the viewport height. Orbit is measured in CSS pixels.
     const travel = ease * (track.pan ? centerY * 2 : 1);
     const x = centerX + track.dx * travel;
     const y = centerY + track.dy * travel;

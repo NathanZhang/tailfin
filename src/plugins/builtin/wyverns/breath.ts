@@ -62,7 +62,6 @@ export function createBreath(context: VehicleContext) {
         }
       },
       step(dt, velocity, wind, camera) {
-        // Re-evaluate the nozzle after the skull pose, including paused photo redraws.
         throat.getWorldQuaternion(direction);
         throat.getWorldPosition(nozzle);
         nozzle.add(
@@ -71,7 +70,6 @@ export function createBreath(context: VehicleContext) {
         aim.set(0, 1, -0.224).normalize().applyQuaternion(direction);
         audio.distanceM = nozzle.distanceTo(camera.position);
         if (detached) {
-          // The last burning parcel keeps its momentum after the jaw starts closing.
           const decay = Math.exp(-drag * dt);
           world.position.addScaledVector(drift, (1 - decay) / drag);
           drift.multiplyScalar(decay);
@@ -96,7 +94,6 @@ export function createBreath(context: VehicleContext) {
             .clampLength(0, 1.39);
           if (time >= 3.04) {
             drift.copy(velocity);
-            // Limit initial deceleration so a fast mount cannot overtake the detached plume.
             drag = Math.min(1.06, 58 / Math.max(1, drift.length()));
             detached = true;
           }

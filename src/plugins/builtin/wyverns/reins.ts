@@ -14,8 +14,6 @@ const leatherLengthM = 16.68;
 const rows = middle * 2 + 1;
 const bight = new Vector3(0, 1, 0);
 
-// Invert the arc length of a shallow parabolic span through second order in the slack.
-// The bend must be normal to the chord, including when the neck turns away from the seat.
 function span(row: (i: number) => Vector3, start: number, end: number) {
   const a = row(start),
     b = row(end);
@@ -45,7 +43,6 @@ function cubic(node: Vector3, a: Vector3, p: Vector3, q: Vector3, b: Vector3, t:
     .addScaledVector(b, t * t * t);
 }
 
-/** The two sliding guides separate the hand contact from the long spans following the neck. */
 export function bridle(model: Model, motion: SeatMotion) {
   const saddle = joint(model, 'Seat');
   const strap = leatherStrap(rows, model.byName.get('Tack'));
@@ -108,7 +105,6 @@ export function bridle(model: Model, motion: SeatMotion) {
       local.copy(saddle.matrixWorld).invert().multiply(ring.matrixWorld);
       ringAxis.set(x, 0, z).transformDirection(local);
       gripAxis.set(sign * 0.54, 0, -0.842).applyQuaternion(grip.quaternion);
-      // Fold around the back of the ring, including its rotation relative to the seat.
       for (let i = 0; i <= loop; i++) row(i).copy(wrap[i]!).applyMatrix4(local);
       for (let i = 0; i <= thumb; i++) {
         const ease = MathUtils.smoothstep(i, loop, fist - 8);
@@ -119,7 +115,6 @@ export function bridle(model: Model, motion: SeatMotion) {
       return start.distanceTo(eye) + eye.distanceTo(entry);
     }
     function bridge() {
-      // The live end exits the base of the fist. The free end passes over the index finger.
       for (let i = fist + 1; i <= thumb; i++)
         row(i)
           .copy(palm)
@@ -175,7 +170,6 @@ export function bridle(model: Model, motion: SeatMotion) {
       MathUtils.smoothstep(wave, 0.117, 0.33) * (1 - MathUtils.smoothstep(wave, 0.71, 0.905));
     const spans =
       left.lay(steer, settle, brace, draw) + right.lay(steer, settle, brace, draw, release);
-    // Allow for the two 58 mm folds around the rings and 111 mm turns into the palms.
     const available = leatherLengthM - spans - 2 * (0.058 + 0.111);
     const droop = MathUtils.clamp((available - 1.02) * 0.33, -0.088, 0.104);
     center.set(
@@ -190,7 +184,6 @@ export function bridle(model: Model, motion: SeatMotion) {
     strap.update();
   }
   function setOccupied(occupied: boolean) {
-    // Inspection copies share the original geometry and material.
     strap.mesh.material.visible = occupied;
   }
   setOccupied(false);

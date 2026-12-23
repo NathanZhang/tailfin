@@ -122,7 +122,6 @@ export function createCity(params: CityLighting, surface: SurfaceMap) {
     rebase(lat, lon);
   }
   function rebase(lat: number, lon: number) {
-    // Keep overlapping tiles and their GPU buffers through a floating-origin change.
     reflections.invalidate();
     const old = projection;
     projection = cityProjection(lat, lon);

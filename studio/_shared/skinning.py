@@ -111,7 +111,6 @@ class Surface:
                 if flip:
                     face = face[::-1]
                 if closed and wrap and j == n - 1:
-                    # Split UVs at the join without splitting normals or the skin weights.
                     self.corner_uv[len(self.faces)] = [
                         (self.uv[k][0] + wrap, self.uv[k][1])
                         if (k - start) % row == 0
@@ -178,7 +177,6 @@ class Figure:
         bpy.context.view_layer.objects.active = rig
         rig.select_set(True)
         bpy.ops.object.mode_set(mode="EDIT")
-        # Aligned rest axes keep additive poses in a single frame even at mirrored joints.
         for name, (pivot, parent) in self.joints.items():
             joint = data.edit_bones.new(name)
             joint.head = pivot

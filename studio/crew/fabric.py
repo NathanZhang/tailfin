@@ -53,7 +53,6 @@ def crease(p, sleeve, eva):
     compression = exp(-distance * distance)
     cuff = exp(-(((z - (0.983 if sleeve else 0.284)) / 0.066) ** 2))
     side = x * s - (0.279 if sleeve else 0.128)
-    # Oblique side folds running into the shortened side of the joint.
     warp = noise.noise(Vector((x * 11, y * 12, z * 7)), noise_basis="PERLIN_ORIGINAL")
     bias = noise.noise(Vector((x * 7, y * 11, z * 14)), noise_basis="PERLIN_ORIGINAL")
     angle = 27 + 37 * sin(15 * z + 7 * side + s) + bias * 23
@@ -120,7 +119,6 @@ def tailor(actor, gloves=False):
             else:
                 loft *= 0.27 + 0.73 * ease(0.211, 0.316, point.z)
         if not gloves:
-            # Preserve clearance inside the crotch and shoulder socket.
             if point.z < 1 and abs(point.x) < 0.18:
                 loft *= 0.28 + 0.72 * ease(0.0, 0.087, abs(point.x))
             if 1.27 < point.z < 1.48 and abs(point.x) > 0.132:

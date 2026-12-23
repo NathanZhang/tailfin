@@ -29,7 +29,6 @@ export function createFleet({ disposables, renderer, initialRider, ...environmen
   const finishes = new Map<AircraftId, VehicleFinish>();
   const covers = new Map<AircraftId, string>();
 
-  // A shared view can override the hangar preference across cache evictions for this session.
   const selections = new Map<AircraftId, RiderId | null>();
   if (initialRider !== undefined) selections.set(environment.params.aircraft, initialRider);
 
@@ -176,7 +175,6 @@ export function createFleet({ disposables, renderer, initialRider, ...environmen
     );
   }
 
-  // A long list of customized aircraft should never decode the entire fleet at once.
   let coversReady = Promise.resolve();
   function getAircraftCover(id: AircraftId, signal: AbortSignal) {
     const task = coversReady.then(async () => {

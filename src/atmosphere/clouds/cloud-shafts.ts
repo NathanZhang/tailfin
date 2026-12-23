@@ -32,8 +32,6 @@ export function createCloudShafts(u: AtmosphereUniforms, volume: CloudVolume) {
     const source = u.uCloudBase.add(depth.mul(0.28)).toConst();
     const drop = source.sub(p.y);
     If(u.uRainColumn.greaterThan(0.01).and(drop.greaterThan(0)), () => {
-      // Follow the rain back to its source in a drifting cloud cell. Vary
-      // liquid water content across the curtain, keeping the fall direction.
       const projected = p.xz.add(vec2(0.39, -0.26).mul(drop)).toConst();
       const pos = vec3(projected.x, source, projected.y).toConst();
       const sourceWater = volume.sampleField(volume.advect(pos), volume.cascadeWeight(pos)).a;

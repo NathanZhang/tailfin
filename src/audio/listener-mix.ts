@@ -7,7 +7,6 @@ function clamp(value: number, low: number, high: number) {
   return Math.max(low, Math.min(value, high));
 }
 
-/** Detached listeners keep weather and relative wind, without the vehicle's instruments. */
 export function listenerMix(
   aircraft: AircraftId | null,
   mode: CameraMode,

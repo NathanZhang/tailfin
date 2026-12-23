@@ -65,8 +65,6 @@ export interface TerrainDemSamplers {
   readonly sampleTerrainDemTSL: (xz: THREE.Node<'vec2'>) => THREE.Node<'vec4'>;
 }
 
-// The CPU grids store both endpoints. Texture UV 0 and 1 land half a sample
-// outside the first and last texel centers, up to 107 m on the far ring.
 function demUv(uv: THREE.Node<'vec2'>, size: number) {
   return uv.mul((size - 1) / size).add(0.5 / size);
 }
@@ -109,8 +107,6 @@ export function createTerrainDemSamplers(
     const inBase = smoothstep(float(0.76), float(0.96), baseEdge).oneMinus().mul(uBaseBounds.w);
 
     const baseRaw = texture(baseDemTex, demUv(uvBase, BASE_DEM_SIZE)).level(float(0));
-    // Probe 4 fixed interior quadrants (zero UV-clamping dependence) so outer horizon relief
-    // never extrudes 1D border rows into rays, while coastal/ocean regions stay submerged.
     const p00 = texture(baseDemTex, vec2(0.25, 0.25)).level(float(0)).x;
     const p10 = texture(baseDemTex, vec2(0.75, 0.25)).level(float(0)).x;
     const p01 = texture(baseDemTex, vec2(0.25, 0.75)).level(float(0)).x;
@@ -151,8 +147,6 @@ export function createTerrainDemSamplers(
 
   const sampleTerrainSunTSL = Fn(
     ([xz, sunDir, midWeight]: [THREE.Node<'vec2'>, THREE.Node<'vec3'>, THREE.Node<'float'>]) => {
-      // Keep the receiver and the occluders on the same grid. Comparing
-      // different DEM resolutions causes false shadows along steep ridges.
       const uv = demUv(xz.sub(uMidBounds.xy).mul(uMidBounds.z), MID_DEM_SIZE).toVar();
       const receiver = max(texture(midDemTex, uv).level(float(0)).r, float(0))
         .add(5)
@@ -222,7 +216,6 @@ export function createTerrainPositionNode(
     const morphedGX = gx.sub(oddX.mul(morph));
     const morphedGZ = gz.sub(oddZ.mul(morph));
 
-    // Expand only the outer skirt beyond the imagery, leaving the inner stitching intact.
     const outerRadius = CLIPMAP_HALF_CELLS * CLIPMAP_BASE_CELL * 2 ** (CLIPMAP_NUM_RINGS - 1);
     const extension = smoothstep(float(0.76), float(1), edgeDist.div(CLIPMAP_HALF_CELLS))
       .mul(morphEnable.oneMinus())

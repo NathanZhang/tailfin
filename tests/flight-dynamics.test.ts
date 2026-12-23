@@ -341,7 +341,6 @@ describe('flight dynamics and presentation', () => {
     const widebody = new Group();
     const fuselage = new Group();
     fuselage.name = 'Airframe';
-    // The light aircraft deliberately contains the other model's old detection marker.
     const light = new Group();
     light.add(fuselage);
     const pos = flight.aircraftPosition.clone();

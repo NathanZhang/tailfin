@@ -10,7 +10,6 @@ export function stationFor(root: Object3D) {
   return stations.get(root);
 }
 
-/** Bind contacts after assembly. The vehicle controls run first so IK samples this frame's targets. */
 export function bindStation(
   id: AircraftId,
   frame: Airframe,

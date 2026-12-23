@@ -1,7 +1,5 @@
 import * as THREE from 'three/webgpu';
 
-/** Frame a real aircraft and a distant target with one perspective projection.
- * The camera starts at the aircraft, looking directly at the landmark. */
 export function createLandmarkChase() {
   const local = new THREE.Vector3();
   const forward = new THREE.Vector3(0, 0, -1);
@@ -26,8 +24,6 @@ export function createLandmarkChase() {
     const tx = -0.61 * ax,
       ty = -0.58 * ay;
 
-    // Points lie on the chosen screen rays at depths L and L+h. Solve for
-    // h from their known separation, then align this baseline to the world.
     const dx = (tx - ax) * depth,
       dy = (ty - ay) * depth;
     const a = 1 + tx * tx + ty * ty;

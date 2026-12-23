@@ -17,7 +17,6 @@ export function createLaunch(
   const world = new THREE.Group();
   world.name = 'OrbitalFlight';
   const exhaust = createExhaust(world, mount, bag);
-  // Clone after installing the flight materials so both rigs share one set.
   const orbiter = mount.clone();
   orbiter.name = 'FreeOrbiter';
   world.add(orbiter);

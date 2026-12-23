@@ -8,7 +8,6 @@ import type { Rider, RiderContext, VehiclePose } from './index';
 const { clamp, smoothstep } = MathUtils;
 
 function scanHorizon(time: number) {
-  // Hold a sightline between glances. A pilot stops scanning when committed to a turn.
   const t = time % 13.8;
   function glance(at: number, hold: number) {
     return smoothstep(t, at, at + 0.37) * (1 - smoothstep(t, at + hold, at + hold + 0.61));
@@ -17,17 +16,13 @@ function scanHorizon(time: number) {
 }
 
 interface Fit {
-  /** Hip height above the cushion at rest in metres. */
   readonly seatHeight: number;
-  /** Fractional mobility of the shell in relation to a soft flight suit. */
   readonly mobility: number;
-  /** 0 locks a pressure helmet to the chest and shifts gaze changes to the waist. */
   readonly headFreedom: number;
   readonly inertia: number;
   readonly grasp: Grasp;
 }
 
-/** Aim the helmet into a turn before committing the torso. Solve contacts after all body motion. */
 export function astride(
   { model, seat, seatType }: RiderContext,
   fit: Fit,
@@ -35,7 +30,6 @@ export function astride(
 ): Rider {
   const cockpit = seatType === 'cockpit';
   const { pelvis, spine, chest, nape, helmet, sides } = biped(model);
-  // Use the centre of the skull for a wide first-person lens. Looking around must not swing the lens through the visor.
   const eye = new Object3D();
   eye.position.set(0, -0.022, 0.105);
   helmet.add(eye);
@@ -113,7 +107,6 @@ export function astride(
       snap,
     );
     const breath = 0.009 * Math.sin(time * 1.73 + 0.34 * Math.sin(time * 0.87));
-    // A lap belt holds the hips against the seat back and the pedals sit ahead of the knees.
     const mobility = fit.mobility * (cockpit ? 0.28 : 1);
     const posture = mobility * (0.186 * tuck + 0.077 * compression + breath);
     const fold = posture + mobility * (0.108 * angle - 0.103 * rotation);
@@ -144,7 +137,6 @@ export function astride(
       stabilize * 0.54 +
       0.029 * (squeeze - compression) -
       0.074 * ready;
-    // Leave room for the mask hose as the rider tucks. The last few degrees come from the torso.
     const lift =
       head * (extension > 0.66 ? 0.66 + 0.084 * Math.tanh((extension - 0.66) / 0.084) : extension);
     const counter = head * righting;

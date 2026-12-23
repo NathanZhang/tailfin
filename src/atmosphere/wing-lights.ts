@@ -2,7 +2,6 @@ import type { AircraftDefinition } from '@/config/fleet.catalog';
 import type { AtmosphereUpdateInput } from '@/contracts';
 import type { AtmosphereUniforms } from './atmosphere-uniforms';
 
-/** Both navigation and strobe spill disappear when the next vehicle has no tip lights. */
 export function updateWingLights(
   lights: AircraftDefinition['effects']['wingLights'],
   {

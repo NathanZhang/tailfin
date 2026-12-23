@@ -25,7 +25,6 @@ export interface RiderSlot {
   animate(frame: VehiclePose): void;
 }
 
-/** Keep the previous rider seated until the replacement is ready. A later selection always wins. */
 export function createRiderSlot(
   vehicle: AircraftId,
   seat: Seat,
@@ -65,7 +64,6 @@ export function createRiderSlot(
     if (current?.id === id) return true;
     const bag = new DisposableBag();
     pending = bag;
-    // Dynamic imports and GLTFLoader may finish after dismissal. Release the lease immediately.
     const cancel = () => bag.dispose();
     signal?.addEventListener('abort', cancel, { once: true });
     let timer: ReturnType<typeof setTimeout> | undefined;
@@ -144,7 +142,6 @@ export function createRiderSlot(
     },
     withGesture(frame) {
       if (!gesture) return frame;
-      // A cached aircraft can rejoin the simulation long after its last pose.
       gesture.start ??= frame.elapsed - frame.dt;
       const progress = (frame.elapsed - gesture.start) / 1.94;
       if (progress < 0 || progress >= 1) {

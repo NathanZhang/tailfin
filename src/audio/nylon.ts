@@ -1,7 +1,5 @@
 import type { Note } from './score';
 
-// A dispersive string with a fractional delay loop. The pick excites both
-// sides of the string. Higher partials lose more energy at the bridge.
 function pluck(ctx: AudioContext, midi: number) {
   const rate = ctx.sampleRate;
   const hz = 440 * 2 ** ((midi - 69) / 12);

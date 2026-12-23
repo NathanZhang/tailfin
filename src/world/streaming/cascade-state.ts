@@ -131,7 +131,6 @@ export function resetCascadeSlot(
   slot.uBounds.value.set(slot.activeRect.minX, slot.activeRect.minZ, 1.0 / windowMeters, 0.0);
 }
 
-/** Shifts a cascade's world coordinates & GPU bounds in lockstep with origin rebase (zero pop). */
 export function shiftCascadeOrigin(slot: CascadeSlot, shiftX: number, shiftZ: number): void {
   slot.targetCenterX -= shiftX;
   slot.targetCenterZ -= shiftZ;
@@ -212,7 +211,6 @@ export function beginCascadeStagingTask(
   };
 }
 
-/** Advances one incremental slice of a cascade DEM+satellite staging task; returns true while running. */
 export function stepCascadeStagingTask(
   task: CascadeStagingTask,
   currentEpoch: number,
@@ -231,8 +229,6 @@ export function stepCascadeStagingTask(
   const scratch = buffers.stagingShelfScratch.subarray(0, n);
   const halfOut = buffers.stagingDemHalf.subarray(0, n * 4);
 
-  // Stop after a small CPU slice even when a coastline or dense DEM would
-  // otherwise monopolize the main thread for an entire atlas rebuild.
   const deadline = performance.now() + 5;
   while (task.phase !== 'composite') {
     const start = task.nextRow;

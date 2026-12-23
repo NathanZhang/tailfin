@@ -144,7 +144,6 @@ export function createCityMaterial(params: CityLighting, shadows: CityShadows) {
     const alignment = max(float(0), dot(pane, u.uSunDir));
     const glint = pow(alignment, float(156)).mul(sun).mul(1.5);
     const fringe = pow(abs(dot(normal, view)).oneMinus(), float(4));
-    // Seen from above, a vertical pane mostly reflects the facing street wall.
     const streets = wp.xz.add(
       pane.xz.mul(
         clamp(positionGeometry.y.div(max(float(0.12), pane.y.negate())), float(3), float(380)),

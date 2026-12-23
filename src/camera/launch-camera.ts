@@ -6,8 +6,6 @@ import { HANDOFF, PULL_UP, RELEASE, RESTORE_DURATION } from '@/gameplay/launch';
 const UP = new THREE.Vector3(0, 1, 0);
 export const RETURN_SHOT = PULL_UP + 2.4;
 
-/** Film the separation on one travelling lens. A cut on the climb picks
- * up the same luminous trail from underneath the carrier. */
 export function createLaunchCamera(
   aircraft: THREE.Object3D,
   ground: (x: number, z: number) => number,
@@ -80,7 +78,6 @@ export function createLaunchCamera(
       const bearing = 0.767 + 0.237 * drift + 0.277 * pull;
       if (airborne) focus.copy(orbiter.position);
       else focus.copy(orbiter.position).applyQuaternion(aircraft.quaternion).add(base);
-      // Leave room for the high fin in a dive and for the nose on a steep climb.
       focus.y += 4.01 - 2.27 * rise + 0.53 * pull + 2.21 * ease(0, 0.16, aft.y) + 3.2 * steep;
       focus.addScaledVector(aft, 8.61 - 3.63 * drift + 2.13 * pull - 1.47 * portrait);
       arm.set(
@@ -91,8 +88,6 @@ export function createLaunchCamera(
       fov = 37.8 - 3.49 * drift;
     } else {
       const beat = ease(RETURN_SHOT, HANDOFF, t);
-      // Frame both craft from below. The orbiter can be hundreds of metres
-      // higher if released in a climb. Let it escape the top of the frame.
       upper.subVectors(orbiter.position, base).applyQuaternion(inverse);
       const angle = Math.atan2(upper.y, 121 - upper.z);
       const down = 23 + 68 * ease(0.83, 1.18, angle);
@@ -116,7 +111,6 @@ export function createLaunchCamera(
         eye.subVectors(camera.position, target).applyQuaternion(inverse),
       );
       const begin = offset.setFromVector3(arm);
-      // A close-up or opposite view gets a clean edit rather than a whip pan.
       if (cut)
         returnToView =
           external && range > 52 && Math.abs(wrapAngleRad(end.theta - begin.theta)) < 2.44;

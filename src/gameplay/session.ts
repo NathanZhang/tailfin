@@ -30,7 +30,6 @@ export type SessionStatus =
   | ActivityStatus
   | { readonly kind: 'free-flight'; readonly phase: 'free' };
 
-/** Actor identity survives a change of aircraft. Only the controlled actor owns input and camera. */
 export class FlightSession<T extends SessionActor> {
   private readonly actors: Set<T>;
   private active: T;
@@ -41,7 +40,6 @@ export class FlightSession<T extends SessionActor> {
     if (this.busy) throw new Error('Change flight session state between frames');
   }
 
-  /** A lifecycle callback cannot retire an actor during a control transfer. */
   private invoke(callback: () => void) {
     this.requireBoundary();
     this.busy = true;
@@ -70,7 +68,6 @@ export class FlightSession<T extends SessionActor> {
     return { lat, lon, altM: y };
   }
 
-  /** Transfer ownership of a temporary actor to the session. */
   join(actor: T) {
     this.requireBoundary();
     if (!this.actors.size || this.actors.has(actor)) throw new Error('Invalid actor registration');
@@ -143,7 +140,6 @@ export class FlightSession<T extends SessionActor> {
     });
   }
 
-  /** A teleport replaces the local coordinate frame, unlike an origin shift. */
   reset() {
     this.clear(false);
   }

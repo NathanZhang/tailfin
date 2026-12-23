@@ -36,7 +36,6 @@ func newSite(root fs.FS, build desktop, windows *windowTracker, client *http.Cli
 	if err != nil {
 		return nil, err
 	}
-	// Register the window before any remote stylesheet can delay script execution.
 	head := "<head>" + fmt.Sprintf(watchPage, metadata)
 	index := bytes.Replace(html, []byte("<head>"), []byte(head), 1)
 	files := http.FileServerFS(root)
@@ -74,7 +73,6 @@ func newSite(root fs.FS, build desktop, windows *windowTracker, client *http.Cli
 				http.NotFound(w, r)
 				return
 			}
-			// Some Windows installations register JavaScript as text/plain.
 			switch path.Ext(r.URL.Path) {
 			case ".js":
 				w.Header().Set("Content-Type", "text/javascript; charset=utf-8")

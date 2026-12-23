@@ -17,7 +17,6 @@ interface TrackingView {
   zoom(delta: number): void;
 }
 
-/** The ability clock keeps running when the pilot takes back the camera. */
 export function primaryAction(skill: Skill, view?: TrackingView): VehicleAction {
   let following = false;
   function releaseView() {

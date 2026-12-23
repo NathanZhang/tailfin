@@ -72,7 +72,6 @@ def bake_ao_cavity_on_object(
 
     layer = bm.loops.layers.float_color.new("AO")
     for f in bm.faces:
-        # Keep interior leather liner faces on Fuselage_Body softly lit (never crushed to dark floor!)
         min_f = 0.78 if (ob.name == "Fuselage_Body" and f.material_index == 3) else floor
         for lp in f.loops:
             c = max(min_f, ao_vals[lp.vert.index])
@@ -284,7 +283,6 @@ def assign_cockpit_quadrant_uv(
     else:
         mode = proj
 
-    # Scale factor kept <= 1/(max_part_span) so linear coords stay strictly inside [0, 1] without folding!
     max_s = max(span_x, span_y, span_z, 0.12)
     eff_scale = min(0.76, 0.94 / max_s) if max_s > 0.85 else min(1.05, 0.94 / max_s)
 

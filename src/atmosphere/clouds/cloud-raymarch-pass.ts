@@ -233,7 +233,6 @@ export class VolumetricCloudTemporalNode extends THREE.Node<'vec4'> {
             : this._rendererState;
         this._rendererState = THREE.RendererUtils.resetRendererState(renderer, saved);
 
-        // Reset cloud targets to zero radiance and full transmittance (0, 0, 0, 1) once when disabled.
         renderer.setClearColor(0x000000, 1);
         this._rawRT.scissorTest = false;
         renderer.setRenderTarget(this._rawRT);
@@ -252,8 +251,6 @@ export class VolumetricCloudTemporalNode extends THREE.Node<'vec4'> {
       return;
     }
 
-    // Dense IMC resolves entirely in the deterministic 210 m near march.
-    // Reprojecting its rapid foreground motion adds lag and no extra detail.
     const nearOnly = this._uniforms.uImcCoreStrength.value > IMC_NEAR_ONLY;
     this._uniforms.uHistoryValid.value = this._historyResetRequested || nearOnly ? 0.0 : 1.0;
     const columns = setCloudSampling(this._uniforms, w, h, nearOnly);

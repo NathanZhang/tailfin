@@ -69,16 +69,12 @@ function rasterize(tile: SurfaceTile, bytes: ArrayBuffer) {
       ctx.strokeStyle = `rgb(0 ${Math.round(power * 47)} ${bridge ? 255 : 0})`;
       ctx.lineWidth = Math.max(1.1, deck * px);
       ctx.stroke(path);
-      // Sample along the actual road axis. These are light sources, not a
-      // constant-width emissive road marking when viewed almost vertically.
       ctx.strokeStyle = `rgb(0 ${Math.round(power * 202)} 0)`;
       ctx.lineWidth = Math.max(1.06, (bridge ? 16 : 12) * px);
       ctx.setLineDash([0.1, px * (bridge ? 51 : 36 + 23 * (1 - power))]);
       ctx.stroke(path);
       ctx.setLineDash([]);
     }
-  // The elevated deck already projects a shadow and carries lights. Leave
-  // the water channel intact under it and keep the mapped approaches.
   for (const { id, x, z } of tileSites(tile.key, tile.meters)) {
     if (!isBridge(id)) continue;
     const { angle, span, width } = BRIDGES[id];
@@ -137,9 +133,7 @@ async function load(tiles: SurfaceTile[], signal: AbortSignal) {
         if (!response.ok || signal.aborted) continue;
         const bytes = await response.arrayBuffer();
         if (!signal.aborted && bytes.byteLength < 6_000_000) rasterize(tile, bytes);
-      } catch {
-        // The renderer keeps its DEM and imagery classification for missing tiles.
-      }
+      } catch {}
     }
   }
   await Promise.all([next(), next()]);
@@ -148,8 +142,5 @@ async function load(tiles: SurfaceTile[], signal: AbortSignal) {
 globalThis.addEventListener('message', ({ data }: MessageEvent<SurfaceTile[]>) => {
   controller.abort();
   controller = new AbortController();
-  if (data.length)
-    void load(data, controller.signal).catch(() => {
-      // Missing TileJSON disables this optional layer until the window moves.
-    });
+  if (data.length) void load(data, controller.signal).catch(() => {});
 });

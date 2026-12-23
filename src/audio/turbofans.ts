@@ -2,7 +2,6 @@ import type { TurbofanLayout } from '@/config/audio-profiles';
 import type { AirframeMix } from './listener-mix';
 
 function fanWave(ctx: AudioContext, blades: number) {
-  // Unequal loading along the fan disc spreads the blade-passing tone across shaft harmonics.
   const harmonics = new Float32Array(blades + 12);
   for (const [slot, level] of [
     [1, 0.66],
@@ -127,7 +126,6 @@ export function createTurbofans(
         layouts.set(layout, bank);
       }
       engines = bank;
-      // Hold the acoustic power of the twin as the reference for larger layouts.
       gain = layout.gain * Math.sqrt(2 / engines.length);
     }
     for (const engine of engines) engine.update(now, mix, gain);

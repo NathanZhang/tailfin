@@ -25,8 +25,6 @@ export function captureCoverage(
   const missingDem: Tile[] = [];
   const missingColor: Tile[] = [];
 
-  // Check the entire footprint independently of the scheduler's per-frame
-  // batch limit, negative cache and shared tiles between adjacent cascades.
   function inspect(slot: Window, z: number, dem: boolean) {
     visitTileRect(
       geo,
@@ -122,8 +120,6 @@ interface CaptureAtlas {
   pending(): number;
 }
 
-// Commit all three cascades together, after the final retry. A partial staging
-// buffer can otherwise survive a change of location or arrive during a take.
 export async function prepareAtlasSnapshot({
   geo,
   layout,

@@ -25,7 +25,6 @@ export async function exportCollage(photos: readonly Photo[], resolution: 4 | 8)
     const ctx = canvas.getContext('2d', { alpha: false });
     if (!ctx) throw new Error('Image export not available');
     ctx.imageSmoothingQuality = 'high';
-    // Keep only one full-size decoded source alongside the export canvas.
     for (const [index, photo] of photos.entries()) {
       const bitmap = await createImageBitmap(await readOriginal(photo.id));
       try {

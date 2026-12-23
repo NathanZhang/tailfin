@@ -2,8 +2,6 @@ import { floor, fract } from 'three/tsl';
 import * as THREE from 'three/webgpu';
 import type { AtmosphereUniforms } from '../atmosphere-uniforms';
 
-// Periodic void-and-cluster ranks. A threshold through the permutation stays
-// well spaced even when the view ray is almost parallel to the cloud base.
 const SIDE_BITS = 6;
 const SIDE = 1 << SIDE_BITS;
 const MASK = SIDE - 1;
@@ -102,8 +100,6 @@ export function createCloudSamplingTexture(): THREE.DataTexture {
   return texture;
 }
 
-// Balanced 8x subpixel sequence. Motion reprojection is at the centre of a
-// display pixel, independent of the offset used for the current ray bundle.
 const SUBPIXEL = [
   [1, -3],
   [-1, 3],
@@ -120,9 +116,6 @@ export function setCloudSubpixel(out: THREE.Vector2, frame: number) {
   out.set(x / 16, y / 16);
 }
 
-// Pack alternate columns into the left half of a large target. The other
-// parity uses the same subpixel offset on the next draw. At cuts, in fog
-// and during fast turns, every ray must be available in a single frame.
 export function setCloudSampling(
   u: AtmosphereUniforms,
   width: number,

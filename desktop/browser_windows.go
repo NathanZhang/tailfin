@@ -31,8 +31,6 @@ func openDefault(url string) error {
 	if err := open.Find(); err != nil {
 		return err
 	}
-	// A null verb selects the registered URL handler. ShellExecuteW returns
-	// an error code in its result (not GetLastError) for values at most 32.
 	const swShowNormal = 1
 	result, _, _ := open.Call(0, 0, uintptr(unsafe.Pointer(target)), 0, 0, swShowNormal)
 	if result <= 32 {

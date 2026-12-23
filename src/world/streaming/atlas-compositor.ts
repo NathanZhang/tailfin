@@ -97,8 +97,6 @@ function paintPolarFallbackAtlas(
   ctx.drawImage(polarScratch.canvas, 0, 0, size, size);
 }
 
-// Fade only the boundaries of incomplete high-resolution coverage. As soon as
-// adjacent tiles arrive, their shared edge is painted at native resolution.
 function featherIncompleteEdges(
   img: ColorTileImage,
   scratch: PolarScratchCanvas,
@@ -145,11 +143,6 @@ function childrenOpaque(loader: RealEarthTileLoader, z: number, x: number, y: nu
   return true;
 }
 
-/**
- * Composites continuous global Web Mercator satellite imagery onto `targetCanvas` across
- * ascending zoom levels so higher-resolution tiles progressively sharpen lower-zoom bases
- * with zero hard edges and graceful polar ice/ocean fallback beyond +/-85.05 deg.
- */
 export function compositeGlobalColorAtlas(
   targetCanvas: HTMLCanvasElement,
   polarScratch: PolarScratchCanvas,
@@ -216,8 +209,6 @@ export function compositeGlobalColorAtlas(
       for (let tx = minTx; tx <= maxTx; tx++) {
         const img = loader.peekColorCached(z, tx, ty);
         if (!img) continue;
-        // Only skip a parent if the children AND their feather neighbours
-        // are resident. The transition strip still needs the parent imagery.
         if (nextZoom === z + 1 && childrenOpaque(loader, nextZoom, tx * 2, ty * 2)) continue;
         let hasRealParent = false;
         for (let parent = zi - 1; parent >= 0; parent--) {

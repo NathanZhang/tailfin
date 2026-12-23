@@ -14,7 +14,6 @@ import type { AudioGraph } from './engine-synth';
 import { SPEED_OF_SOUND_MPS } from './thunder';
 import { createActionBus, proximity, pulse } from './action-bus';
 
-/** Derive the envelopes from simulated time. No queued one-shots can outlive a pause or reset. */
 export function airdropLevels(input: AirdropSound, cabin: boolean) {
   const t = input.time;
   const near = proximity(input.distanceM, 34) * (cabin ? 0.18 : 1);

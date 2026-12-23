@@ -159,7 +159,6 @@ function play(
   let next = ctx.currentTime + 0.055;
   output.gain.setValueAtTime(0, ctx.currentTime);
   output.gain.linearRampToValueAtTime(1, next + 0.22);
-  // Web Audio time keeps the downbeat independent of frame time and simulation rate.
   const schedule = () => {
     if (next < ctx.currentTime) next = ctx.currentTime + 0.04;
     while (next < ctx.currentTime + 1.42) {

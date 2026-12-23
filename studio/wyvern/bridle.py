@@ -23,7 +23,6 @@ def collar(drake, leather, metal, station, width, parent, guide):
 
     def band(u, v):
         a = TAU * u - pi
-        # Pass between consecutive dorsal spines and widen under the load at the throat.
         y = station + (v - 0.5) * width * (1 - 0.32 * cos(a)) / ADULT_SCALE
         normal = Vector((sin(a), 0, cos(a)))
         rim = ease(0, 0.14, min(v, 1 - v))
@@ -52,7 +51,6 @@ def collar(drake, leather, metal, station, width, parent, guide):
             center + radius * (cos(i * TAU / 32) * n + sin(i * TAU / 32) * axis) for i in range(33)
         ]
         sweep(metal, rail, [0.013] * 33, BRONZE, pivot, steps=32, sides=9, ref=n.cross(axis))
-        # Double the leather back around the D-ring. The rivets share the moving socket's bone.
         for sign in [-1, 1]:
             top = center - radius * n
             across = Y if guide else tangent

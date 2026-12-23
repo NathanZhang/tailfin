@@ -27,8 +27,6 @@ export function createFlightPipeline(ctx: ThreeWebGPUContext, atmosphere: Atmosp
   const cloudComposite = atmosphere.createVolumetricCloudCompositeNode(sceneColor, depth, camera);
   const cloudTex = convertToTexture(cloudComposite);
   const bloomPass = bloom(cloudTex, 0.14, 0.4, 1.55);
-  // Depth-gated cloud compositing happens after MSAA. Only smooth airframe
-  // edges here so the map, instrument text and ground retain their resolution.
   renderPipeline.outputColorTransform = false;
   const output = renderOutput(
     vec4(cloudTex.rgb.add(bloomPass.rgb), 1),
@@ -54,8 +52,6 @@ export function createFlightPipeline(ctx: ThreeWebGPUContext, atmosphere: Atmosp
     renderPipeline.dispose();
   });
 
-  // Match the live sample count, lights and depth format while compiling
-  // transient materials, without presenting the preparation frame.
   function drawOffscreen() {
     const target = renderer.getRenderTarget();
     try {

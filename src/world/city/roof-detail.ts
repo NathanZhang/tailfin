@@ -1,7 +1,5 @@
 import type { CityBuilder, Point3 } from './city-geometry';
 
-// A negative value reserves all 24 sRGB bits for a mapped facade colour.
-// Untagged footprints retain their stable per-feature seed in [0,1].
 const paints: Record<string, number> = {
   beige: 0xddd3b3,
   white: 0xe5e5de,
@@ -24,8 +22,6 @@ export function facadeStyle(colour: unknown, seed: number) {
   return Object.hasOwn(paints, tag) ? -(paints[tag]! + 1) : seed;
 }
 
-// Only add plant to a single, unobstructed roof. A circle centred at the
-// footprint centroid and tangent to its nearest edge bounds the entire fit.
 export function roofSpace(flat: number[], x: number, z: number) {
   let inside = false,
     radius2 = Infinity,

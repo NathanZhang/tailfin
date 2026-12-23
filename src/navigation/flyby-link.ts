@@ -9,12 +9,10 @@ export function flybyLink(href: string, flight: Flyby) {
   url.username = '';
   url.password = '';
   url.hash = '';
-  // The code alphabet excludes query delimiters. Keep the named fields readable.
   url.search = 'flight=' + flightCode(flight);
   return url.href;
 }
 
-/** Keep the hashtag in the social caption, outside both the code and the link. */
 export function flybyShare(
   href: string,
   flight: Flyby,
@@ -30,7 +28,6 @@ export function flybyShare(
     : { title, text: '#Tailfin', url: flybyLink(href, flight) };
 }
 
-/** An absent link is distinct from an invalid one, so a normal launch stays silent. */
 export function sharedFlyby({ search }: Pick<URL, 'search'>): Flyby | null | undefined {
   const entries = new URLSearchParams(search).getAll('flight');
   const [code, duplicate] = entries;
@@ -39,7 +36,6 @@ export function sharedFlyby({ search }: Pick<URL, 'search'>): Flyby | null | und
   return decodeFlightCode(code) ?? null;
 }
 
-/** Pasted addresses are data only. Never visit a supplied host or call a geocoder. */
 export function parseFlyby(raw: string): Flyby | undefined {
   if (raw.length > 2048) return;
   const input = raw.trim().replace(/^#tailfin\s+|\s+#tailfin$/iu, '');

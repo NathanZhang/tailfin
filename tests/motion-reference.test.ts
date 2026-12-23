@@ -44,7 +44,7 @@ describe('fixed-wing flight dynamics invariants', () => {
       expect(replay.telemetry).toEqual(first.telemetry);
 
       const { telemetry, peakRollDeg } = first;
-      const climb = telemetry.posY - 6096; // 20,000 ft selected on both aircraft.
+      const climb = telemetry.posY - 6096;
       const { climbMps } = flightEnvelope(profile);
       expect(climb).toBeGreaterThan(1.8 * climbMps);
       expect(climb).toBeLessThan(2.5 * climbMps);

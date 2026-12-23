@@ -49,7 +49,6 @@ const DEFAULT_STATE: ViewportControlState = {
   loadingProgress: null,
 };
 
-/** Owns live and manual playback for one mounted simulator. */
 export class ViewportControlStore {
   private current: ViewportControlState = DEFAULT_STATE;
   private readonly listeners = new Set<() => void>();
@@ -68,7 +67,6 @@ export class ViewportControlStore {
     return this.current;
   }
 
-  /** Respect the active graphics preset and backing-store pixel budget. */
   resolveDpr(maxDpr = 2, viewportWidth?: number, viewportHeight?: number): number {
     const mode = this.current.dprMode;
     if (mode !== 'auto') return Number(mode);
@@ -122,10 +120,6 @@ export class ViewportControlStore {
     this.emit();
   }
 
-  /**
-   * Registers scene visibility toggles rendered cleanly inside the flight menu.
-   * Returns a cleanup function suitable for `disposables.add(...)`.
-   */
   registerLayerToggles(toggles: readonly LayerToggleSpec[]): () => void {
     const token = ++this.layerRegistryToken;
     this.current = {
@@ -166,10 +160,6 @@ export class ViewportControlStore {
     this.setLayerVisible(id, !existing.visible);
   }
 
-  /**
-   * Binds a scene's `SoundscapeController` to the top-right HUD instrument bar.
-   * Returns a cleanup function suitable for `disposables.add(...)`.
-   */
   registerSoundscape(controller: SoundscapeLike): () => void {
     this.soundscapeUnsub?.();
     this.soundscape = controller;
@@ -215,9 +205,6 @@ export class ViewportControlStore {
     return nextMuted;
   }
 
-  /**
-   * Updates progressive asset loading ratio (`0..1`) or clears it (`null` / `1`).
-   */
   setLoadingProgress(ratio: number | null): void {
     const normalized =
       ratio === null || !Number.isFinite(ratio) ? null : Math.min(1, Math.max(0, ratio));

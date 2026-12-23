@@ -7,7 +7,6 @@ type GlyphBounds = Pick<
   | 'width'
 >;
 
-/** Center the visible ink, including italic overhang and accents, inside the panel. */
 export function fitLettering(bounds: GlyphBounds, width: number, height: number, italic: boolean) {
   const {
     actualBoundingBoxLeft: left,

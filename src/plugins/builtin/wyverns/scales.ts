@@ -34,7 +34,6 @@ const pigments = {
 
 const hideGain = 1.12;
 
-/** Change the linear pigment under the baked relief. Leave eyes, keratin, tack and riders untouched. */
 export const bindLivery: NonNullable<Vehicle['bindLivery']> = (exterior, bag, preview) => {
   const parts = (['Hide', 'Osteoderms', 'Sail'] as const).map((name) => {
     const mesh = exterior.getObjectByName(name);
@@ -58,7 +57,6 @@ export const bindLivery: NonNullable<Vehicle['bindLivery']> = (exterior, bag, pr
   };
 };
 
-/** Each sail has a separate collagen field. The membrane is pinned to its finger bones at both edges. */
 function fabric() {
   const beat = uniform(0),
     time = uniform(0),
@@ -88,7 +86,6 @@ function fabric() {
   };
 }
 
-/** The light supplied to this lobe has already passed through the terrain and weather shadows. */
 export function dress({ model, lighting, reflectSky }: VehicleContext) {
   const flame = uniform(new Vector3()),
     heat = uniform(0);
@@ -100,7 +97,6 @@ export function dress({ model, lighting, reflectSky }: VehicleContext) {
   dressSurfaces(model.scene, (source, transfer) => {
     const sail = source.name === 'Sail';
     const eye = source.name === 'Iris';
-    // Soften the baked tint before applying the livery so that dyes also filter transmitted light.
     const tissue = sail ? saturation(paintedColor.rgb, 0.38) : paintedColor.rgb;
     const pigment = tissue.mul(materialColor.rgb);
     function transmit(towardsLight: Node<'vec3'>) {
@@ -130,7 +126,6 @@ export function dress({ model, lighting, reflectSky }: VehicleContext) {
     if (sail) {
       material.colorNode = pigment;
       material.positionNode = positionLocal.add(film.displacement);
-      // Resolve a sheet's shadow on the incident side, even when its shaded normal faces the camera.
       const back = smoothstep(-0.135, 0.038, dot(normalWorld, sun)).oneMinus();
       material.receivedShadowPositionNode = positionWorld.sub(normalWorld.mul(back.mul(0.117)));
     }

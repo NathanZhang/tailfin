@@ -285,8 +285,6 @@ export function createTerrainWorld(options: TerrainWorldOptions = {}): GlobalTer
     hasPrevAc = true;
     lastAcX = acX;
     lastAcZ = acZ;
-    // Follow the optical axis in the cockpit, in orbit and from a passenger seat.
-    // Ease back to the aircraft when looking almost straight down.
     const dir = input.cameraDirection;
     const horizontal = Math.max(0.68, Math.hypot(dir.x, dir.z));
     const camLookX = dir.x / horizontal;
@@ -325,8 +323,6 @@ export function createTerrainWorld(options: TerrainWorldOptions = {}): GlobalTer
       : undefined;
     focusX = aim?.x ?? acX + camLookX * lead;
     focusZ = aim?.z ?? acZ + camLookZ * lead;
-    // Keep all geographic data, including clipmap tessellation, on the same
-    // grid through a short camera move. Never silently switch LOD mid-take.
     if (take) {
       if (warpedThisFrame || Math.hypot(focusX - take.x, focusZ - take.z) > take.width * 0.4)
         take.error = 'Camera left the prepared map. Increase the take span.';

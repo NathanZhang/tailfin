@@ -88,7 +88,6 @@ export function petronas() {
   ] as const;
   for (const sign of [-1, 1]) {
     const x = sign * 53.4;
-    // Two superimposed quadrangles and the intervening rounded bays.
     function profile(y: number, r: number) {
       return Array.from({ length: 48 }, (_, i): Point3 => {
         const angle = (Math.PI * i) / 24;
@@ -155,7 +154,6 @@ export function petronas() {
 export function financialCenter() {
   const { box, beam, between, finish } = architecture(-0.884, 0, 0, 52);
   const blue = 0x315574;
-  // The diagonal widens into a narrow blade as the two opposite corners are cut back.
   const profile = (y: number, depth: number) => bevel(y, 42.5, depth, Math.min(depth - 0.35, 38));
   const levels = [
     [-10, 42.5],

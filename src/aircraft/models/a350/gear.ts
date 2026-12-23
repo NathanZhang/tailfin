@@ -10,7 +10,6 @@ export const LANDING_GEAR_NAMES = {
 
 export const LANDING_GEAR_RETRACT_RAD = THREE.MathUtils.degToRad(95);
 
-// A350-1000 AC 2-2-0, fig. 002-C01. Stations run aft from the radome in widebody_mesh.py.
 const NOSE_Z = 5.43 - 36.895;
 const WHEELBASE = 32.48;
 const TRACK = 10.73;
@@ -55,7 +54,6 @@ function occlude(geometry: THREE.BufferGeometry, levels: number[]) {
 }
 
 function wheel(radius: number, width: number, main: boolean) {
-  // Mirror the tire section across its center land, keeping the contact radius at full scale.
   const shoulder: [number, number, number?][] = [
     [0.43, -0.41, 0.52],
     [0.54, -0.47],
@@ -110,7 +108,6 @@ function wheel(radius: number, width: number, main: boolean) {
     radius,
     width,
   );
-  // A radial color ramp keeps occluded grooves legible under diffuse sky light.
   const rubber = [
     occlude(
       tire,
@@ -168,7 +165,6 @@ function wheel(radius: number, width: number, main: boolean) {
   };
 }
 
-// Positions relative to the trunnion, expressed on the left side before mirroring.
 const MAIN_PINS = {
   jack: [0.67, 0.18, 0.69],
   jackLug: [0, -1.95, 0.69],
@@ -206,7 +202,6 @@ function buildLeg(
   const along = (t: number): Point => [0, t * y, rake * t];
   const pins = main ? MAIN_PINS : NOSE_PINS;
 
-  // Only the merged buffers reach the GPU. The two main legs share those buffers.
   function batch(
     parent: THREE.Object3D,
     material: THREE.Material,
@@ -405,7 +400,6 @@ export function bindGearLeg(leg: THREE.Object3D): (retracted: number) => void {
     ram.position.y = delta.length();
     aim(jack);
 
-    // Two equal rigid stays meet at the midpoint offset perpendicular to their pin axis.
     movingPin(pins.stayLug).sub(upper.position);
     const { x, y, z } = delta;
     if (main) bend.set(x * z, y * z, -(x * x + y * y));
@@ -444,7 +438,6 @@ export function createAirbusLandingGear(bag: DisposableBag): THREE.Group {
     leg.visible = false;
   }
   root.add(nose, left, right);
-  // Detach before the GLB loader traverses the airframe to dispose its own assets.
   bag.add(() => root.removeFromParent());
   return root;
 }

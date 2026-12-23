@@ -1,7 +1,5 @@
 type Addresses = readonly [current: string, ...older: string[]];
 
-// Retain the latest change for the lifetime of the tab when a write is refused.
-// Use the serialized value so a subsequent editor cannot mutate the saved snapshot.
 const session = new Map<string, string>();
 
 function readJson([current, ...older]: Addresses): unknown {
@@ -12,9 +10,7 @@ function readJson([current, ...older]: Addresses): unknown {
       const value = localStorage.getItem(name);
       if (value != null) return JSON.parse(value);
     }
-  } catch {
-    // Malformed, blocked or unavailable storage should take the same defaults as a new tab.
-  }
+  } catch {}
   return null;
 }
 

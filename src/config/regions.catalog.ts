@@ -39,13 +39,11 @@ export const REAL_EARTH_REGIONS: Record<RealEarthLandRegionId, RealEarthRegionSp
   },
 } as const;
 
-/** Shared alpine ridge overlap band between Swiss Alps and Norwegian Fjords. */
 export const ALPINE_FJORD_BLEND_X = {
   min: -19000,
   max: -15000,
 } as const;
 
-/** Shared world bounding box for the stitched 3-region base DEM & satellite atlas (112 km × 112 km). */
 export const WORLD_ATLAS_BOUNDS = {
   minX: -66000,
   maxX: 46000,
@@ -105,7 +103,6 @@ export const REGION_SPAWNS: Record<RegionPreset, RegionSpawnSpec> = {
 } as const;
 
 export const GRAND_TOUR_WAYPOINTS: readonly GrandTourWaypoint[] = [
-  // The opening circuit stays on the same Mercator sheet as the Swiss terrain.
   { name: 'BRIENZ', icao: 'LSMI', region: 'swiss-alps', x: 0, z: -13500 },
   { name: 'INTERLAKEN', icao: 'LSMI', region: 'swiss-alps', x: -15100, z: -14200 },
   { name: 'KIENTAL', icao: 'LSMI', region: 'swiss-alps', x: -20400, z: 800 },

@@ -191,7 +191,6 @@ export function createCameraRig(initialProfile: CameraProfile): CameraRigHandle 
       const rate = input.pitchRateRadS ?? 0;
       const lag = clamp(-rate * 0.089, -0.045, 0.034);
       pitchLag = !cameraInitialized ? lag : damp(pitchLag, lag, 8.6, dt);
-      // Open seats already receive the occupant's head translation through the animated eye.
       const dip = -rate * (cockpit.open ? 0.014 : 0.067);
       const gDip = clamp((gLoadSmoothed - 1.0) * -0.016 + dip, -0.027, 0.016);
       const targetHeadX = sampleTurbulence(elapsed * 2.1, 1.3) * shakeAmp;
@@ -247,7 +246,6 @@ export function createCameraRig(initialProfile: CameraProfile): CameraRigHandle 
         const altitude = subject.elevation ?? Math.max(0, sampleElevation(subject.x, subject.z));
         surveyHeight = snap ? altitude : damp(surveyHeight, altitude, 4.8, dt);
         tmpVecC.set(subject.x, surveyHeight - (dx * dx + dz * dz) / 12_742_000, subject.z);
-        // A continuous roll through the nadir avoids a 180° flip on overflight.
         const ahead = -dx * Math.sin(yawRad) - dz * Math.cos(yawRad);
         const up =
           yawRad +
@@ -267,8 +265,6 @@ export function createCameraRig(initialProfile: CameraProfile): CameraRigHandle 
         camera.lookAt(tmpVecC);
         distance = camera.position.distanceTo(tmpVecC);
         depression = Math.atan2(aircraftPosition.y - tmpVecC.y, range);
-        // Unwrap the signed azimuth so a target passing directly aft cannot
-        // switch the direction of the release pan on adjacent frames.
         const heading = Math.atan2(-dx, -dz) - yawRad;
         releaseAzimuth =
           release > 0
@@ -333,7 +329,6 @@ export function createCameraRig(initialProfile: CameraProfile): CameraRigHandle 
           z + wing.reachM * Math.sin(aim),
         );
       } else if (wing.kind === 'portrait') {
-        // Portrait offsets follow the moving pilot station. Keep the lens ahead of the wing.
         const aspect = Math.max(0.38, camera.aspect);
         targetFov = wing.fov * Math.max(1, 0.783 / aspect);
         desiredTargetOffset.fromArray(wing.targetM);
@@ -423,7 +418,6 @@ export function createCameraRig(initialProfile: CameraProfile): CameraRigHandle 
     tmpVecC.copy(aircraftPosition).add(smoothTargetOffset);
     camera.lookAt(tmpVecC);
     if (cameraMode === 'chase') {
-      // Panning increases the slant distance without increasing the depth of the nearest wing.
       const forward = tmpVecA.subVectors(tmpVecC, camera.position).normalize();
       const depth = tmpVecB.subVectors(aircraftPosition, camera.position).dot(forward);
       near = clamp(depth - profile.formationSpanM * 0.58, 0.1, EXTERNAL_CAMERA_NEAR_CLIP);

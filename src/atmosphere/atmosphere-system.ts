@@ -179,8 +179,6 @@ export function createAtmosphereClouds(
   };
 
   const resetWeatherOrigin = (aircraft: THREE.Vector3, lat: number, lon: number): void => {
-    // Keep initial weather coordinates modest for float32 detail at remote
-    // destinations. A normal terrain rebase always preserves the full offset.
     const span = WEATHER_WORLD_SPAN * 4;
     const x =
       ((lon - DEFAULT_ORIGIN_LON) * METERS_PER_LAT_DEG * Math.cos(THREE.MathUtils.degToRad(lat))) %

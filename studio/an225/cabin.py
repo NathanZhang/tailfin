@@ -134,7 +134,6 @@ def side_console(p, side):
                 "Oxide" if i != 3 else "Liner",
                 0.005,
             )
-    # Map light, curtain track and the forward edge of the engineer's station.
     p.tube((side * 1.449, 3.852, 8.609), (side * 1.45, 3.852, 9.588), 0.019, "Steel")
     for j in range(7):
         z = 8.937 + 0.048 * j
@@ -163,7 +162,6 @@ def side_console(p, side):
                 "Liner",
                 6,
             )
-    # Side vent, sliding window rail, latch and release lever.
     p.tube((side * 1.47, 2.84, 7.417), (side * 1.423, 2.84, 7.417), 0.101, "Oxide", 24)
     p.tube((side * 1.429, 2.84, 7.417), (side * 1.411, 2.84, 7.417), 0.085, "Recess", 24)
     for i in range(-3, 4):
@@ -242,7 +240,6 @@ def windows(p):
                 "Liner",
                 8,
             )
-            # Inner frame retaining screws and the clips that lock the lower ends.
             for i in range(5):
                 t = 0.117 + i * 0.186
                 x = (start[0] + (end[0] - start[0]) * t) * 0.979
@@ -258,7 +255,6 @@ def windows(p):
                 0.012,
                 -0.501 if idx < 3 else -0.149,
             )
-        # Trim the liners to the perimeter of the windscreen.
         for edge, h, mat, reverse in [
             (upper, 3.983, "Liner", side < 0),
             (lower[:3], 2.984, "Vinyl", side > 0),
@@ -270,7 +266,6 @@ def windows(p):
         seam(p, lower, 0.084, "Vinyl", 10)
         seam(p, upper, 0.114, "Liner", 10)
         seam(p, [(x * 0.973, h - 0.089, z + 0.018) for x, h, z in upper], 0.024, "Vinyl", 10)
-        # Parked wiper with the spring loaded parallel links on the windshield.
         pivot = (0.953 * side, 3.059, 6.506)
         p.tube((0.953 * side, 2.938, 6.506), pivot, 0.036, "Oxide", 14)
         p.tube(pivot, (0.953 * side, 3.088, 6.506), 0.028, "Seals", 14)

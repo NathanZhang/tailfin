@@ -52,9 +52,6 @@ import type { CloudVolume } from './cloud-volume';
 
 type Scalar = THREE.Node<'float'>;
 
-// Intersect the same local paraboloid as CloudVolume.toWeather. At a grazing
-// angle the difference from a plane can exceed a kilometre. Rationalise each
-// near root to keep the quadratic stable on nearly vertical rays.
 const intersectLayer = Fn(([y, dy, bottom, top]: [Scalar, Scalar, Scalar, Scalar]) => {
   const a = dy.mul(dy).oneMinus().mul(EARTH_CURVATURE_FACTOR).toConst();
   const disc = (level: Scalar) => dy.mul(dy).add(a.mul(4).mul(level.sub(y)));
@@ -172,7 +169,6 @@ export function buildCloudRaymarchMaterial(
         .toConst();
       hitDistKm.assign(slabHitKm);
 
-      // Only true IMC blind mode triggers the opaque near-field whiteout loop.
       const imcCoreActive = u.uImcCoreStrength.toConst();
 
       If(
@@ -181,8 +177,6 @@ export function buildCloudRaymarchMaterial(
           .or(imcCoreActive.greaterThan(0.05))
           .and(sceneDist.greaterThan(2.6)),
         () => {
-          // Dither positions inside a stratum. Moving its boundaries changes
-          // which filaments all subsequent samples land on.
           const ranks = textureLevel(
             samplingTexture,
             screenCoordinate.xy.div(samplingTexture.image.width),
@@ -372,8 +366,6 @@ export function buildCloudRaymarchMaterial(
             const blend = volume.cascadeWeight(parcel).toConst();
             const field = volume.sampleField(parcel, blend).toConst();
             If(field.r.lessThan(CLOUD_DETAIL_CUTOFF), () => {
-              // Phase only the first skip in clear air. A regular probe grid
-              // starting at the layer ceiling prints contours on steep banks.
               const reach = clamp(t.mul(0.056), float(405), float(1860));
               const stride = mix(
                 reach,
@@ -387,7 +379,6 @@ export function buildCloudRaymarchMaterial(
               t.addAssign(probe.select(jump, max(fineStep, resume.sub(t).mul(0.28))));
               emptyRun.assign(0);
             }).Else(() => {
-              // The endpoint density cannot tell where the first wisp began.
               If(skipped.greaterThan(fineStep.mul(2)).and(field.r.greaterThan(0.355)), () => {
                 resume.assign(t.add(fineStep));
                 t.subAssign(skipped.mul(0.8));
@@ -407,8 +398,6 @@ export function buildCloudRaymarchMaterial(
                 .toConst();
 
               If(dens.greaterThan(0.000047), () => {
-                // A coarse hit brackets a boundary, not a whole slab of
-                // homogeneous vapour. Revisit that interval at the fine stride.
                 const tau = dens.mul(stepLen).mul(u.uCloudSigma).toConst();
                 If(stepLen.greaterThan(fineStep.mul(2.38)).and(tau.greaterThan(0.121)), () => {
                   emptyRun.assign(0);
@@ -434,8 +423,6 @@ export function buildCloudRaymarchMaterial(
             });
           });
 
-          // The composite consumes premultiplied light and the matching Beer transmittance.
-          // Remapping only alpha leaves a bright fringe over the ground.
           finalT.assign(transmittance);
           const cloudOpac = float(1.0).sub(finalT).toConst();
           If(cloudOpac.greaterThan(0.002), () => {
@@ -445,8 +432,6 @@ export function buildCloudRaymarchMaterial(
             const hitTrust = smoothstep(float(0.06), float(0.45), cloudOpac);
             hitDistKm.assign(mix(slabHitKm, rawHitKm, hitTrust));
 
-            // Atmospheric extinction changes on kilometre scales. Evaluate
-            // it once at the radiance centroid, preserving premultiplication.
             If(rawHitKm.greaterThan(0.16), () => {
               const travel = rawHitKm.mul(1000).toConst();
               const center = u.uCameraPos.add(rdWorld.mul(travel)).toConst();
@@ -492,8 +477,6 @@ export function buildCloudRaymarchMaterial(
 
       const airStart = roY.greaterThan(slabMax).select(tStart, float(0));
       const airExit = rdY.greaterThan(0).select(tEnd, float(MAX_CLOUD_DIST));
-      // A hull masks the depth of the ocean behind it. Bound the air column
-      // by the curved sea surface or it leaves an extra 51 km of haze in history.
       const seaD = rdY.mul(rdY).sub(
         rdY
           .mul(rdY)

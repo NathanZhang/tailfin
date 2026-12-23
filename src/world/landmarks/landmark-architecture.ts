@@ -56,8 +56,6 @@ export function marinaBaySands() {
       }
     }
   }
-  // The pool sits on the west side. The cantilever narrows round the
-  // north observation terrace, well past the first tower's end wall.
   const width = (z: number) => Math.min(20, 4 + Math.sqrt(Math.max(0, 175 - Math.abs(z))) * 2.69);
   function rim(z: number, lo: number, hi: number, k: number): Point3[] {
     const x = centre(z),

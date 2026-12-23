@@ -13,7 +13,7 @@ const relax = (value: number, target: number, rate: number, dt: number) =>
 const response = { gentle: 0.72, standard: 1, quick: 1.32 };
 const minimumKt = 37,
   cruiseKt = 488,
-  maximumKt = 555; // Reserve the last 67 knots for a dive.
+  maximumKt = 555;
 
 const envelope: FlightEnvelope = {
   minimumM: 1000,
@@ -39,7 +39,6 @@ export const soaring: VehicleMotion = {
   create: createSoaringDriver,
 };
 
-/** Surge and lift share a stroke. Diving trades height for airspeed and folds the outer digits. */
 function createSoaringDriver(): MotionDriver {
   const cycle = { phaseRad: 0, angularSpeedRadS: TAU * 0.51, intensity: 0.74 };
   let track = 0,
@@ -113,7 +112,6 @@ function createSoaringDriver(): MotionDriver {
         rollRate = relax(rollRate, desiredRate + input.gustYawRad * 0.39 + yaw * 0.184, 6.85, h);
         bank = clamp(bank + rollRate * h, -1.039, 1.039);
         roll = relax(roll, clamp(rollRate * 1.49, -1, 1), 9, h);
-        // A manual bank pulls harder as the wings load up. Route guidance still flies a level turn.
         const fast = clamp((speed - 52) / (cruiseKt * KNOT - 52), 0, 1);
         const lateral = Math.tan(bank) * (input.autopilot ? 1 : 1 + 1.13 * fast);
         track -= ((9.80665 * lateral) / speed + yaw * (0.192 - fast * 0.097)) * h;
@@ -135,8 +133,6 @@ function createSoaringDriver(): MotionDriver {
           h,
         );
         const cadence = TAU * (0.377 + effort * 0.16 + climb * 0.056);
-        // Park the unloaded wrists just before the top of the stroke. Unfold as soon as the
-        // nose rises, while the trajectory is still descending. Never reset the beat on input.
         const toCrest = (2 * TAU - 1.05 - cycle.phaseRad) % TAU;
         cycle.angularSpeedRadS =
           tuck && cycle.intensity < 0.09 ? Math.min(7, toCrest * 8) : cadence;

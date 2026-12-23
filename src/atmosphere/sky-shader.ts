@@ -129,7 +129,6 @@ export function updateSkyPalette(
   sunIntensityScale: number,
   hemiIntensityScale: number,
 ): void {
-  // The sun can still illuminate a high aircraft while terrain below is in shadow.
   const dip = Math.acos(EARTH_RADIUS_M / (EARTH_RADIUS_M + Math.max(0, altitudeMeters))) / DEG2RAD;
   const el = sunElevationDeg;
   const solarDisc = THREE.MathUtils.smoothstep(el + dip, -0.4, 0.8);
@@ -199,8 +198,6 @@ export function updateSkyPalette(
     .lerp(_cGroundClear, noonT)
     .lerp(_cGroundStorm, stormBlend);
 
-  // A daytime rain ceiling redistributes the sunlight over the sky
-  // hemisphere. Even in shade the droplets return broad, neutral light.
   const ceiling = THREE.MathUtils.smoothstep(overcastMix, 0.22, 0.88);
   const diffuse = ceiling * (1 - stormDarkening * 0.51);
   const greyLight = diffuse * (0.4 + 0.6 * THREE.MathUtils.smoothstep(el, -3, 20));
@@ -308,8 +305,6 @@ export function createSkyRadianceEval(u: AtmosphereUniforms): SkyRadianceEvalFn 
           .and(u.uCirrusStrength.greaterThan(0.02))
           .and(dir.y.greaterThan(0.008)),
         () => {
-          // Sample the ice sheet in metres. Use sheared, advected weather fields so
-          // high filaments break apart instead of stretching into horizon stripes.
           const altDiff = max(float(900.0), float(15_500.0).sub(u.uCameraPos.y));
           const radial = dir.y
             .mul(dir.y)
@@ -406,8 +401,6 @@ export function createAerialPerspectiveFn(uniforms: AtmosphereUniforms): AerialP
 
     const alt = max(float(0), worldPos.y);
     const verticalSpan = max(float(1), uniforms.uCameraPos.y.sub(alt));
-    // Integrate optical depth along the entire slanted path, including the
-    // dense boundary layer that midpoint sampling loses from high altitude.
     const column = (scale: number) =>
       exp(alt.div(-scale))
         .mul(exp(verticalSpan.div(-scale)).oneMinus())

@@ -34,9 +34,6 @@ def build_control_surfaces_prop_lights(
     mat_nav_white = mats["nav_white"]
     mat_landing = mats["landing"]
 
-    # =========================================================================
-    # 7. ARTICULATED CONTROL SURFACES (EXACT HINGE PIVOTS + RUDDER HORN BALANCE!)
-    # =========================================================================
     def build_wing_control_surface(
         name: str, sx: float, x0: float, x1: float, c_hinge: float
     ) -> bpy.types.Object:
@@ -92,7 +89,6 @@ def build_control_surfaces_prop_lights(
     build_wing_control_surface("Aileron_L", -1.0, 3.14, 5.24, 0.73)
     build_wing_control_surface("Aileron_R", 1.0, 3.14, 5.24, 0.73)
 
-    # Elevator (exact hinge at y=0.21, z=3.86 matching 3.97 m H-tail + static discharge wicks)
     bm_el = bmesh.new()
     el_hinge_y, el_hinge_z = 0.21, 3.86
     for sx in (-1.0, 1.0):
@@ -140,7 +136,6 @@ def build_control_surfaces_prop_lights(
     scene.collection.objects.link(ob_el)
     nodes["Elevator"] = ob_el
 
-    # Swept Rudder WITH Authentic Cirrus Upper Aerodynamic Balance Horn Cap (y = 0.00 -> 1.555 m, TE = 4.76 m -> exact 7.92 m!)
     rud_y0, rud_z0 = 0.14, 3.89
     rud_y1, rud_z1 = 1.42, 4.27
     rud_sweep_rad = math.atan2(rud_z1 - rud_z0, rud_y1 - rud_y0)
@@ -157,7 +152,6 @@ def build_control_surfaces_prop_lights(
     fwd_rud_rt = Matrix.Translation((0.0, rud_y0, rud_z0)) @ Matrix.Rotation(rud_sweep_rad, 4, "X")
     bm_rud = bmesh.new()
     rud_stations = [
-        # Explicit (y_s, zle_ref, z_hinge, z_te, thk_s) -> crisp straight 15-deg swept-back trailing edge!
         (0.00, 3.06, 3.86, 4.18, 0.72),
         (0.14, 3.10, 3.89, 4.25, 0.84),
         (0.38, 3.18, 3.96, 4.33, 0.92),
@@ -182,7 +176,6 @@ def build_control_surfaces_prop_lights(
             fwd_rud_rt @ p, (fwd_rud_rt @ Vector((cx, 0.0, 0.0))).x
         ),
     )
-    # Upper aerodynamic rudder balance horn cap (rounded leading nose + sleek flat top at y = 1.555 m, TE = 4.74 m)
     horn_rings = []
     for y_h, zle_h, zte_h, thk_h in [
         (1.422, 3.995, 4.685, 0.80),
@@ -215,10 +208,6 @@ def build_control_surfaces_prop_lights(
     scene.collection.objects.link(ob_rud)
     nodes["Rudder"] = ob_rud
 
-    # =========================================================================
-    # 8. HARTZELL 3-BLADE COMPOSITE SCIMITAR PROPELLER (`Prop_Hub` + `Prop_BlurDisk`)
-    #    Exact 78" (1.98 m) diameter, spinner tip at z = -3.12 m -> exact 7.92 m overall length!
-    # =========================================================================
     PROP_Y = 0.02
     PROP_Z = -2.78
 
@@ -324,9 +313,6 @@ def build_control_surfaces_prop_lights(
     scene.collection.objects.link(ob_bd)
     nodes["Prop_BlurDisk"] = ob_bd
 
-    # =========================================================================
-    # 9. FLUSH WHELEN `SPECTRA` HALO WINGTIP NAV/STROBE & LEADING-EDGE LANDING LIGHTS
-    # =========================================================================
     def build_light_lens(
         name: str, pos_rt: Vector, sx_l: float, sy_l: float, sz_l: float, mat: bpy.types.Material
     ) -> bpy.types.Object:

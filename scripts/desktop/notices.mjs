@@ -14,7 +14,6 @@ async function read(...parts) {
 async function dependencyNotices(root, project) {
   const licenses = new Map();
   async function visit(parent, name) {
-    // pnpm links each package to its own dependency tree, including worker-only libraries.
     const paths = createRequire(join(parent, 'package.json')).resolve.paths(name);
     const modules = paths?.find((dir) => existsSync(join(dir, name, 'package.json')));
     assert(modules, 'Missing desktop dependency ' + name);
@@ -36,7 +35,6 @@ async function dependencyNotices(root, project) {
   }
 
   for (const name of Object.keys(project.dependencies)) await visit(root, name);
-  // Tailwind is a build dependency whose generated CSS also ships in the game.
   await visit(root, 'tailwindcss');
   return [...licenses.values()].toSorted();
 }

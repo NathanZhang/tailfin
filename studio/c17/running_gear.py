@@ -33,7 +33,6 @@ def blister(part, side):
                 *(angle + (TAU - 2 * angle) * i / 44 for i in range(44)),
             ]
         ]
-        # Keep the inner skin inside the pressure shell but outside the roller deck.
         for index, (u, h, z) in enumerate(points):
             limit = 2.851 - 0.79 * max(0, -2.077 - h)
             if abs(u) < limit:

@@ -8,7 +8,6 @@ from mathutils import Vector
 
 ADULT_SCALE = 1.5
 
-# Longitudinal station, centre height, half breadth, back height, belly depth, lateral offset.
 SECTIONS = [
     (-16.4, 0.38, 0.012, 0.012, 0.012, -0.54),
     (-15.35, 0.21, 0.116, 0.137, 0.16, -0.55),

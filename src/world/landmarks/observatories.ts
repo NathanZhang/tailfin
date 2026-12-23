@@ -76,7 +76,6 @@ export function spaceNeedle() {
 export function skytree() {
   const { beam, spire, ring, finish } = architecture(-0.12, 0, -40, 15);
   const radius = (t: number) => 15 + 24 * (1 - t) ** 2.28;
-  // Sections loft from a triangular tripod to a circular shaft.
   function section(j: number, k: number): Point3 {
     const t = j / 22,
       angle = (k * tau) / 12;

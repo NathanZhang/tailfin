@@ -43,8 +43,6 @@ export async function storePhoto(photo: { id: string; thumbnail: Blob }, data: B
   try {
     await write(data, photo.thumbnail);
   } catch (error) {
-    // Safari private windows can reject IndexedDB Blobs. Convert both images
-    // before opening another transaction so metadata and original stay atomic.
     if (!(error instanceof DOMException && error.name === 'UnknownError')) throw error;
     const [original, thumbnail] = await Promise.all([
       bufferImage(data),
@@ -54,7 +52,6 @@ export async function storePhoto(photo: { id: string; thumbnail: Blob }, data: B
   }
 }
 
-// Keep using existing originals on the same origin without copying large photo blobs.
 async function openAlbum(): Promise<IDBDatabase> {
   const { legacy, name, version } = store;
   const databases = await indexedDB.databases?.().catch(() => []);

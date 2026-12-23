@@ -25,8 +25,6 @@ type Position = THREE.Node<'vec3'>;
 const WIDTH = 12_288;
 const PIXELS = 2048;
 
-// Project along the sun into a horizontal plane. A texel stores the height of
-// its nearest occluder, keeping precision independent of camera altitude.
 export function createCityShadows(u: TerrainShaderUniforms, dem: TerrainDemSamplers) {
   const atlas = new THREE.RenderTarget(PIXELS, PIXELS, {
     format: THREE.RedFormat,
@@ -63,8 +61,6 @@ export function createCityShadows(u: TerrainShaderUniforms, dem: TerrainDemSampl
       const base = site.xy.mul(modelScale.xz).add(modelPosition.xz);
       const ground = max(dem.sampleTerrainDemTSL(base).x, float(0));
       const anchored = site.z.equal(-1).or(site.z.equal(-3)).select(float(0), ground);
-      // Terrain uses camera-relative Earth curvature. Use the same eye for
-      // both passes so the shadow camera cannot lift bridges off the shore.
       const offset = positionLocal.xz.mul(modelScale.xz).add(modelPosition.xz).sub(eye);
       const curvature = dot(offset, offset).div(2 * 6_371_000);
       const height = anchored
@@ -147,8 +143,6 @@ export function createCityShadows(u: TerrainShaderUniforms, dem: TerrainDemSampl
     try {
       renderer.setClearColor(0, 0);
       renderer.setRenderTarget(atlas);
-      // An override material inherits the original position node from Three,
-      // which would discard the solar projection and paint vertical shadows.
       for (const mesh of scene.children) (mesh as THREE.Mesh).material = caster;
       renderer.render(scene, camera);
       lastDraw = elapsed;

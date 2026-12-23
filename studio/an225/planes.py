@@ -5,7 +5,6 @@ from math import cos, pi, sin, sqrt
 from _shared.airframe import interp, subdivide
 from assembly import SIDES, Mriya, lathe
 
-# Span or height, ordinate, leading and trailing stations, max thickness, washout.
 WING = (
     (0, 3.342, 23.26, 42.58, 2.4, 0.031),
     (2.44, 3.33, 23.78, 42.685, 2.329, 0.031),
@@ -240,7 +239,6 @@ def planes(root):
             "Mat_NavRed" if side < 0 else "Mat_NavGreen",
         )
         fixed.ellipsoid((side * 44.14, 0.569, 52.69), (0.063, 0.072, 0.15), "Mat_NavWhite")
-        # The pronounced shoulders house the external payload fittings.
         fixed.ellipsoid((side * 1.96, 3.822, 30.213), (1.173, 1.423, 6.798), "Enamel", 36, 22)
         fixed.ellipsoid((side * 2.538, 3.382, 41.35), (1.146, 0.677, 4.55), "Enamel", 24, 14)
     fixed.build(root)

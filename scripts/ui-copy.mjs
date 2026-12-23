@@ -12,7 +12,6 @@ const copyProps = new Set([
   'description',
   'display',
 ]);
-// Proper names, legal attribution and mixed-case technical brand marks.
 const constants = new Set([
   'Tailfin',
   'Felix Yang',
@@ -30,7 +29,6 @@ const constants = new Set([
 ]);
 const keyLegend =
   /^(?:\((?:(?:Shift|Ctrl|Alt|Cmd|Meta) \+ )*(?:[A-Z0-9]|F(?:[1-9]|1[0-2])|Esc|Tab|Space|Enter|Backspace|Delete|Home|End|PgUp|PgDn)\)|(?:(?:Shift|Ctrl|Alt|Cmd|Meta) \+ )*(?:[A-Z0-9]|F(?:[1-9]|1[0-2])|Esc|Tab|Space|Enter|Backspace|Delete|Home|End|PgUp|PgDn))$/;
-// Uppercase 2-5 char aviation/technical codes (TAS, HDG, QNH, V/S, WGS84, PNG) and metric/aviation units.
 const technicalToken =
   /^(?:[A-Z0-9]{2,5}|[A-Z0-9]{1,3}\/[A-Z0-9]{1,3}|(?:m|km|ft|kt|kts|fpm|nm|px|ms|fps|Hz|kHz|dB)(?:\s*·)?)$/;
 

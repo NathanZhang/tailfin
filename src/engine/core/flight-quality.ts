@@ -76,7 +76,6 @@ export function createFlightQuality(
     measuredMs = frames[67]!;
     frames.length = 0;
     if (mode === 'auto') {
-      // Ignore isolated tile uploads. A promotion requires more headroom and time than a demotion.
       overload = measuredMs > 32 ? overload + 1 : 0;
       headroom = measuredMs < (level === 'high' ? 13.9 : 18.1) ? headroom + 1 : 0;
       const index = QUALITY_LEVELS.indexOf(level);

@@ -38,7 +38,6 @@ function viewWeightedDistSq(
   const dist = Math.sqrt(dSq);
   if (dist < 1e-3) return 0;
   const cosAngle = (dx * viewDirX + dz * viewDirZ) / dist;
-  // Prioritize the viewer's active 360° camera look frustum (~0.32x ahead -> 1.45x behind).
   const weight = 0.885 - 0.565 * cosAngle;
   return dSq * weight;
 }
@@ -213,7 +212,6 @@ function nextBatch(jobs: GlobalTileJob[], limit: number): GlobalTileJob[] {
   jobs.sort((a, b) => a.distSq - b.distSq);
   if (jobs.length <= limit || !jobs.some((job) => job.retryAt > 0)) return jobs.slice(0, limit);
 
-  // Slow, repeatedly failing tiles near the camera must not monopolize every batch.
   const retries = jobs.filter((job) => job.retryAt > 0).toSorted((a, b) => a.retryAt - b.retryAt);
   const reserved = Math.min(retries.length, Math.ceil(limit / 4));
   const fresh = jobs.filter((job) => job.retryAt === 0).slice(0, limit - reserved);
@@ -286,8 +284,6 @@ export function collectDetailTileJobs(
   const seen = new Set<string>();
   const halfM = windowMeters * 0.5;
 
-  // Interleave the first native-resolution tiles with their coarser parents.
-  // The innermost visible terrain should not wait for the entire outer square.
   for (let z = layout.detail; z <= layout.detailColor; z++) {
     pushRectZoomJobs({
       geo,

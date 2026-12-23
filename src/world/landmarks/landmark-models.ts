@@ -135,8 +135,6 @@ function operaHouse() {
   return finish();
 }
 
-// Each successive terrace terminates one arm of the three-wing plan.
-// Rotating the short side around the core preserves an asymmetric silhouette.
 function burjKhalifa() {
   const { between, ring, spire, beam, finish } = architecture(-0.36, 0, -66, 35);
   const glass = 0x41647e,

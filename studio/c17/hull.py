@@ -236,7 +236,6 @@ def windows(p, side):
         lambda s, h, d: cheek(side, s, h, d),
         side > 0,
     )
-    # The wiper arms park below the slanted windscreen.
     pts = [
         visor(side * x, h, 0.072)
         for x, h in [(0.13, 1.076), (0.162, 1.158), (0.377, 1.243), (0.767, 1.26)]
@@ -299,7 +298,6 @@ def aerials(body):
     for side, _ in SIDES:
         windows(body, side)
         prev = None
-        # Taper into the tail cone, clear of the port and starboard door edges.
         for s, height, span in [
             (39.92, 1.021, 0.025),
             (40.61, 1.194, 0.204),

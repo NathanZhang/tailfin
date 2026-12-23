@@ -5,8 +5,6 @@ import { createActionBus, proximity, pulse } from './action-bus';
 import type { AudioGraph } from './engine-synth';
 import { SPEED_OF_SOUND_MPS } from './thunder';
 
-/** Delayed engine note, direct mechanical contact. Bound the delay so that
- * moving the listener behind the supersonic vehicle cannot replay ignition. */
 export function launchLevels(input: LaunchSound, cabin: boolean) {
   const { time, restoring, rangeM, distanceM } = input;
   const close = proximity(distanceM, 49) * (cabin ? 0.38 : 1);

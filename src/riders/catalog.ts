@@ -54,7 +54,6 @@ const builtins = {
   },
 } as const satisfies Record<string, RiderSpec>;
 
-/** Core entries take precedence in seat defaults and cannot be shadowed by installed packs. */
 export function composeRiders<const Extra extends string>(
   plugins: Readonly<Record<Extra, RiderSpec>>,
 ) {

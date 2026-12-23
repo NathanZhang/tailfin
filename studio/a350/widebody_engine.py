@@ -109,7 +109,6 @@ def engine(side, parent):
                 8,
             )
     for sign in (-1, 1):
-        # Small nacelle strake, cut to follow the fan cowl.
         pod.loft(
             [
                 [

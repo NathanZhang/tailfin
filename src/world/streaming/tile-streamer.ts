@@ -133,10 +133,6 @@ export class RealEarthTileLoader {
     return this.epoch;
   }
 
-  /**
-   * Cancels all in-flight and queued network requests without discarding already-decoded global
-   * WGS-84 tiles in LRU or persistent disk cache, enabling instant revisits after teleports.
-   */
   resetEpoch(): number {
     this.epoch += 1;
     this.epochAbort.abort();
@@ -159,7 +155,6 @@ export class RealEarthTileLoader {
     return this.fallbackColorImages.has(img);
   }
 
-  /** Zero for a first attempt, a monotonic deadline for retries, Infinity while queued. */
   retryAt(kind: 'dem' | 'color', key: string): number {
     if (kind === 'dem') return this.inFlightDem.has(key) ? Infinity : this.demRetries.retryAt(key);
     return this.inFlightColor.has(key) ? Infinity : this.colorRetries.retryAt(key);
@@ -322,8 +317,6 @@ export class RealEarthTileLoader {
               hints,
             );
           } catch (error) {
-            // A transient gateway or CORS failure must not pin an invented
-            // height tile in the in-memory atlas for the rest of the flight.
             if (this.disposed || reqEpoch !== this.epoch) return null;
             const remaining = deadline - performance.now();
             if (remaining < 200) throw error;
@@ -424,7 +417,6 @@ export class RealEarthTileLoader {
             );
           } catch {
             if (this.disposed || reqEpoch !== this.epoch) return null;
-            // Retain real parent imagery when the native high-resolution tile is missing.
             if (z <= 14) {
               blob = await this.fetchBlobWithTimeout(
                 EOX_FALLBACK_IMAGERY_URL(z, wx, y),
@@ -440,8 +432,6 @@ export class RealEarthTileLoader {
         }
 
         if (this.disposed || reqEpoch !== this.epoch) return null;
-        // The colour atlas is an opaque canvas. Decode to its compositing
-        // format so the entire tile set need not be converted on each repaint.
         const bitmap = await this.decodeBlob(blob, 'premultiply');
         if (this.disposed || reqEpoch !== this.epoch) {
           bitmap.close();

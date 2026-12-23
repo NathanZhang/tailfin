@@ -1,7 +1,5 @@
 import { Vector2, Vector4, type Vector3 } from 'three/webgpu';
 
-// A toroidal cache keeps every world voxel at the same physical address when
-// the camera moves. Only whole cells may cross the seam, even on the 4x grid.
 export function createCloudWindow(side: number, spacing: number) {
   const span = side * spacing;
   const snap = spacing * 16;
@@ -36,8 +34,6 @@ export function createCloudWindow(side: number, spacing: number) {
       keepField.set(Math.max(0, -dx), Math.max(0, -dz), Math.min(1, 1 - dx), Math.min(1, 1 - dz));
     }
 
-    // An unchanged voxel still needs relighting if its light cone touches
-    // a replaced strip or either edge fade. The sun path ends by 21 km.
     if (resetLight || !ready || resetField) {
       keepLight.set(0, 0, 0, 0);
     } else if (field) {

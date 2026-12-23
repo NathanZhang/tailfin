@@ -44,7 +44,6 @@ const artwork = new Set([
 ]);
 const recordings = new Set(Object.values(RECORDINGS));
 
-// The glTF validator checks document references, but does not decode Draco streams.
 function checkGeometry(geometry: BufferGeometry, label: string) {
   const position = geometry.getAttribute('position');
   if (!position?.count || position.itemSize !== 3) throw new Error(label + ': missing positions');
@@ -63,7 +62,6 @@ function checkGeometry(geometry: BufferGeometry, label: string) {
   }
   const normal = geometry.getAttribute('normal');
   if (normal) {
-    // Signed-byte quantization can shift a unit vector's squared length by ~0.014.
     const v = new Vector3();
     for (let i = 0; i < normal.count; i++) {
       if (normal.itemSize !== 3 || Math.abs(v.fromBufferAttribute(normal, i).lengthSq() - 1) > 0.02)

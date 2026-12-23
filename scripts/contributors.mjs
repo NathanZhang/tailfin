@@ -54,7 +54,6 @@ export async function gallery(pages, request = fetch) {
   const r = size / 2;
   const clip = `<defs><clipPath id="circle"><circle cx="${r}" cy="${r}" r="${r}"/></clipPath></defs>`;
   const images = [];
-  // GitHub embeds the banner as an image, so each avatar must be self-contained.
   for (let i = 0; i < users.length; i += 6) {
     const batch = users.slice(i, i + 6);
     images.push(...(await Promise.all(batch.map((user) => avatar(user, size * 2, request)))));

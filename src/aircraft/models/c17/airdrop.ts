@@ -22,7 +22,6 @@ import { rollerShadows } from './cargo-finishes';
 import { parachutes } from './canopy';
 
 const UP = new THREE.Vector3(0, 1, 0);
-// Bound a pilot circling the same drop zone for several minutes.
 const PASS_LIMIT = 24;
 
 function bindSignals(hold: THREE.Object3D) {
@@ -157,7 +156,6 @@ export function createAirdrop(
         pallet.quaternion.copy(aircraft.quaternion);
         return;
       }
-      // Interpolate back to the lip if release fell between two simulation ticks.
       launch.copy(aircraft.quaternion);
       angles.setFromQuaternion(launch, 'YXZ');
       facing.setFromAxisAngle(UP, angles.y);
@@ -188,8 +186,6 @@ export function createAirdrop(
         .slerp(facing, ease(0.13, 2.74, t))
         .multiply(rotation)
         .slerp(facing, settle);
-      // Keep the inflated crown comparatively stable while the suspended mass
-      // swings through the vertical after line stretch.
       const fore = (oscillation * 0.169 + 0.039 * Math.sin(t * 1.87)) * tension;
       const cross = (drift.side * 0.036 + sweep * 0.715) * tension;
       const theta = 1.246 * (1 - tension) - fore;
@@ -239,7 +235,6 @@ export function createAirdrop(
       const distance = pallet.position.distanceTo(camera.position);
       const behind = index >= 4 && !drift.released && t < releaseTime(index - 4);
       const projected = (2 * camera.projectionMatrix.elements[5]) / Math.max(1, distance);
-      // The front two rows hide the rest of each track during extraction.
       near.visible = projected > 0.043 && !behind;
       far.visible = !near.visible;
       packaged.visible = drift.age < 0.663 && projected > 0.043;
@@ -293,8 +288,6 @@ export function createAirdrop(
         const { drift, pallet } = load;
         if (!pallet.visible) continue;
         if (dt > 0 && drift.canRetire(pallet.position.distanceToSquared(aircraft.position))) {
-          // A long lens can still see a distant canopy. Wait for the whole
-          // rig to leave the shot, and never retire it during a paused orbit.
           if (!tested) {
             camera.updateWorldMatrix(true, false);
             projection.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse);

@@ -44,7 +44,6 @@ def plate(mesh, p, dimensions, tint, joint, *, basis=(X, Y, Z), bevel=0.0025, st
     def vertex(u, v):
         d, b = rows[round(5 * u)]
         a = round(v * steps * 4)
-        # Keep a pair of distinct edges where a quadrant meets the next flat.
         angle = pi * 0.5 * (a // steps + (0.0001 + 0.9998 * (a % steps) / (steps - 1)))
         dw, dh = rounded(angle, w - b, h - b, r - b)
         edge = 1.095 if b > 0 else 0.991
@@ -52,7 +51,6 @@ def plate(mesh, p, dimensions, tint, joint, *, basis=(X, Y, Z), bevel=0.0025, st
 
     start = len(mesh.faces)
     mesh.grid(5, steps * 4, vertex, closed=True, caps=True, flip=x.cross(y).dot(z) < 0)
-    # Unwrap the bevels on a separate strip without collapsing the sides into the front UVs.
     for j in range(start, len(mesh.faces) - 2):
         face = mesh.faces[j]
         points = [Vector(mesh.points[i]) - p for i in face]
@@ -142,7 +140,6 @@ def foot(actor, side, tag):
     ankle = "Ankle" + tag
     shin = "Knee" + tag
     toe = mirror(ANKLE, side) - ANKLE.z * Z
-    # The front tread is the sole socket. Relieve the midsole behind it.
     shape = [
         (0, 0.010, 0.065, 0.068, 0.139),
         (1, 0.017, 0.066, 0.067, 0.144),

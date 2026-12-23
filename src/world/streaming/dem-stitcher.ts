@@ -13,7 +13,6 @@ import {
 import type { RealEarthTileLoader } from './tile-streamer';
 import { OPEN_OCEAN_BED_Y, TILE_PX } from '../world-constants';
 
-// Covers Dead Sea (-430 m) through Mt. Everest (8,848 m) at 0.125 m quantization near sea level.
 const HEIGHT_LUT_MIN = -450.0;
 const HEIGHT_LUT_MAX = 9_200.0;
 const HEIGHT_LUT_SCALE = 8.0;
@@ -125,7 +124,6 @@ export function sampleGlobalDemFromCache(
   return clampCPU(fallbackGeoElevation(geo, wx, wz), HEIGHT_LUT_MIN, HEIGHT_LUT_MAX);
 }
 
-/** Freeze tile references per build so mid-frame arrivals cannot split a slope across scanlines. */
 export function createDemGridSampler(
   loader: DemCache,
   geo: GeoTransform,
@@ -168,7 +166,6 @@ export function createDemGridSampler(
             polarLatitude = iy < 0 ? 86 : -86;
             break;
           }
-          // Stop at the next finer tile boundary, even when sampling a parent.
           stop = Math.min(stop, Math.max(px + 1, Math.ceil((ix + 1 - tx) / step)));
           const tile = cache.peekDemCached(z, ix, iy);
           if (!tile) continue;
@@ -200,11 +197,6 @@ export function hasWater(heights: Float32Array): boolean {
   return false;
 }
 
-/**
- * Terrarium encodes some water as zero and some as negative relief. Estimate the
- * missing shelf from metric shore distance. Two chamfer sweeps use the existing
- * staging buffer, without bleeding a cliff's height into the sea.
- */
 export function smoothUnderwaterCoastalShelf(
   heights: Float32Array,
   scratch: Float32Array,
@@ -314,7 +306,6 @@ export function packDemGridToHalfFloat(
       const hIdx = Math.round((hClamped - HEIGHT_LUT_MIN) * HEIGHT_LUT_SCALE);
       const nxIdx = Math.round((clampCPU(nx, -0.995, 0.995) + 1.0) * NORM_LUT_HALF);
       const nzIdx = Math.round((clampCPU(nz, -0.995, 0.995) + 1.0) * NORM_LUT_HALF);
-      // Interpolated coverage stays independent of the relative depths of adjacent samples.
       const mIdx = hC > 0 ? NORM_LUT_MAX_IDX : NORM_LUT_HALF;
 
       const outIdx = idx * 4;

@@ -61,8 +61,6 @@ export function stormMoisture(u: AtmosphereUniforms, p: Position, distance: Scal
   return { sigma, macroShaft, midRoll, midDet };
 }
 
-// Integrate just the extinction between eye and hull at display resolution.
-// The resolved ray supplies the source radiance, including lightning and strobes.
 export function createAircraftCloudMask(u: AtmosphereUniforms, volume: CloudVolume) {
   const { moisture } = createCloudOptics(u, volume);
   return Fn(([rd, distance, opacity]: [Position, Scalar, Scalar]) => {
@@ -162,8 +160,6 @@ export function createCloudOptics(u: AtmosphereUniforms, volume: CloudVolume) {
     return edge.mul(fade).mul(u.uCloudDensityMult);
   });
 
-  // Resolve the first sunlit lobe at detail resolution. Longer paths and
-  // hemispherical lighting vary slowly enough to share between neighbouring rays.
   const localLight = Fn(([p, blend, density, field]: [Position, Scalar, Scalar, Field]) => {
     const broad = volume.sampleLight(p, blend).toConst();
     const sun = p.add(u.uLightDir.mul(LOCAL_SUN_OFFSET_M)).toConst();
@@ -191,8 +187,6 @@ export function createCloudOptics(u: AtmosphereUniforms, volume: CloudVolume) {
   return { moisture, localLight };
 }
 
-// The first scattering order retains the forward peak. Higher orders are
-// broader and sample progressively longer shadow paths through the bank.
 export function cloudPhase(cosTheta: Scalar) {
   const forward = min(evalHG(cosTheta, float(0.83)), float(4.85));
   const single = forward

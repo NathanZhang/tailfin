@@ -10,7 +10,6 @@ import (
 	"time"
 )
 
-// Changing the origin hides the player's browser-local album and preferences.
 const host = "127.0.0.1:37269"
 const origin = "http://" + host
 
@@ -37,8 +36,6 @@ func launch(root fs.FS, build desktop, serveOnly bool, browserChoice string) err
 		return server.Serve(listener)
 	}
 	defer server.Close()
-	// The system URL handler can block even after the page connects.
-	// Keep tracking the browser session while it runs.
 	ended := make(chan error, 2)
 	go func() { ended <- server.Serve(listener) }()
 	go func() {
@@ -61,8 +58,6 @@ func launch(root fs.FS, build desktop, serveOnly bool, browserChoice string) err
 	}
 }
 
-// A window can be handed off to a running browser. Its event stream, unlike
-// the process ID, follows the lifetime of the page through that handoff.
 type windowTracker struct {
 	mu        sync.Mutex
 	count     int
@@ -76,7 +71,6 @@ func (windows *windowTracker) finished(now, timeout time.Time) (bool, error) {
 		return false, nil
 	}
 	if !windows.lastClose.IsZero() {
-		// Leave time for a reload or an EventSource reconnect.
 		return now.Sub(windows.lastClose) >= 8*time.Second, nil
 	}
 	if now.After(timeout) {

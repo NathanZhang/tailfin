@@ -40,7 +40,6 @@ export function homePage(template, { release, changelog = '', local = false } = 
     .replace('<!-- highlights -->', () => highlights);
 }
 
-// Only an explicit local preview may contain binaries. Pages always serves the small static site.
 export async function copyInstallers(directory, output, release) {
   const destination = join(output, 'downloads');
   await mkdir(destination, { recursive: true });

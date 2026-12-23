@@ -10,7 +10,6 @@ const HALF_MAIN = 640;
 export function goldenGate() {
   const { face, beam, box, finish } = architecture(BRIDGES.gate.angle, SEA_LEVEL);
   const half = BRIDGES.gate.span / 2;
-  // Continue past the measured bridge onto the sloping road embankments.
   for (let i = -75; i < 73; i++) {
     const a = (i * half) / 72,
       b = ((i + 1) * half) / 72;
@@ -61,7 +60,6 @@ export function goldenGate() {
     for (const y of [24, 49, 66, 102, 131, 163, 193, 222])
       box(0, z, y - 2.6, y + 2.6, 30, 6, VERMILION);
 
-    // Cable tie-downs flank the roadway, with the anchorage below the deck.
     const end = side * HALF_SUSPENSION;
     const h = gateSection(end, 0, 0)[1];
     box(0, end, -7, h - 2, 35, 19, CONCRETE);
@@ -97,7 +95,6 @@ export function goldenGate() {
       beam(at(-14, -8), at(14, -8), 3, VERMILION, 7);
     }
   }
-  // The south anchorage sits behind the steel arch spanning Fort Point.
   box(0, 1133, -2, 50, 30, 97, CONCRETE);
   box(0, 1133, 49, 52, 34, 101, 0xb5aa97);
   box(0, 1081, -3, 61, 35, 13, CONCRETE);

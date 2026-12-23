@@ -14,7 +14,6 @@ export interface TimedCourse {
 const radians = Math.PI / 180;
 const radius = 6_371_000;
 
-// The chord between two points on a sphere is independent of map scale and longitude wrap.
 function onSphere({ lat, lon }: Pick<WorldPoint, 'lat' | 'lon'>) {
   const horizontal = radius * Math.cos(lat * radians);
   return {
@@ -26,7 +25,6 @@ function onSphere({ lat, lon }: Pick<WorldPoint, 'lat' | 'lon'>) {
 
 type Point = ReturnType<typeof onSphere>;
 
-// Sweep the step so a small gate cannot be skipped between frames.
 function entryFraction(
   from: Point,
   to: Point,
@@ -62,7 +60,6 @@ function checkedGate(gate: CourseGate) {
   return { ...onSphere(gate), chord2: chord * chord };
 }
 
-/** Gates stay in geographic coordinates when the world moves around the player. */
 export function createTimedCourse(course: TimedCourse, start: WorldPoint): Activity {
   const { limitSeconds } = course;
   if (

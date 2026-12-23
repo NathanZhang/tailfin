@@ -22,7 +22,6 @@ export interface TelemetrySnapshot {
   readonly entities: number | null;
   readonly entityLabel: string;
   readonly memoryMb: number | null;
-  /** Ordered oldest-to-newest frame durations in ms for live sparkline rendering. */
   readonly frameHistory: readonly number[];
 }
 
@@ -51,11 +50,6 @@ interface PerformanceWithMemory extends Performance {
   };
 }
 
-/**
- * Zero-allocation frame telemetry collector designed for 60-120fps render loops.
- * Accumulates frame timings in a fixed Float64Array ring buffer and notifies
- * React subscribers at a throttled cadence (~4 Hz) so the HUD never janks the GPU.
- */
 export class TelemetryStore {
   private readonly samples = new Float64Array(HISTORY_SIZE);
   private readonly sortedScratch = new Float64Array(HISTORY_SIZE);

@@ -29,7 +29,6 @@ async function albumUsage(signal: AbortSignal): Promise<Usage | null> {
   const result = { count: 0, bytes: 0 };
   try {
     await albumTransaction(false, (photos, originals) => {
-      // A cursor keeps only one record live per store. Image bytes are never decoded.
       function scan(store: IDBObjectStore) {
         const request = store.openCursor();
         request.addEventListener('success', () => {

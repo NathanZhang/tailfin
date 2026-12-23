@@ -160,7 +160,6 @@ describe('visual aircraft rig', () => {
         const axis = new THREE.Vector3().fromArray(doorAxis).normalize();
         const opened = new THREE.Quaternion().setFromAxisAngle(axis, doorSwing);
         const side = Math.sign(door.position.x);
-        // Only the long main doors hinge on the keel. All free edges must swing down.
         const onKeel = name.startsWith('DoorMain') && !legDoor;
         const edge = new THREE.Vector3(onKeel ? side : -side, 0, 0);
         expect(edge.applyQuaternion(opened).y, name).toBeLessThan(-0.9);

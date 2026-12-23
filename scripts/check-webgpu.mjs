@@ -1,17 +1,4 @@
 #!/usr/bin/env node
-/**
- * Portable static invariant checker for Three.js r180+ WebGPU + TSL + Web Audio codebases.
- *
- * Enforces deterministic rules that should never rely on LLM memory:
- *  1. Deprecated / removed WebGPU & TSL APIs (renderAsync, computeAsync, PostProcessing,
- *     PCFSoftShadowMap, timerLocal, timerGlobal, storageObject, directionToFaceDirection, etc.)
- *  2. PointLight shadow casting (6 cube-face passes/frame in WebGPU)
- *  3. Literal inverted WGSL smoothstep(low, high, x) where numeric low >= high (WGSL UB)
- *  4. Procedural bumpMap() trap on non-texture nodes (suggests proceduralBumpNormal)
- *  5. Web Audio exponentialRampToValueAtTime(0, ...) RangeError trap
- *
- * Zero external dependencies — Node 22+ only.
- */
 
 import fs from 'node:fs';
 import path from 'node:path';
@@ -59,9 +46,6 @@ function walk(targetPath, out = []) {
   return out;
 }
 
-/**
- * Strip JS/TS comments while preserving newlines so line numbers remain exact.
- */
 function stripComments(source) {
   let out = '';
   let i = 0;
@@ -172,7 +156,6 @@ function checkFile(filePath) {
     code,
   );
 
-  // 1. Deprecated APIs & Web Audio RangeError traps
   for (const pat of DEPRECATED_PATTERNS) {
     if (pat.id.startsWith('webaudio-') && !usesWebAudio) continue;
     if (!pat.id.startsWith('webaudio-') && !usesThreeOrTsl) continue;
@@ -190,8 +173,6 @@ function checkFile(filePath) {
   }
 
   if (usesThreeOrTsl) {
-    // 2. Literal inverted WGSL smoothstep(a, b, x) where numeric a >= b
-    // Matches smoothstep(float(0.8), float(0.2), ...) or smoothstep(0.8, 0.2, ...)
     const smoothstepRe =
       /\bsmoothstep\s*\(\s*(?:float\s*\(\s*)?(-?\d+(?:\.\d+)?)\s*\)?\s*,\s*(?:float\s*\(\s*)?(-?\d+(?:\.\d+)?)\s*\)?\s*,/g;
     let sm;
@@ -209,7 +190,6 @@ function checkFile(filePath) {
       }
     }
 
-    // 3. PointLight.castShadow = true (tracks variable names assigned new THREE.PointLight / new PointLight)
     const pointLightVars = new Set();
     const plDeclRe =
       /\b(?:const|let|var)\s+([A-Za-z_$][\w$]*)\s*=\s*new\s+(?:THREE\.)?PointLight\s*\(/g;
@@ -231,7 +211,6 @@ function checkFile(filePath) {
       }
     }
 
-    // 4. Heuristic warning: TSL bumpMap(...) imported from three/tsl (procedural fields render flat)
     if (/\bbumpMap\b/.test(code) && /from\s+['"]three\/tsl['"]/.test(code)) {
       const bmRe = /\bbumpMap\s*\(/g;
       let bm;

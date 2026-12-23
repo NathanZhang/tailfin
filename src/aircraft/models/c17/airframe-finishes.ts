@@ -2,8 +2,6 @@ import type { DisposableBag } from '@engine/core/disposable';
 import { createPaint } from '@engine/three/canvas-texture';
 import * as THREE from 'three/webgpu';
 
-// One linear map packs skin relief, paint roughness and exposed metal (RGB).
-// The livery canvas remains independent so repainting cannot erase the seams.
 export function weatherPanels(bag: DisposableBag, skin: THREE.MeshStandardMaterial) {
   const { texture, ctx: c } = createPaint(2048, 768, bag);
   texture.colorSpace = THREE.NoColorSpace;

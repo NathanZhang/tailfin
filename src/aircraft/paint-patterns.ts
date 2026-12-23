@@ -77,7 +77,6 @@ export function racingColors(c: Pen, port: boolean, v: number, finish: AircraftF
   c.restore();
   title(c, finish.airline, u(0.352), y(0.112), 0.256, 0.0159, base, trim, true);
   emblem(c, finish.airline, u(port ? 0.197 : 0.51), y(0.113), 0.037, 0.024, base, trim);
-  // Both upper and lower surfaces share this wing strip.
   if (port) {
     c.save();
     c.beginPath();

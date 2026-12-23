@@ -20,7 +20,6 @@ assert(
   'Use a local preview',
 );
 
-// These functions run only inside the disposable Chrome profile.
 async function setup() {
   const s = window.__STAGE__;
   s.setManualLoop(true);
@@ -46,8 +45,6 @@ async function setup() {
       exactAltitude: true,
     });
     s.call('setLayerVisible', 'aircraft', visible);
-    // Teleporting resets the weather, but the wing strobes keep simulation
-    // time. Freeze both replays at the same instant and advance only the camera.
     await advance(41);
   };
   window.readGray = async (png) => {
@@ -70,8 +67,6 @@ async function timeClouds() {
   const renderer = window.__STAGE__.getRenderer();
   const device = renderer.backend.device;
   if (!device.features.has('timestamp-query')) return 'GPU timestamps unavailable';
-  // Apple GPUs can overlap render passes. Use completion-to-completion
-  // timestamps, from the opaque scene through the last cloud pass.
   const frames = 64;
   const queries = device.createQuerySet({ type: 'timestamp', count: frames * 3 });
   const size = frames * 3 * 8;
@@ -114,7 +109,6 @@ async function timeClouds() {
     const ms = Array.from({ length: frames }, (_, i) => {
       const scene = time[i * 3];
       const march = time[i * 3 + 1];
-      // Dense IMC deliberately leaves the temporal pass query unwritten.
       const resolve = time[i * 3 + 2];
       if (!scene || march <= scene || (resolve && resolve < march))
         throw Error('Invalid cloud pass timing at frame ' + i);
@@ -162,8 +156,6 @@ try {
     });
     return run('readGray(' + JSON.stringify(data) + ')');
   };
-  // Follow the same orbit twice. Only the history of occlusion differs
-  // on the reveal frame, where both flights have an identical airframe.
   async function orbit(hidden) {
     await run("start('golden-cumulus',.32," + !hidden + ')');
     const mouse = (type, i, buttons) =>

@@ -21,20 +21,15 @@ export interface MotionSpawn {
   readonly exactAltitude?: boolean;
 }
 
-/** Live values are borrowed until the next command or step. Copy the pose to keep a sample. */
 export interface FlightModel {
   readonly pose: Readonly<MotionPose>;
   readonly telemetry: FlightTelemetry;
   readonly autopilot: boolean;
-  /** Only explicit pilot requests survive aircraft changes. Cruise and location presets are local. */
   readonly requestedAltitudeM: number | null;
-  /** Remove pedal yaw for a conventional aircraft. Free translation can be sideways or backward. */
   readonly transferYawRad: number;
   readonly cycle?: MotionCycle;
-  /** A manual turn can leave altitude guidance engaged. */
   readonly verticalMode: 'altitude' | 'pitch';
   readonly flapsTarget: number;
-  /** Null while following the regional tour. */
   readonly headingHoldRad: number | null;
   readonly aileron: number;
   readonly rudder: number;

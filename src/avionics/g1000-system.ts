@@ -22,7 +22,6 @@ export interface CreateG1000AvionicsOptions {
   isAutopilotActive?: () => boolean;
   sampleCloudDensity?: AtmosphereCloudsHandle['sampleCloudDensityCPU'];
   sampleElevation?: (x: number, z: number) => number;
-  /** Optional initial satellite base atlas source. */
   initialSatelliteMapSource?: SatelliteMapSource | null;
 }
 

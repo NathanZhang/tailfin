@@ -11,7 +11,6 @@ export function joint(model: Model, name: string) {
   return bone;
 }
 
-/** Moving fingertips can leave the bind-pose bounds. Shadow and main passes must agree. */
 export function prepareSkin(root: Object3D) {
   root.traverse((node) => {
     if (!(node instanceof Mesh)) return;

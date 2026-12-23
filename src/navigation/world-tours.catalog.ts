@@ -43,7 +43,6 @@ type FlightStop = readonly [
   ocean?: Ocean,
 ];
 const stops: readonly FlightStop[] = [
-  // Asia
   ['CN', 'Great Wall at Mutianyu', '慕田峪长城 长城', 40.433, 116.562, 'alpine', 262, 5],
   ['CN', 'West Lake', '杭州 西湖 Hangzhou', 30.242, 120.145, 'lake', 24, 4],
   ['CN', 'Yellow Mountain', '黄山 Huangshan', 30.143, 118.166, 'alpine', 202, 5],
@@ -150,7 +149,6 @@ const stops: readonly FlightStop[] = [
   ['YE', 'Socotra', '索科特拉岛', 12.527, 53.946, 'island', 77, 4, 'Indian'],
   ['VN', 'Mekong Delta', '湄公河三角洲', 9.916, 106.577, 'coast', 141, 4],
   ['JO', 'Wadi Rum', '瓦迪拉姆 月亮谷', 29.557, 35.42, 'desert', 188, 5],
-  // Europe
   ['AL', 'Ksamil Islands', '卡萨米尔 布特林特', 39.773, 19.991, 'coast', 9, 4],
   ['AD', 'Andorra Valley', '安道尔 比利牛斯', 42.507, 1.521, 'alpine', 40, 6],
   ['AT', 'Hallstatt', '哈尔施塔特', 47.563, 13.652, 'lake', 179, 5],
@@ -237,7 +235,6 @@ const stops: readonly FlightStop[] = [
   ['FO', 'Faroe Sound', '法罗群岛', 62.083, -7.43, 'island', 47, 4, 'Atlantic'],
   ['XK', 'Rugova Canyon', '鲁戈瓦峡谷', 42.694, 20.167, 'canyon', 274, 5],
   ['GI', 'Rock of Gibraltar', '直布罗陀海峡', 36.14, -5.344, 'coast', 25, 4, 'Atlantic'],
-  // North America
   ['AG', 'English Harbour', '英吉利港 安提瓜', 17.009, -61.764, 'island', 306, 4, 'Atlantic'],
   ['BS', 'Great Exuma', '埃克苏马 巴哈马', 23.568, -75.832, 'island', 313, 4, 'Atlantic'],
   ['BB', 'Carlisle Bay', '巴巴多斯 卡莱尔湾', 13.088, -59.614, 'coast', 49, 4, 'Atlantic'],
@@ -370,7 +367,6 @@ const stops: readonly FlightStop[] = [
   ],
   ['PR', 'Old San Juan', '圣胡安 波多黎各', 18.467, -66.12, 'coast', 128, 4, 'Atlantic'],
   ['BM', 'Bermuda Reef', '百慕大群岛', 32.307, -64.766, 'island', 17, 4, 'Atlantic'],
-  // South America
   ['AR', 'Perito Moreno', '莫雷诺冰川', -50.474, -73.047, 'glacier', 246, 5],
   ['BO', 'Salar de Uyuni', '乌尤尼盐沼 天空之镜', -20.24, -67.626, 'desert', 311, 8],
   ['BR', 'Amazon Meeting of Waters', '亚马逊河 玛瑙斯', -3.137, -59.905, 'lake', 276, 5],
@@ -397,7 +393,6 @@ const stops: readonly FlightStop[] = [
   ['VE', 'Angel Falls', '安赫尔瀑布 天使瀑布', 5.968, -62.536, 'canyon', 184, 5],
   ['AR', 'Iguazu Falls', '伊瓜苏瀑布', -25.695, -54.437, 'canyon', 143, 4],
   ['GF', 'Kourou Coast', '库鲁 法属圭亚那', 5.166, -52.65, 'coast', 315, 4, 'Atlantic'],
-  // Africa
   ['DZ', 'Tassili Plateau', '塔西利高原', 24.803, 9.52, 'desert', 305, 5],
   ['AO', 'Kalandula Falls', '卡兰杜拉瀑布', -9.075, 16.003, 'canyon', 130, 4],
   ['BJ', 'Ganvie', '冈维埃 水上村庄', 6.465, 2.393, 'lake', 46, 4],
@@ -475,7 +470,6 @@ const stops: readonly FlightStop[] = [
     6,
     'Indian',
   ],
-  // Oceania
   [
     'AU',
     'Great Barrier Reef',
@@ -507,7 +501,6 @@ const stops: readonly FlightStop[] = [
   ['NC', 'Heart of Voh', '沃岛之心 新喀里多尼亚', -20.937, 164.658, 'coast', 257, 4, 'Pacific'],
   ['GU', 'Tumon Bay', '关岛 杜梦湾', 13.515, 144.802, 'coast', 135, 4, 'Pacific'],
   ['NU', 'Niue', '纽埃', -19.063, -169.867, 'island', 78, 4, 'Pacific'],
-  // Antarctica
   [
     'AQ',
     'Ross Island Erebus',

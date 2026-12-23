@@ -6,7 +6,6 @@ from widebody_bays import cut_wells, wheel_wells
 from widebody_mesh import TAU, Part, interp, subdivide
 from widebody_wing import WING, skin
 
-# Station, half beam, crown, keel. The APU duct exits above the fuselage centre.
 PROFILE = [
     (0, 0.034, -0.64, -0.72),
     (0.04, 0.25, -0.46, -0.916),
@@ -79,7 +78,6 @@ def cabin_port(part, side, station):
 
 
 def visor(part, sign):
-    # A continuous dark border wraps below the separate windshields and sliding lights.
     bounds = [
         (0, 2.98, 4.24, 0, 0),
         (0.21, 3.123, 4.252, 0.292, 0.232),
@@ -94,7 +92,6 @@ def visor(part, sign):
         a, b, k, j = interp(u, bounds)
         s = a + (b - a) * v
         w, y, h = section(s)
-        # The top and bottom edges converge in plan but keep their vertical separation.
         angle = k + (j - k) * v + (0.225 - 0.38 * v) * u**2
         return (sign * (w + dist) * sin(angle), y + (h + dist) * cos(angle), s)
 
@@ -190,7 +187,6 @@ def fuselage(root):
     trim.tube((0, 1.708, 73.78), (0, 1.708, 73.797), 0.133, "Rubber", 36)
     trim.tube((0, 2.011, 72.06), (0, 2.026, 72.16), 0.068, "Mat_NavWhite", 12)
     trim.build(root)
-    # Belly canoe and swept wing-root fillets, faired into the pressure hull.
     belly = Part("Belly")
     profile = [
         (20.72, 1.23, -1.92, 0.72),

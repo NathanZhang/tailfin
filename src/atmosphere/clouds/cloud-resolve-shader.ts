@@ -65,9 +65,6 @@ export function buildCloudResolveMaterial(
   prevDistanceTexNode: THREE.TextureNode,
   sceneDepthNode: THREE.Node<'float'>,
 ): void {
-  // Collapse the two positive cubic weights into a hardware bilinear tap.
-  // Retaining the negative side lobes prevents repeated reprojection from
-  // smearing high-frequency wisps as the camera moves.
   const history = Fn(([uv]: [THREE.Node<'vec2'>]) => {
     const p = uv.mul(u.uResolveResolution);
     const corner = floor(p.sub(0.5)).add(0.5);
@@ -135,8 +132,6 @@ export function buildCloudResolveMaterial(
       [1, 1],
     ];
 
-    // Test depth and compute distances in the original grid. Only texture
-    // reads use the packed columns, whose last valid index depends on the row.
     const spacing = u.uCloudStridePhase.x;
     const rows = [-1, 0, 1].map((oy) => {
       const row = clamp(center.y.add(oy), float(0.5), u.uCloudResolution.y.sub(0.5)).toConst();
@@ -161,8 +156,6 @@ export function buildCloudResolveMaterial(
       const w = depthSim.mul(exp(sharpness.mul(radiusSq).negate()));
       spatialAccum.addAssign(tap.mul(w));
       spatialWeight.addAssign(w);
-      // A hole between two billows has no depth of its own. Do not let
-      // the arbitrary slab fallback pull the reprojection through the bank.
       const wHit = depthSim.mul(tap.a.oneMinus().add(0.035)).div(radiusSq.add(0.54));
       hitKmAccum.addAssign(tapMeta.x.mul(wHit));
       hitKmWeight.addAssign(wHit);
@@ -196,8 +189,6 @@ export function buildCloudResolveMaterial(
       const viewPosMid = getViewPosition(uvCoord, float(0.5), u.uCamProjInv).toConst();
       const rdView = normalize(viewPosMid).toConst();
       const rdWorld = normalize(u.uCamWorld.mul(vec4(rdView, float(0.0))).xyz).toConst();
-      // The inverse warp is linear in its flow coefficients. Evaluate the
-      // difference only once, at the opacity-weighted position in the bank.
       const delta = rdWorld.mul(hitDistM).toConst();
       const world = u.uCameraPos.add(delta).toConst();
       const wind = u.uWindOffset.mul(WEATHER_WORLD_SPAN);
@@ -224,8 +215,6 @@ export function buildCloudResolveMaterial(
         const stdY = sqrt(varY.add(1e-7)).toConst();
 
         const depthEdgeSpan = maxLogD.sub(minLogD).toConst();
-        // The four central history texels must agree on visibility. A
-        // filtered log depth can invent a surface between a ridge and sky.
         const depths = prevDistanceTexNode.sample(prevUV).gather(0).mul(logRange).toConst();
         const errors = abs(depths.sub(centerLogDist)).toConst();
         const mismatch = max(max(errors.x, errors.y), max(errors.z, errors.w));
@@ -265,7 +254,6 @@ export function buildCloudResolveMaterial(
         const imcLiveMotion = u.uLocalInCloud.mul(0.18);
         const pixelDelta = center.sub(rawPixel);
         const confidence = smoothstep(float(0.02), float(0.42), dot(pixelDelta, pixelDelta));
-        // A centred ray outweighs interpolated neighbours on alternate frames.
         const baseAlpha = mix(
           mix(
             confidence.mul(0.061).add(0.882),

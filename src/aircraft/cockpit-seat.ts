@@ -3,7 +3,6 @@ import type { Seat } from '@/plugins/sdk';
 
 type XYZ = readonly [number, number, number];
 interface Contact {
-  /** Without a moving control the offset is relative to the authored eye. */
   readonly control?: string;
   readonly at: XYZ;
   readonly tilt?: XYZ;
@@ -48,7 +47,6 @@ const stations = {
   },
 } as const satisfies Record<string, FlightDeck>;
 
-/** All coordinates in metres. The seat shares the deck's visibility, never the yoke's rotation. */
 export function cockpitSeat(root: Object3D, profile: keyof typeof stations): Seat {
   const fit: FlightDeck = stations[profile];
   function contact({ control = 'Pilot_Eye_Anchor', at, tilt }: Contact) {

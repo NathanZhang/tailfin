@@ -69,7 +69,6 @@ def optics(actor):
         sides=48,
         power=0.72,
     )
-    # The rim follows the glass instead of sitting on a flat face plate.
     for material, height, width, depth, tint in (
         (actor.rubber, 0.093, 0.134, 0.115, INK),
         (actor.metal, 0.09, 0.132, 0.12, ALLOY),
@@ -129,7 +128,6 @@ def optics(actor):
             cap(
                 actor.rubber, head, t + X * (s * 0.044) + Y * y, s * X, 0.0026, 0.002, SEAL, sides=8
             )
-        # Inset cheek air slots.
         for i in range(3):
             p = base + Vector((s * (0.057 + i * 0.011), 0.083 - 0.004 * i, -0.097))
             plate(actor.rubber, head, p, (0.006, 0.014, 0.017), INK, axis=Y, sides=10)

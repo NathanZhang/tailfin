@@ -54,8 +54,6 @@ def main():
     if tris > 490000:
         raise ValueError("Unexpected geometry budget")
     orbiter_meshes = [obj for obj in meshes if obj.parent == load]
-    # Gear is authored down and the doors closed. Occlude each independently
-    # so the stowed doors don't carry a projected image of the extended legs.
     carrier = [obj for obj in meshes if obj.parent == airframe]
     for key in ["retractM", "doorAxis"]:
         moving = [obj for obj in carrier if key in obj]

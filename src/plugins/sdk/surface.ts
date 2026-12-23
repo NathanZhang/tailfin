@@ -33,13 +33,9 @@ type Direct = Parameters<PhysicalLightingModel['direct']>;
 type Response = (towardsLight: Node<'vec3'>) => Node<'vec3'>;
 
 interface Layers {
-  /** Diffuse sky return in deep shade. Rolls off as the direct contribution rises. */
   skyFill?: Node<'vec3'> | undefined;
-  /** Optional lobe evaluated for each shadowed directional light. */
   scatter?: Response | undefined;
-  /** Local visibility and diffuse return stored by the actor bake. */
   transfer?: boolean;
-  /** Sky irradiance scale for a surface with a strong subsurface contribution. */
   sky?: number;
 }
 
@@ -57,14 +53,12 @@ class ScatteringModel extends PhysicalLightingModel {
     super.direct(...args);
     if (!this.response) return;
     const { lightColor, lightDirection, reflectedLight } = args[0];
-    // The renderer has already applied the shadow map and the local weather to this light.
     const lobe = this.response(lightDirection as Node<'vec3'>);
     const diffuse = reflectedLight.directDiffuse as Node<'vec3'>;
     diffuse.addAssign(lobe.mul(lightColor as Node<'vec3'>));
   }
 
   override ambientOcclusion(builder: Parameters<PhysicalLightingModel['ambientOcclusion']>[0]) {
-    // Apply the same changing sky irradiance to the local diffuse return. Specular stays occluded.
     const { reflectedLight } = builder.context as { reflectedLight: Direct[0]['reflectedLight'] };
     const diffuse = reflectedLight.indirectDiffuse as Node<'vec3'>;
     const returned = this.bounce && diffuse.mul(this.bounce).toVar();
@@ -78,7 +72,6 @@ class ScatteringModel extends PhysicalLightingModel {
     if (this.skyFill) {
       const direct = reflectedLight.directDiffuse as Node<'vec3'>;
       const level = dot(diffuse.add(direct), vec3(0.2126, 0.7152, 0.0722));
-      // Keep the albedo and local occlusion in the return, and preserve sunlit contrast.
       diffuse.mulAssign(this.skyFill.div(level.mul(33).pow(2).add(1)).add(1));
     }
   }
@@ -88,7 +81,6 @@ function isMesh(node: Object3D): node is Mesh {
   return node instanceof Mesh;
 }
 
-/** Keep shared glTF surfaces shared, except across meshes with different bake layouts. */
 export function dressSurfaces(
   root: Object3D,
   adapt: (source: MeshStandardMaterial, transfer: boolean) => MeshStandardNodeMaterial | undefined,
@@ -114,15 +106,12 @@ export function dressSurfaces(
   }
 }
 
-// With MSAA a pixel centre can fall outside a thin triangle. Sample its covered area
-// so that interpolated paint and baked light stay within the authored range.
 function coveredColor(value: Node<'vec4'>) {
   return varying(value).setInterpolation('perspective', 'centroid').clamp();
 }
 
 export const paintedColor = coveredColor(vertexColor());
 
-/** Preserve glTF maps and skinning while adding an optional light-dependent scattering term. */
 export function surface(
   source: MeshStandardMaterial,
   { scatter, transfer, sky = 1, skyFill }: Layers = {},
@@ -153,7 +142,6 @@ export function surface(
   return material;
 }
 
-/** Schlick reflection from the flight's live sky. The host also samples the cloud deck below the rider. */
 export function reflection(
   reflectSky: RiderContext['reflectSky'],
   tint: readonly [number, number, number],
@@ -168,12 +156,9 @@ export function reflection(
   return radiance.mul(f0.add(f0.oneMinus().mul(grazing)));
 }
 
-// Clip equipment around the viewer without cutting off the forearms when looking sideways.
-// View depth is camera-specific, so a simultaneous hangar inspection retains the full helmet.
 function hideHeadgear(node: Object3D) {
   if (!(node instanceof SkinnedMesh) || !(node.material instanceof MeshStandardNodeMaterial))
     return;
-  // Reuse the primary skin index. Baked materials already fill all eight WebGPU vertex slots.
   const bone = attribute('skinIndex', 'uvec4').x;
   const gear = node.skeleton.bones.flatMap((joint, i) =>
     /^(Chest|Helmet|Nape|Hose\d+)$/.test(joint.name) ? [bone.equal(uint(i))] : [],

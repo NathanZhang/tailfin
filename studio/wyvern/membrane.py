@@ -89,7 +89,6 @@ def panel(seed):
     middles = f.noise(36, 37)
     grain = f.noise(238, 189)
     pores = f.noise(392, 432)
-    # Fibres converge near the wrist, then fan and twist with each folding bay.
     drift = 0.031 * f.noise(5, 6) + 0.0046 * f.noise(17, 13) + 0.0015 * middles + 0.0006 * grain
     x = s + drift + 0.051 * np.sin(t * 7 + 3 * s) * np.sin(np.pi * s)
     y = t + 0.023 * f.noise(6, 4) + 0.003 * f.noise(25, 13)
@@ -100,7 +99,6 @@ def panel(seed):
     lines = np.cos((63 * x + 1.67 * t + muscle * 0.8) * np.pi * 2)
     tissue = big * 0.203 + haze * 0.162 + middles * 0.106 + pores * 0.091 + grain * 0.086
     pigment = 0.79 + tissue + 0.071 * ribs + 0.062 * axial + 0.047 * muscle
-    # A diffuse halo sits below the narrower raised vascular centre.
     halo = (
         np.roll(veins, 2, 0) + np.roll(veins, -2, 0) + np.roll(veins, 2, 1) + np.roll(veins, -2, 1)
     ) * 0.25

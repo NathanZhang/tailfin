@@ -8,7 +8,6 @@ export function regionLabel(region: string) {
   return /^[A-Z]{2}$/.test(region) ? countryName(region) : region;
 }
 
-// Frame the target ahead of the aircraft. High summits subtend a much steeper angle than their elevation above sea level suggests.
 const HEIGHTS: Record<string, number> = {
   'mount-everest': 8849,
   'jungfrau-swiss-alps': 4158,
@@ -92,8 +91,6 @@ export function overflight(
   lens?: 6 | 7,
 ): TeleportLocationInput {
   const { id, name, region, icao, recommendedAltM, headingDeg, category } = place;
-  // Own keys only: an id like 'toString' or 'constructor' must not resolve
-  // through Object.prototype into a function where a number/tuple belongs.
   const height = Object.hasOwn(HEIGHTS, id) ? HEIGHTS[id] : undefined;
   const lensEntry = Object.hasOwn(LENS, id) ? LENS[id] : undefined;
   const ground =
@@ -136,8 +133,6 @@ export function overflight(
   };
 }
 
-// Match the light in the featured captures. Narrow city lenses need an
-// unobstructed line of sight through the lower cloud deck.
 const SUN_ANGLES: Record<string, readonly [elevation: number, azimuth: number]> = {
   'lofoten-islands': [20, 120],
   'mount-everest': [15.5, 230],

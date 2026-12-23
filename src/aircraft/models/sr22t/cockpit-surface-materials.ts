@@ -69,11 +69,6 @@ function createPlaceholderDataTexture(
   return tex;
 }
 
-/**
- * Shared live TextureNode wrapper for the baked cockpit atlas.
- * Only tan quilted seat inserts and burnt-copper stitch strips sample it;
- * late background loads swap `.value` in place without mutating NodeMaterial maps.
- */
 export function createCockpitAtlasHandle(initial?: {
   cockpitColor?: THREE.Texture | null;
   cockpitNormal?: THREE.Texture | null;
@@ -122,11 +117,6 @@ export function createCockpitAtlasHandle(initial?: {
   };
 }
 
-/**
- * Generates an orthonormal vertex tangent attribute aligned perpendicular to
- * the horizontal X brush direction so Three.js GGX anisotropy stretches highlights
- * across brushed lines even on small knobs/pedals with constant UVs.
- */
 export function ensureBrushedMetalTangents(geometry: THREE.BufferGeometry): void {
   if (geometry.getAttribute('tangent')) return;
   const normalAttr = geometry.getAttribute('normal');
@@ -267,7 +257,6 @@ function createTrimOrInteriorLeatherMaterial(
   const p = metricLocalPosition(options.scale);
   const fp = length(fwidth(p));
   const uvCoord = uv();
-  // glTF flips V relative to Blender's bottom-up quadrant coordinates.
   const vb = float(1.0).sub(uvCoord.y);
 
   const isTanQuilt = uvCoord.x.lessThan(0.5).and(vb.lessThan(0.5));
@@ -294,7 +283,6 @@ function createTrimOrInteriorLeatherMaterial(
 
   if (includeFloorCarpet) {
     const carpet = buildLoopCarpetFields(p, fp);
-    // Floor pan sits at y in [-0.33..-0.26]; keeping threshold below -0.20 excludes seat cushions.
     const floorYMask = smoothstep(float(-0.24), float(-0.2), p.y).oneMinus();
     const floorNMask = smoothstep(float(0.55), float(0.68), normalLocal.y);
     const carpetMask = floorYMask.mul(floorNMask).mul(atlasMask.oneMinus());
@@ -338,7 +326,6 @@ function createCarbonTwillMaterial(
   const fp = length(fwidth(p));
   const absN = abs(normalLocal);
 
-  // Choose the dominant local plane so both vertical instrument panel and horizontal console top plate read crisp.
   const isHoriz = absN.y.greaterThan(absN.z).and(absN.y.greaterThan(absN.x));
   const isSide = absN.x.greaterThan(absN.z).and(absN.x.greaterThanEqual(absN.y));
   const planeCoord = select(
@@ -363,8 +350,6 @@ function createCarbonTwillMaterial(
   const towHighlight = select(warpOver, float(0.35).add(fiberU.mul(0.65)), fiberV.mul(0.48));
 
   const twillAA = aaFade(0.003, fp);
-  // Recessed bezels sit 18 mm proud of the carbon panel. The full-aircraft
-  // shadow map cannot resolve their contact shadow or the roll under the brow.
   const bezelXY = vec2(abs(p.x.add(0.05)).sub(0.205), p.y.sub(0.154));
   const edge = abs(bezelXY).sub(vec2(0.176, 0.122));
   const recess = smoothstep(float(0), float(0.026), length(max(edge, vec2(0))));
@@ -428,9 +413,6 @@ function createBrushedGunmetalMaterial(
   return mat;
 }
 
-/**
- * Builds a solid-3D metric TSL MeshPhysicalNodeMaterial for Cirrus G7 cockpit interior surfaces.
- */
 export function createCockpitSurfaceMaterial(
   kind: CockpitSurfaceKind,
   atlas: CockpitAtlasHandle,

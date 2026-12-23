@@ -25,7 +25,6 @@ export function createAircraftRig(): AircraftRigHandle {
   const portrait = { target: new THREE.Vector3(), distanceM: 0 };
   let soloPortrait: AircraftRigHandle['soloPortrait'];
   let current: Binding | undefined;
-  // A cached airframe may already have deflected controls. Rebinding would use that pose as neutral.
   const bindings = new WeakMap<THREE.Object3D, Binding>();
 
   function attach(root: THREE.Object3D, id: AircraftId) {

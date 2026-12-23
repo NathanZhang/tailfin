@@ -14,13 +14,10 @@ export function countryName(region: string, zh = false) {
   try {
     return (zh ? countryZh : countries).of(region) ?? region;
   } catch {
-    // DisplayNames throws RangeError on non-region codes such as 'WGS84';
-    // keep the raw label instead of breaking the search index.
     return region;
   }
 }
 
-// Fold width variants and Latin accents without stripping kana voicing marks.
 function normalize(text: string) {
   return text
     .normalize('NFKD')
@@ -58,7 +55,6 @@ function entry(landmark: GlobalLandmark, localize?: Localize) {
 
 function scoreEntry(item: ReturnType<typeof entry>, query: string, tokens: string[]) {
   const { id, region, names, corpus, compact } = item;
-  // A nearby attraction may list the exact name as a secondary search alias.
   if (id === query || item.primary.includes(query)) return 110;
   if (names.includes(query)) return 100;
   if (names.some((value) => value.startsWith(query))) return 82;
@@ -73,7 +69,6 @@ function scoreEntry(item: ReturnType<typeof entry>, query: string, tokens: strin
   return 0;
 }
 
-// Bind the index to its language, outside the input and simulation hot paths.
 export function createLandmarkSearch(localize?: Localize) {
   let entries: ReturnType<typeof entry>[] | undefined;
   return function search(input: string, limit = 8): GlobalLandmark[] {

@@ -30,8 +30,6 @@ type Scalar = THREE.Node<'float'>;
 type Pair = THREE.Node<'vec2'>;
 type RGB = THREE.Node<'vec3'>;
 
-// Wavelength, direction, RMS slope. Gravity waves travel at different phase speeds.
-// Small waves transition into unresolved slope variance instead of aliasing at altitude.
 const WAVES = [
   [329, 0.65, 0.011],
   [206, 1.23, 0.017],
@@ -43,8 +41,6 @@ const WAVES = [
   [17, 0.17, 0.018],
 ] as const;
 
-// Compact, overlapping gradient kernels on a triangular lattice keep specular
-// highlights continuous in every direction, including straight down the sun path.
 const gustNoise = Fn(([p]: [Pair]) => {
   const skew = p.x.add(p.y).mul(0.3660254);
   const cell = floor(p.add(skew)).toVar();
@@ -113,8 +109,6 @@ export function classifyCoast(
   tropical: Scalar,
 ) {
   const hC = dem.x;
-  // A DEM coverage edge is unbiased by adjacent cliff height. Inside that
-  // footprint only, follow the higher-resolution image to recover inlets and spits.
   const waterEvidence = smoothstep(
     float(0.002),
     float(0.042),
@@ -125,11 +119,7 @@ export function classifyCoast(
     .mul(smoothstep(float(0.004), float(0.012), rawSat.b))
     .mul(smoothstep(float(0.04), float(0.12), rawSat.r).oneMinus());
   const waterSignal = max(waterEvidence, navy).mul(inBaseColor);
-  // Elevation products can contain positive shelves across entire lagoons.
-  // Require a strong marine spectrum to override the DEM outside the tidal band.
   const cyan = smoothstep(float(0.04), float(0.16), min(rawSat.b, rawSat.g).sub(rawSat.r));
-  // Adjacent imagery surveys can switch from sunglint to near-black open ocean
-  // mid-tile. Use the regional water colour as a reference across those cuts.
   const blueWater = smoothstep(float(0.002), float(0.022), reference.b.sub(reference.r)).mul(
     smoothstep(float(0.006), float(0.034), reference.r).oneMinus(),
   );
@@ -201,8 +191,6 @@ export function shadeWater(
     .mul(max(uSunDir.y, float(0)))
     .add(uSkyColor.mul(0.76))
     .toVar();
-  // Terrarium has isolated sub-metre elevations on open water. A surveyed
-  // coastline controls the shelf, so these samples cannot form phantom reefs.
   const depth = mix(max(dem.x.negate(), float(10)), bank.mul(0.13).add(0.85), trust);
   const bed = depth.mul(patch.mul(0.56).add(0.72)).add(uTropical.oneMinus().mul(3.5));
   const transmission = exp(vec3(-0.32, -0.145, -0.105).mul(bed)).toVar();
@@ -214,16 +202,11 @@ export function shadeWater(
     uTropical,
   );
   const volume = mix(deep, shallows, transmission);
-  // Offshore surveys may contain a sunglint line, cloud, or an abrupt
-  // black fill. Two progressively wider footprints classify the water mass
-  // without smearing the high-resolution sand bars across the reef edge.
   const reefColor = (photo: RGB) =>
     smoothstep(float(0.024), float(0.14), min(photo.g, photo.b).sub(photo.r));
   const regional = reefColor(reference).toVar();
   const local = reefColor(nearReference).toVar();
   const reef = reefColor(imagery).toVar();
-  // Reconstruct reflected reef colour from the blue-green return. Reject
-  // survey exposure shifts in red while retaining local sand and coral texture.
   const shoal = (photo: RGB) => photo.g.mul(0.71).add(photo.b.mul(0.29)).sub(photo.r.mul(0.36));
   const sand = shoal(imagery).toVar();
   const basin = shoal(survey).toVar();
@@ -260,8 +243,6 @@ export function shadeWater(
   const seawater = mix(minerals, reefWater, uTropical);
   const sediment = smoothstep(float(-0.006), float(0.044), survey.g.sub(survey.b.mul(0.72)));
   const lakeBody = mix(color('#103242'), color('#354e43'), sediment).mul(patch.mul(0.46).add(0.77));
-  // Turbid coastal water scatters light back out of the column. The broad
-  // wind streaks should remain legible from the narrow survey lens.
   const shoalScatter = smoothstep(float(50), float(520), bank)
     .oneMinus()
     .mul(trust)
@@ -287,8 +268,6 @@ export function shadeWater(
   const environment = sampleHarbor(reflectedSky, position, n, bank);
   const surface = mix(body, environment, fresnel).toVar();
 
-  // Gaussian slope distribution of unresolved facets. View-dependent masking
-  // keeps the glitter path narrow at low sun and finite at the horizon.
   const moon = smoothstep(float(-0.19), float(-0.07), uSunDir.y).oneMinus();
   const moonDir = vec3(MOON_DIRECTION.x, MOON_DIRECTION.y, MOON_DIRECTION.z);
   const key = uSunDir.y.lessThan(-0.07).select(moonDir, uSunDir);

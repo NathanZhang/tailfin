@@ -273,7 +273,6 @@ export function createGlobalGeoTransform(
   return createGeoTransform(label, kind, 0.0, 0.0, clampedLat, lonDeg);
 }
 
-/** Exact inverse local-tangent Web Mercator conversion from world `(wx, wz)` to WGS-84 `(lat, lon)`. */
 export function worldToGeo(
   geo: GeoTransform,
   wx: number,
@@ -309,7 +308,6 @@ export function worldToGeo(
   return { lat, lon };
 }
 
-/** A change in Mercator scale makes translation alone inaccurate away from the new origin. */
 export function createWorldReprojection(from: GeoTransform, to: GeoTransform) {
   return (x: number, z: number) => {
     const { lat, lon } = worldToGeo(from, x, z);
@@ -320,7 +318,6 @@ export function createWorldReprojection(from: GeoTransform, to: GeoTransform) {
         z: to.worldCenterZ + (to.latDeg - lat) * METERS_PER_LAT_DEG,
       };
     }
-    // worldToGeo extrapolates linearly beyond the last Web Mercator tile.
     const clipped = clampCPU(lat, -MAX_WEB_MERCATOR_LAT, MAX_WEB_MERCATOR_LAT);
     const normY = clampCPU(mercatorY(clipped * DEG2RAD), 0, 1);
     const dz = (normY - to.normY0) / to.normPerMeter;
@@ -333,12 +330,10 @@ export function createWorldReprojection(from: GeoTransform, to: GeoTransform) {
 
 export function evaluatePolarElevation(latDeg: number, wx: number, wz: number): number {
   if (latDeg < 0.0) {
-    // Antarctic interior ice dome: smooth high plateau with wind-carved sastrugi undulations.
     const dome = fbm3CPU(wx * 0.000_045 + 2.1, wz * 0.000_045 - 1.7);
     const ridges = ridged3CPU(wx * 0.000_16 - 4.2, wz * 0.000_16 + 3.5);
     return 2_450.0 + dome * 680.0 + ridges * 140.0;
   }
-  // Arctic basin: drifting sea-ice floes separated by dark open leads.
   const floeField = fbm3CPU(wx * 0.000_24 + 5.7, wz * 0.000_24 - 3.3);
   const pressureRidge = ridged3CPU(wx * 0.000_65 - 1.4, wz * 0.000_65 + 6.2);
   const iceMask = smoothstepCPU(0.38, 0.56, floeField);

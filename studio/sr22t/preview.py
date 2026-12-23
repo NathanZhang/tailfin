@@ -179,7 +179,6 @@ def render_cirrus_beauty_shots(nodes: dict[str, bpy.types.Object], render_dir: s
                 nt.links.new(tex.outputs["Color"], bsdf.inputs["Emission Color"])
                 bsdf.inputs["Emission Strength"].default_value = 2.2
 
-        # 1. Front-Starboard 3/4 Air-to-Air Hero Shot (`v3_hero_front34.png` — matches Shot 4 & N20GH angle!)
         render_camera(
             os.path.join(render_dir, "v3_hero_front34.png"),
             cam_pos_rt=Vector((5.9, 1.35, -7.0)),
@@ -187,7 +186,6 @@ def render_cirrus_beauty_shots(nodes: dict[str, bpy.types.Object], render_dir: s
             lens_mm=50.0,
         )
 
-        # 2. Rear-Port 3/4 Chase Angle Shot (`v3_rear34_chase.png` — matches Shot 1 Hero Chase!)
         render_camera(
             os.path.join(render_dir, "v3_rear34_chase.png"),
             cam_pos_rt=Vector((-5.8, 2.35, 8.2)),
@@ -195,7 +193,6 @@ def render_cirrus_beauty_shots(nodes: dict[str, bpy.types.Object], render_dir: s
             lens_mm=46.0,
         )
 
-        # 3. Exact `Pilot_Eye_Anchor` 1st-Person Cockpit POV (`v3_cockpit_pov.png` — 1:1 with Chrome WebGPU 60 deg vFOV, yaw 3.8 deg, pitch -6.4 deg!)
         eye_rt = bl_to_rt(nodes["Pilot_Eye_Anchor"].location)
         fill_d = bpy.data.lights.new("CabinFill", type="POINT")
         fill_d.energy = 14.0
@@ -220,7 +217,6 @@ def render_cirrus_beauty_shots(nodes: dict[str, bpy.types.Object], render_dir: s
             vfov_deg=60.0,
         )
 
-        # 4. Tight Macro Cockpit Panel, GMC 707, Bolster, GTCs, Side-Yoke & Power Quadrant (`v3_cockpit_macro_panel.png`)
         render_camera(
             os.path.join(render_dir, "v3_cockpit_macro_panel.png"),
             cam_pos_rt=Vector((-0.14, 0.30, -0.14)),

@@ -61,7 +61,6 @@ type releaseNumber struct {
 	beta bool
 }
 
-// Keep the accepted version grammar in sync with scripts/release-manifest.mjs.
 func parseVersion(value string) (releaseNumber, error) {
 	var result releaseNumber
 	parts := releaseVersion.FindStringSubmatch(value)

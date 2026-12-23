@@ -28,11 +28,6 @@ function wrapLonDeg(lon: number): number {
   return l;
 }
 
-/**
- * Picks a curated scenic global landmark (excluding `excludeId` when possible) with a small
- * realistic position and heading jitter so every random flight lands over dramatic real-Earth
- * terrain rather than blank mid-ocean.
- */
 export function pickRandomFlight(
   excludeId?: string,
   rng: () => number = Math.random,

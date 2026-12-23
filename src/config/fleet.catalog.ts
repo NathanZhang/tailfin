@@ -384,7 +384,6 @@ const specs: Partial<Record<AircraftId, VehicleSpec>> = vehicles;
 export function isAircraft(value: unknown): value is AircraftId {
   return typeof value === 'string' && Object.hasOwn(FLEET, value);
 }
-/** Dynamic consumers must also typecheck in builds where all optional packs are absent. */
 export function aircraftDefinition(id: AircraftId): AircraftDefinition {
   return FLEET[id];
 }

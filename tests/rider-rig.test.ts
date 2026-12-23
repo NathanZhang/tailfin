@@ -365,7 +365,6 @@ it('keeps the pilot hose off the vest and holds the hose length through large ch
     }
     if (j % 30 === 0 || j === 186) {
       scene.updateMatrixWorld(true);
-      // The two end spans enter the rigid fittings. Sample the free hose against deformed gear.
       const bounds = new Box3().setFromPoints(path.slice(1, -1)).expandByScalar(0.03);
       const lines = path.slice(1, -2).map((p, i) => new Line3(p, path[i + 2]));
       for (const mesh of vest) {

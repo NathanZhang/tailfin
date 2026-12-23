@@ -167,7 +167,6 @@ export function computeActiveNavSolution(telemetry: FlightTelemetry): ActiveNavS
     };
   }
 
-  // Free flight holds a heading. The floating world origin is not a destination.
   return {
     waypointName: (telemetry.locationLabel || telemetry.activeWaypoint || 'GLOBAL')
       .trim()

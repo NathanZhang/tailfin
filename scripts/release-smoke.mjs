@@ -6,7 +6,6 @@ import { resolve } from 'node:path';
 import { setTimeout as delay } from 'node:timers/promises';
 import { desktopFiles } from './release-manifest.mjs';
 
-// Test the packaged executable, not the build tree. The browser and public map providers stay idle.
 const [platform, binary] = process.argv.slice(2);
 assert(Object.hasOwn(desktopFiles, platform), 'Unknown smoke test target');
 const { version } = JSON.parse(readFileSync('package.json', 'utf8'));

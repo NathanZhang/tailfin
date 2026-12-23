@@ -12,8 +12,6 @@ export const CITY_STRIDE = 10;
 const MAX_VERTICES = 22_000;
 export type Point3 = readonly [x: number, y: number, z: number];
 
-// All surfaces of a building share a ground sample. Side faces carry
-// independent normals so adjacent glass panels meet at a sharp edge.
 export function cityGeometry() {
   const vertices: number[] = [],
     indices: number[] = [];

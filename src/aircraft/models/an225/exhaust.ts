@@ -38,8 +38,6 @@ function turbulence(bag: DisposableBag) {
   return map;
 }
 
-/** Integrate radiance along the visible chord of the exhaust volume.
- * Distances and the expanding plume boundary are local to each bell. */
 function hotGas(bag: DisposableBag) {
   const field = turbulence(bag);
   const time = uniform(0);
@@ -119,7 +117,6 @@ function hotGas(bag: DisposableBag) {
       light.addAssign(stream.mul(edge).mul(step));
       cursor.addAssign(ray.mul(step));
     });
-    // Alpha stores background coverage for the later cloud pass.
     const radiance = light.mul(throttle.sqrt()).mul(0.236);
     return vec4(radiance, exp(radiance.r.mul(-1.52)).oneMinus());
   })();
@@ -160,7 +157,6 @@ export function createExhaust(world: THREE.Group, mount: THREE.Object3D, bag: Di
   const flame = hotGas(bag);
   const aura = halo(bag);
   const lamp = bag.track(new THREE.PointLight(0xffae65, 0, 63, 1.96));
-  // Follow either pair of nozzles without parenting flames to the hangar model.
   const jets = new THREE.Group();
   jets.name = 'RocketExhaust';
   const bells = ['L', 'R'].map((side) => mount.getObjectByName('Exhaust' + side)!);

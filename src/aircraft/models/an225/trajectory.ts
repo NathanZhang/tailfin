@@ -5,8 +5,6 @@ import { PULL_UP, RELEASE, sampleAscent } from '@/gameplay/launch';
 const X = new THREE.Vector3(1, 0, 0);
 const UP = new THREE.Vector3(0, 1, 0);
 
-/** Freeze the release frame once. The same analytic curve drives the vehicle
- * and every point in its wake, including between simulation ticks. */
 export class AscentTrack {
   readonly origin = new THREE.Vector3();
   readonly heading = new THREE.Quaternion();
@@ -52,8 +50,6 @@ export class AscentTrack {
     );
   }
 
-  // Altitude assist can take the carrier up to 240 m/s vertically. Inherit
-  // an overtaking climb only while the two flight paths still overlap.
   separate(t: number, aircraftY: number, vy: number) {
     const height = this.height + aircraftY;
     if (t > PULL_UP + 3.5 || height <= this.altitude(t) + 1e-6) return;
@@ -75,8 +71,6 @@ export class AscentTrack {
       const turn = this.recoveryTime(t);
       const inherited =
         this.velocity.y < 0 ? this.velocity.y * Math.exp(-1.4 * turn) : this.velocity.y;
-      // The carrier compresses the indicated pitch during altitude assist.
-      // Keep that trim on departure and let the path angle take over gradually.
       const speed = this.speed + p.advanceRate;
       const relative = this.orientation.x + Math.atan2(p.verticalSpeed, speed);
       const path = Math.atan2(inherited + p.verticalSpeed, speed);

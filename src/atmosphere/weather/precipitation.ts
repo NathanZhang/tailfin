@@ -34,7 +34,6 @@ export const VAPOR_BOX_Y = 38;
 export const VAPOR_BOX_Z = 72;
 export const RAIN_BOX_XZ = 48.0;
 export const RAIN_BOX_Y = 24.0;
-/** Scroll wrap multiplier matching quantized 1/8 drop fall-speed steps for seamless wrapping. */
 export const RAIN_SCROLL_WRAP_MULT = 8.0;
 
 export interface RainVolumeHandle {
@@ -77,7 +76,6 @@ export function createRainVolume(
     const seedX = hash(idx.mul(1.13).add(3.7));
     const seedY = hash(idx.mul(2.71).add(11.3));
     const seedZ = hash(idx.mul(4.19).add(23.1));
-    // Quantized to multiples of 1/8 so wrapping uRainScroll at 8 * BOX never causes a jump
     const speedStep = floor(hash(idx.mul(6.37).add(5.1)).mul(4.0)).add(7.0);
     const speedScale = speedStep.div(RAIN_SCROLL_WRAP_MULT);
 
@@ -105,7 +103,6 @@ export function createRainVolume(
     );
     const sideDir = normalize(sideRaw.add(vec3(0.00002, 0.00003, 0.00002)));
 
-    // A short, fixed shutter avoids metre-long lines when a storm lowers the frame rate.
     const streakLen = clamp(velLen.mul(speedScale).mul(1 / 210), float(0.09), float(0.76));
     const streakWidth = max(float(MIN_STREAK_WIDTH_M), dist.mul(uPixelAngle).mul(1.25));
     const worldPos = u.uCameraPos
@@ -142,7 +139,6 @@ export function createRainVolume(
   mat.opacityNode = Fn(() => {
     const vUv = uv();
     const dist = vRainWorldDist.w;
-    // PlaneGeometry maps +positionLocal.y (leading head along velDir) to uv.y = 1.0
     const axial = pow(smoothstep(float(0.0), float(0.92), vUv.y), float(1.6)).mul(
       smoothstep(float(0.92), float(1.0), vUv.y).oneMinus(),
     );

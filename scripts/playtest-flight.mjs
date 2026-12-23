@@ -1,6 +1,5 @@
 import assert from 'node:assert/strict';
 
-// Keep the takeover at 60 Hz. Longer settling and gear runs use 100 ms simulation steps.
 export async function checkFlightTransitions(cdp, snap) {
   const run = (source) => cdp.eval(`{ const s = window.__STAGE__; ${source} }`);
   const advance = (frames, dt = 0.1) =>

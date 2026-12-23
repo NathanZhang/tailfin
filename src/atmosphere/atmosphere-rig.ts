@@ -94,8 +94,6 @@ export function createAtmosphereLightingRig(params: {
     lightningLight.dispose();
   });
 
-  // Capture the same sky as the pilot. A separate lower hemisphere represents
-  // diffuse ground return, avoiding a second sun in the belly of the fuselage.
   const pmrem = disposables.track(new THREE.PMREMGenerator(renderer));
   const environmentScene = new THREE.Scene();
   const envMat = disposables.track(new THREE.MeshBasicNodeMaterial({ side: THREE.BackSide }));
@@ -223,8 +221,6 @@ export function createAtmosphereLightingRig(params: {
       sunLight.intensity = palette.sunLightIntensity * imcSunAtten;
     }
 
-    // Inside a cloud the surrounding droplets replace the open sky and ground
-    // as diffuse sources, including on the underside of the wings.
     hemiLight.color.copy(palette.midSkyColor).lerp(palette.cloudTopAmbient, localInCloud);
     hemiLight.groundColor
       .copy(palette.groundBounceColor)

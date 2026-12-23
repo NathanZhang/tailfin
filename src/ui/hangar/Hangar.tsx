@@ -73,7 +73,6 @@ function AircraftCover({
   useEffect(() => {
     if (inside || stock || saved?.variant === variant || !image.current) return;
     const controller = new AbortController();
-    // Rendering a custom cover can decode a model. Wait until the card is in view.
     const observer = new IntersectionObserver((entries) => {
       if (controller.signal.aborted || !entries.some((entry) => entry.isIntersecting)) return;
       observer.disconnect();
@@ -82,9 +81,7 @@ function AircraftCover({
         .then((url) => {
           if (!controller.signal.aborted && url) setSaved({ variant, url });
         })
-        .catch(() => {
-          /* Keep the flight photograph when a model cannot be loaded. */
-        });
+        .catch(() => {});
     });
     observer.observe(image.current);
     return () => {

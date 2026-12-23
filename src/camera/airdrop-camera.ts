@@ -12,8 +12,6 @@ interface LeadLoad {
 const cutaway = FIRST_RELEASE + 0.14;
 const up = new THREE.Vector3(0, 1, 0);
 
-/** Operates on the camera after the regular rig has evaluated. Player view,
- * shot and orbit settings are never used as storage for the action lens. */
 export function createAirdropCamera(
   aircraft: THREE.Object3D,
   ground: (x: number, z: number) => number,
@@ -57,13 +55,10 @@ export function createAirdropCamera(
       zoom = 1;
       lock = false;
       previous = shot;
-      // Choose at the cut. Flying through a cloud boundary must not move
-      // the lens between two different positions during a shot.
       obscured = shot === 'descent' && inCloud(pallet.position) > 0.34;
     }
     const age = t - FIRST_RELEASE;
     if (shot === 'ramp') {
-      // Ease off before the lip. Let the rollers bring the load to the lens.
       const travel = 1 - ease(-0.32, FIRST_RELEASE - 0.08, t);
       const back = travel * (0.42 + 0.58 * travel);
       eye.set(-1.57 - 24.32 * back, -1.21 + 9.88 * back, 15.64 + 48.4 * back);
@@ -79,8 +74,6 @@ export function createAirdropCamera(
       )
         mix = ease(0, 1.06, t);
     } else {
-      // Anchor to the release heading. A turn by the aircraft or a gust
-      // catching the fabric must not swing the horizon.
       const follow = ease(0.04, 2.68, age);
       const rise = ease(1.35, 5.22, age);
       const azimuth = 0.935 - 0.125 * follow - 0.124 * rise;
@@ -115,8 +108,6 @@ export function createAirdropCamera(
       const close = shot === 'descent' ? 1 - ease(0.3, 0.8, zoom) : 0;
       const fabric = ease(1.18, 1.57, age);
       if (close > 0) {
-        // At macro range the original framing puts empty sky in the centre.
-        // Orbit the package during extraction and the cloth once it fills.
         local
           .set(0, 13.68 * canopy.scale.y, 0)
           .applyQuaternion(canopy.quaternion)
@@ -131,8 +122,6 @@ export function createAirdropCamera(
       offset.phi = clamp(offset.phi + dy, 0.31, Math.PI - 0.31);
       offset.radius *= zoom;
       if (underTail) {
-        // The opening shot aims inside the hold. Keep the eye outside the
-        // moving ramp when orbiting or zooming a frozen frame.
         const arc = shot === 'ramp' ? 1.48 : 1.18;
         offset.theta = clamp(offset.theta, -arc, arc);
         if (shot === 'descent') offset.phi = Math.max(1.38, offset.phi);
@@ -140,8 +129,6 @@ export function createAirdropCamera(
         const pivot = local.subVectors(focus, base).applyQuaternion(rotation);
         eye.z = Math.max(eye.z, 12.2 - pivot.z);
         if (shot === 'descent') {
-          // The tail skin overhangs the lip. Leave a clear sightline as
-          // the pallet passes under it, even from a sideways close-up.
           const ceiling = -0.86 + 0.18 * (eye.z + pivot.z - 12.2);
           eye.y = Math.min(eye.y, ceiling - pivot.y);
         } else if (eye.z + pivot.z < 28 && Math.abs(eye.x + pivot.x) < 4.1) {
@@ -154,7 +141,6 @@ export function createAirdropCamera(
       }
       eye.add(focus);
       if (close * fabric > 0) {
-        // Focus on the near side of the shoulder, even when viewed from below.
         const axis = local.copy(up).applyQuaternion(canopy.quaternion);
         direction.subVectors(eye, focus).normalize().projectOnPlane(axis);
         focus.addScaledVector(direction, 5.73 * close * fabric);

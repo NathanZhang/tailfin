@@ -33,7 +33,6 @@ def pack(actor, legs):
         )
         a = TAU * v
         rigid = ease(0.28, 0.421, u)
-        # A shallow bellows changes radius continuously through the pressure garment.
         fold = 0.009 * sin(u * 85 + 1.07 * sin(a * 3) + 0.667 * sin(a * 7)) + 0.0031 * sin(
             u * 135 + 4 * a
         )
@@ -48,7 +47,6 @@ def pack(actor, legs):
         points = [enclosure(t, j / 67)[0] for j in range(68)]
         b = enclosure(t, 0)[2]
         cord(textile, points, 0.0067, CLOTH, b)
-    # Life-support load is carried by the rigid torso shell, not the neck.
     back = Vector((0, -0.242, 1.406))
     plate(textile, back, (0.497, 0.246, 0.774), CLOTH, BONE, bevel=0.044, steps=8)
     plate(white, back + Y * 0.105, (0.465, 0.063, 0.619), IVORY, BONE, bevel=0.039, steps=7)
@@ -82,7 +80,6 @@ def pack(actor, legs):
         plate(white, back_panel + Z * (0.267 + 0.015 * j), (0.298, 0.012, 0.006), IVORY, BONE)
     for j in range(2):
         plate(white, back_panel - Z * (0.286 + 0.015 * j), (0.36, 0.012, 0.01), STEEL, BONE)
-    # A glove-operable front panel with shielded switches and recessed dials.
     center = Vector((0, 0.237, 1.384))
     plate(textile, center - Y * 0.043, (0.347, 0.083, 0.232), CLOTH, BONE, bevel=0.029, steps=7)
     plate(white, center, (0.295, 0.097, 0.188), IVORY, BONE, bevel=0.014, steps=6)
@@ -176,7 +173,6 @@ def pack(actor, legs):
                 ]:
                     disc(hard, port + X * height * sign, X, radius, 0.011, finish, BONE, 26)
                 cord(textile, line, 0.016, IVORY, BONE, steps=52, sides=14)
-                # Strain relief at the chest valve and the pack return.
                 for j in range(3):
                     disc(
                         actor.seal,
@@ -200,7 +196,6 @@ def pack(actor, legs):
             bolt = center + Vector((sign * 0.137, 0.048, j * 0.078))
             disc(hard, bolt, Y, 0.0035, 0.006, STEEL, BONE, 8)
         edge = back + X * sign * 0.248
-        # The cover closes around the rigid frame with two binding seams and service pockets.
         for d in [-0.073, 0.071]:
             points = [edge + Y * d + Z * z for z in [-0.311, -0.03, 0.1, 0.32]]
             cord(textile, points, 0.0046, CLOTH * 0.86, BONE)

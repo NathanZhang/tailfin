@@ -325,7 +325,6 @@ def flight_deck(root):
 
 
 def side_panel(p, side):
-    # A chart clip faces the pilot rather than lying flat under the side window.
     yaw = -side * 0.708
     rake = -0.373
 
@@ -354,7 +353,6 @@ def side_panel(p, side):
     p.tube(at(0, -0.171), at(0, -0.216), 0.018, "Case", 8)
     p.tube(at(0, -0.216), (side * 1.34, 0.718, 3.417), 0.02, "Case", 8)
 
-    # Recessed outboard switch panel and window runner.
     p.box((side * 1.427, 0.791, 3.567), (0.453, 0.089, 1.204), "Case", 0.015)
     for j in range(4):
         z = 3.331 + 0.132 * j
@@ -392,7 +390,6 @@ def side_panel(p, side):
 
 
 def windshield(p, side):
-    # Rounded jamb, inner rubber channel and a fine light-catching trim.
     for x, y, z, u, v, w, r in [
         (1.131, 1.166, 2.0, 1.108, 1.965, 2.89, 0.05),
         (1.65, 0.976, 2.54, 1.424, 1.946, 3.133, 0.064),

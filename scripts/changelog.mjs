@@ -24,7 +24,6 @@ export function git(...args) {
   return execFileSync('git', args, { encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 });
 }
 
-// A commit title is plain text even when it contains Markdown, HTML or a mention.
 function plain(text) {
   return text
     .replace(/\p{Bidi_Control}/gu, '')
@@ -45,7 +44,6 @@ function releaseTags() {
 }
 
 function candidates(base) {
-  // NUL separates fields so multiline footers cannot be mistaken for another commit.
   const fields = git(
     'log',
     '--no-show-signature',

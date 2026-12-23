@@ -27,7 +27,6 @@ export interface GlobalLandmark {
 }
 
 export const GLOBAL_LANDMARKS: readonly GlobalLandmark[] = [
-  // China & East Asia
   {
     id: 'guilin-yangshuo',
     name: 'Guilin Yangshuo',
@@ -203,7 +202,6 @@ export const GLOBAL_LANDMARKS: readonly GlobalLandmark[] = [
     category: 'volcano',
   },
 
-  // Europe
   {
     id: 'jungfrau-swiss-alps',
     name: 'Jungfrau Swiss Alps',
@@ -324,7 +322,6 @@ export const GLOBAL_LANDMARKS: readonly GlobalLandmark[] = [
     category: 'fjord',
   },
 
-  // Americas
   {
     id: 'golden-gate-sf-bay',
     ocean: 'Pacific',
@@ -463,7 +460,6 @@ export const GLOBAL_LANDMARKS: readonly GlobalLandmark[] = [
     category: 'alpine',
   },
 
-  // Oceania, Africa & Middle East
   {
     id: 'milford-sound',
     ocean: 'Pacific',

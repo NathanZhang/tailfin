@@ -1,7 +1,6 @@
 import type { Vector3 } from 'three/webgpu';
 import type { AtmosphereCloudsHandle } from '@/contracts';
 
-/** A single thunder trigger per discharge, even with the secondary return stroke. */
 export function sampleStormFlash(elapsed: number) {
   const id = Math.floor(elapsed / 11);
   const onset = 3.2 + 2.1 * Math.sin(id * 7.321);
@@ -25,8 +24,6 @@ export function sampleStormFlash(elapsed: number) {
   return { id, age, intensity, channel, soft };
 }
 
-// A clear cockpit can still be in the shadow of a cloud kilometres away.
-// Integrate toward the key light, clustering samples near the aircraft.
 export function aircraftLightTransmission(
   origin: Vector3,
   direction: Vector3,

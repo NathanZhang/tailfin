@@ -28,7 +28,6 @@ export type Flyby =
 export const MAX_FLIGHT_CODE_LENGTH = 512;
 export const FLIGHT_CODE_PREFIX = 'tf:';
 const version = '1';
-// v1 readers require alt in this range. Keep the original capture domain for older photos.
 const V1_MIN_M = 4000;
 const V1_MAX_M = 12000;
 function frameRange(aircraft: AircraftId) {
@@ -44,13 +43,11 @@ function angle(degrees: number) {
   return fixed(rounded < 0 ? rounded + 360 : rounded, 2);
 }
 
-/** Only public framing data belongs here. Captions, names and picture metadata stay local. */
 function frameFields(frame: FlightFrame) {
   const { view, shotId } = frame;
   const subject = view?.target;
   const includeSubject =
     subject && (shotId === 6 || shotId === 7) && Math.hypot(subject.x, subject.z) <= 250_000;
-  // Earlier v1 readers only accept alt in the selector's range and ignore unknown fields.
   const actualAlt = clamp(Math.round(frame.altM), ...frameRange(frame.aircraft));
   const alt = clamp(actualAlt, V1_MIN_M, V1_MAX_M);
   return {
@@ -131,7 +128,6 @@ const viewKeys = [
   ...subjectKeys,
 ] satisfies (keyof ReturnType<typeof frameFields>)[];
 
-/** An absent orbit is valid. A partial orbit or subject invalidates the whole view. */
 function parseView(
   fields: ReadonlyMap<string, string>,
   shot: number,
@@ -141,7 +137,6 @@ function parseView(
   if (!hasSubject && !hasPan && !orbitKeys.some((key) => fields.has(key))) return;
   const yaw = scalar(fields.get('yaw'), -3.142, 3.142);
   const chase = CAMERA_MODE_BY_SHOT[shot] === 'chase';
-  // A chase pitch is measured from the aircraft's raised trailing view.
   const pitch = scalar(fields.get('pitch'), chase ? -3.142 : -1.571, chase ? 3.142 : 1.571);
   const framing = shot === 6 || shot === 7;
   const zoom = chase
@@ -237,7 +232,6 @@ export function decodeFlightCode(code: string): Flyby | undefined {
   }
   if (fields.get('version') !== version) return;
 
-  // Never turn an incomplete view into a different flight to the same coordinates.
   const hasView = viewKeys.some((key) => fields.has(key));
   const id = fields.get('landmark');
   if (id) {

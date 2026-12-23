@@ -49,7 +49,6 @@ async function waitFor(check, label, ms = 15000) {
   throw Error('Timeout waiting for ' + label);
 }
 
-// A port chosen by Chrome belongs to this temporary profile, even with another test running.
 async function activePort(dir, chrome) {
   return waitFor(async () => {
     if (chrome.exitCode !== null || chrome.signalCode) throw Error('Chrome exited during startup');
@@ -63,7 +62,6 @@ async function activePort(dir, chrome) {
   }, 'Chrome');
 }
 
-// Run after startup assertions so these probes cannot hide an eager or missing model.
 async function checkMedia(run) {
   const files = await readdir('public' + ASSET_BASE, { recursive: true, withFileTypes: true });
   const paths = files
@@ -90,7 +88,6 @@ async function checkMedia(run) {
 
 async function checkBacklight(run) {
   await waitFor(() => run("!!window.__STAGE__.call('getAircraftAction')"), 'backlit model');
-  // Compare the same frozen pose to the terrain behind it. Browser screenshots include the HUD.
   const sample = await run(`(async () => {
     const stage = window.__STAGE__;
     stage.setManualLoop(true);
@@ -104,7 +101,6 @@ async function checkBacklight(run) {
     async function pixels(visible) {
       stage.call('setLayerVisible','aircraft',visible);
       await stage.stepFrame(0);
-      // The WebGPU canvas releases its current texture at presentation.
       const presented = stage.stepFrame(0);
       ctx.drawImage(stage.getCanvas(),0,0,480,270);
       await presented;

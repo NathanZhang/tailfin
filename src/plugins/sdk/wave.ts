@@ -5,7 +5,6 @@ const { smoothstep } = MathUtils;
 const sweep = (t: number, on: number, up: number, down: number, off: number) =>
   smoothstep(t, on, up) * (1 - smoothstep(t, down, off));
 
-/** The wrist travels relative to the seat. Never carry the vehicle's control along with the palm. */
 export function waveTarget(root: Object3D, grip: Object3D, cockpit: boolean) {
   const free = new Object3D();
   root.add(free);
@@ -23,7 +22,6 @@ export function waveTarget(root: Object3D, grip: Object3D, cockpit: boolean) {
     state.lift = lift;
     state.target = grip;
     if (!lift) return state;
-    // Match the moving grip at both ends, including roll and throttle motion during the wave.
     root.worldToLocal(grip.getWorldPosition(free.position));
     root
       .getWorldQuaternion(free.quaternion)
@@ -44,7 +42,6 @@ export function waveTarget(root: Object3D, grip: Object3D, cockpit: boolean) {
     free.position.z += 0.081 * Math.sin(lift * Math.PI);
     angles.set(1.49 - 0.056 * rock, -Math.PI / 2 - bearing * 0.85, 0, 'YXZ');
     orientation.setFromEuler(angles);
-    // Roll around the hand's own palm normal after turning toward the other pilot.
     angles.set(-0.127 - tilt * 0.276, 0, 0);
     free.quaternion.slerp(
       orientation.multiply(rotation.setFromEuler(angles)),

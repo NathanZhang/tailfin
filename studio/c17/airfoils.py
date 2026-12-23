@@ -5,7 +5,6 @@ from math import cos, pi, sin, sqrt
 from _shared.airframe import interp, subdivide
 from airlift import SIDES, Part, ring
 
-# Developed distance, half span, quarter-chord height, nose station, chord, t/c, incidence, cant
 WING = [
     (0, 0, 3.00, 12.81, 12.04, 0.151, 0.048, 0),
     (2.4, 2.4, 2.976, 14.06, 11.13, 0.146, 0.046, 0),
@@ -102,7 +101,6 @@ def hinged(root, base, profile, sign, lo, hi, split, finish, name):
 def track(p, x, sign):
     _, _, leading, chord, *_ = interp(x, WING)
     y = sample(WING, x, 0.76, sign, -1)[1]
-    # Pointed actuator canoes extend past the deployed flap hinge.
     end = leading + chord
     length = min(1, chord / 7)
     p.loft(
@@ -134,9 +132,7 @@ def track(p, x, sign):
 def wings(root):
     base = Part("WingBox")
 
-    # Shoulders fair into the pressure shell, with a blunt trailing fillet.
     def shoulder(h, s, w, r):
-        # Fair into the sides while preserving the arched hold below the spar.
         vertices = []
         for x, height, z in ring(0, h, s, w, r, 48):
             ceiling = 2.696 - max(0, abs(x) - 1.022) ** 2 * 0.267

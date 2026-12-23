@@ -42,7 +42,6 @@ async function copyTree(source, target, format) {
   }
 }
 
-/** Only consume trusted checkouts. Manifests execute in Node at validation time. */
 export async function assemble(root, packs) {
   const modules = [];
   for (const [id, repo] of packs) {
@@ -77,7 +76,6 @@ async function validate(root, packs) {
     [...packs.keys()],
     'Package IDs must match their manifests',
   );
-  // Resolve the merged catalog too, so a duplicate aircraft or rider fails here instead of on a pilot's machine.
   await catalogModule(root, 'config/fleet.catalog.ts');
   await validateMedia(root, extensions);
 }
@@ -136,7 +134,6 @@ export async function validateMedia(root, extensions) {
 
 async function bundle(args) {
   const packs = sources(args);
-  // The manifest runner would otherwise set NODE_ENV to development before the client build.
   process.env.NODE_ENV = 'production';
   const base = join(host, '.local');
   await mkdir(base, { recursive: true });

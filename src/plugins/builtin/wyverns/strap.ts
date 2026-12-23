@@ -11,7 +11,6 @@ import {
 import { cos, fwidth, mix, sin, smoothstep, texture, uv, vec3 } from 'three/tsl';
 import { paintedColor } from '@/plugins/sdk/surface';
 
-// Cross-section of a flat strap in metres. A raised, lighter welt runs along both long edges.
 const profile = [
   [0.014, 0, 0x482419],
   [0.013, 0.0035, 0x78452f],
@@ -27,8 +26,6 @@ const profile = [
   [0.012, -0.0037, 0x74492e],
 ] as const;
 
-// Texture coordinates stay in bind length. Rebasing them on every frame makes stitches
-// crawl through the glove as the rider takes up slack.
 const repeat = 0.112;
 
 function leather(tack: Object3D | undefined) {
@@ -55,7 +52,6 @@ function leather(tack: Object3D | undefined) {
   return material;
 }
 
-/** One continuous strip with the flat oriented at each contact. */
 export function leatherStrap(rows: number, tack: Object3D | undefined) {
   const geometry = new BufferGeometry();
   const width = profile.length;

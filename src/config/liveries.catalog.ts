@@ -1,4 +1,3 @@
-/** Physical paint colors. The simulator and hangar use the same recipes. */
 export interface PaintScheme {
   readonly name: string;
   readonly base: string;
@@ -92,7 +91,6 @@ export interface AircraftFinish extends Insignia {
   readonly livery: LiveryId;
 }
 
-/** An unmarked preset carries only its vehicle-local ID, never an airline or account. */
 export type VehicleFinish = AircraftFinish | { readonly livery: string };
 
 export const CREATOR: Insignia = {

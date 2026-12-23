@@ -21,7 +21,6 @@ from mesh_helpers import (
 
 
 def add_wings_and_tail(bm_fuse: bmesh.types.BMesh) -> None:
-    # Under-wing tie-down rings, heated chrome Pitot mast & OAT probe anchored directly to `wing_planform`
     for sx in (-1.0, 1.0):
         y_td, zle_td, _, _ = wing_planform(3.08)
         add_cyl_rt(
@@ -65,8 +64,6 @@ def add_wings_and_tail(bm_fuse: bmesh.types.BMesh) -> None:
     bm_wings = bmesh.new()
 
     def build_wing_half(sx: float):
-        # 3A. Taut low-profile Karman Wing-Root Fairing buried deeply into lower fuselage belly (ZERO root gap!)
-        # Inboard stations (ax <= 0.46) clamp y <= -0.355 so wing spar stays strictly below cabin floor pan.
         bm_kf = bmesh.new()
         kf_stations = [
             (0.24, -0.095, 0.18, 0.020, 0.012, 0.82),
@@ -114,7 +111,6 @@ def add_wings_and_tail(bm_fuse: bmesh.types.BMesh) -> None:
                 lp[uv_kf].uv = uv_wing_livery(min(0.84, abs(p.x)), (p.z - zle_w) / max(ch_w, 0.2))
         merge_bmesh(bm_fuse, bm_kf)
 
-        # 3B. Single continuous watertight main wing spar box anchored cleanly inside belly (x = 0.26 -> 5.54)
         wing_xs = [
             0.26,
             0.44,
@@ -158,7 +154,6 @@ def add_wings_and_tail(bm_fuse: bmesh.types.BMesh) -> None:
             ),
         )
 
-        # Fixed trailing-edge root stub (0.24..0.86, buried cleanly into fuselage belly!), mid-wing stub, tip stub
         for xs_stub in ([0.24, 0.44, 0.60, 0.72, 0.86], [3.04, 3.09, 3.14], [5.24, 5.40, 5.54]):
             st_rings = []
             for ax in xs_stub:
@@ -183,7 +178,6 @@ def add_wings_and_tail(bm_fuse: bmesh.types.BMesh) -> None:
                 ),
             )
 
-        # 3C. Authentic Low-Profile 2024 Cirrus G7 `Spectra` Swept Wingtip (matches real N20GH & N410AS! Exact ±5.84 m = 11.68 m span!)
         y_tip, zle_tip, ch_tip, thk_tip = wing_planform(5.54)
         wl_stations = [
             (0.00, 0.000, 0.00, 1.00, 0.0),
@@ -217,7 +211,6 @@ def add_wings_and_tail(bm_fuse: bmesh.types.BMesh) -> None:
             ),
         )
 
-        # Flush Whelen `Spectra` Wingtip Halo LED Nav/Strobe Housing & Chrome Reflector Ribbon
         add_box_rt(
             bm_fuse,
             sx * 5.69,
@@ -241,7 +234,6 @@ def add_wings_and_tail(bm_fuse: bmesh.types.BMesh) -> None:
             bevel_w=0.004,
         )
 
-        # Flush Leading-Edge Integrated LED Landing/Recognition Reflector Bay (ZERO boxy pod hanging below wing!)
         y_ll, zle_ll, _, _ = wing_planform(5.36)
         add_box_rt(
             bm_fuse,
@@ -266,7 +258,6 @@ def add_wings_and_tail(bm_fuse: bmesh.types.BMesh) -> None:
             bevel_w=0.005,
         )
 
-        # 3x Crisp Aerodynamic Flap-Hinge Brackets / Canoes under each wing (matches N20GH!)
         for ax_ft in (1.22, 2.04, 2.86):
             y_ft, zle_ft, ch_ft, _ = wing_planform(ax_ft)
             z_ft = zle_ft + ch_ft * 0.72
@@ -286,7 +277,6 @@ def add_wings_and_tail(bm_fuse: bmesh.types.BMesh) -> None:
             ]
             add_loft_rings(bm_fuse, ft_rings, mat_idx=0, uv_fn=uv_pearl_white)
 
-        # Flush Chrome Fuel Filler Cap on upper wing skin
         y_fc, zle_fc, ch_fc, _ = wing_planform(2.05)
         add_cyl_rt(
             bm_fuse,
@@ -298,7 +288,6 @@ def add_wings_and_tail(bm_fuse: bmesh.types.BMesh) -> None:
             mat_idx=2,
         )
 
-        # Fine Carbon Static Discharge Wicks on wingtip trailing edge
         for dx_w, dy_w, dz_w in [(0.14, 0.025, 0.12), (0.21, 0.048, 0.22), (0.27, 0.070, 0.33)]:
             add_cyl_rt(
                 bm_fuse,
@@ -314,12 +303,7 @@ def add_wings_and_tail(bm_fuse: bmesh.types.BMesh) -> None:
     build_wing_half(1.0)
     merge_bmesh(bm_fuse, bm_wings)
 
-    # =========================================================================
-    # 4. CONCAVE DORSAL FIN FILLET + SWEPT VERTICAL STABILIZER + H-TAIL + VOR ANTENNA
-    # =========================================================================
     bm_tail = bmesh.new()
-    # Official AFM Figure 1-1: graceful concave dorsal fillet flowing into tall swept vertical tail,
-    # with explicit (y_s, zle_s, z_hinge, zte_ref, thk_s) so hinge & TE sweep cleanly backward at 15 deg!
     vfin_stations = [
         (0.24, 2.30, 3.92, 4.28, 0.62),
         (0.38, 2.90, 3.96, 4.32, 0.80),
@@ -339,7 +323,6 @@ def add_wings_and_tail(bm_fuse: bmesh.types.BMesh) -> None:
         bm_tail, vfin_rings, mat_idx=0, cap_start=True, cap_end=True, uv_fn=uv_fuselage_livery
     )
 
-    # Signature horizontal twin-rod chrome VOR dipole antenna on upper vertical stabilizer (matches real SR22T!)
     for sx_v in (-1.0, 1.0):
         add_cyl_rt(
             bm_tail,
@@ -351,7 +334,6 @@ def add_wings_and_tail(bm_fuse: bmesh.types.BMesh) -> None:
             mat_idx=2,
         )
 
-    # Horizontal Stabilizer (exact 3.97 m span, x = +-1.985 m, y = +0.21 m above wingtips)
     for sx in (-1.0, 1.0):
         ht_rings = []
         for ax, zle_h, zhi_h, zte_h, thk_h in [

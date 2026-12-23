@@ -17,7 +17,6 @@ from mesh_helpers import (
 
 
 def build_cockpit_shell(bm_cockpit: bmesh.types.BMesh) -> None:
-    # 6A. Sealed Cabin Floor Pan + Hull-Tapered Firewall Bulkhead (STRICTLY INSIDE lower belly curvature!)
     flr_rings = []
     for z_f, w_top_f, w_bot_f, y_f in [
         (-1.38, 0.56, 0.36, -0.30),
@@ -42,7 +41,6 @@ def build_cockpit_shell(bm_cockpit: bmesh.types.BMesh) -> None:
     f_flr = add_loft_rings(bm_cockpit, flr_rings, mat_idx=0, cap_start=True, cap_end=True)
     assign_cockpit_quadrant_uv(bm_cockpit, f_flr, "obsidian", proj="top")
 
-    # Hull-conformal tapered forward firewall (STRICTLY behind panel z <= -0.96) + under-bolster footwell closeout (y <= -0.055)
     fw_rings = []
     for z_fw in (-1.04, -0.96):
         fw_rings.append(
@@ -71,7 +69,6 @@ def build_cockpit_shell(bm_cockpit: bmesh.types.BMesh) -> None:
     f_kn_blk = add_loft_rings(bm_cockpit, kn_rings, mat_idx=0, cap_start=True, cap_end=True)
     assign_cockpit_quadrant_uv(bm_cockpit, f_kn_blk, "obsidian", proj="front")
 
-    # Brushed-metal rudder pedals & toe brakes
     for sx in (-1.0, 1.0):
         for px_off in (-0.105, 0.105):
             px_p = sx * 0.24 + px_off
@@ -97,7 +94,6 @@ def build_cockpit_shell(bm_cockpit: bmesh.types.BMesh) -> None:
                 bevel_w=0.004,
             )
 
-    # 6B. Stowed Articulated Sun Visors + Sleek Upper-Bow Wet Magnetic Compass (strictly INSIDE roof arch!)
     for sx in (-1.0, 1.0):
         add_cyl_rt(
             bm_cockpit,
@@ -124,7 +120,6 @@ def build_cockpit_shell(bm_cockpit: bmesh.types.BMesh) -> None:
         )
         assign_cockpit_quadrant_uv(bm_cockpit, f_sv, "obsidian", proj="top")
 
-    # Sleek Streamlined Overhead Wet Magnetic Compass tucked high under center canopy arch
     add_cyl_rt(
         bm_cockpit,
         Vector((0.0, 0.812, -0.76)),
@@ -141,7 +136,6 @@ def build_cockpit_shell(bm_cockpit: bmesh.types.BMesh) -> None:
     add_box_rt(bm_cockpit, 0.0, 0.761, -0.780, 0.034, 0.013, 0.003, mat_idx=3)
     add_box_rt(bm_cockpit, 0.0, 0.761, -0.778, 0.024, 0.0025, 0.002, mat_idx=5)
 
-    # Overhead Headliner Console + Twin Gimbaled LED Map Lights + Red CAPS Parachute T-Handle
     f_oh = add_box_rt(bm_cockpit, 0.0, 0.812, -0.18, 0.17, 0.038, 0.46, mat_idx=0, bevel_w=0.014)
     assign_cockpit_quadrant_uv(bm_cockpit, f_oh, "obsidian", 2.4)
     add_box_rt(bm_cockpit, 0.0, 0.794, -0.18, 0.105, 0.014, 0.150, mat_idx=3, bevel_w=0.004)
@@ -175,10 +169,6 @@ def build_cockpit_shell(bm_cockpit: bmesh.types.BMesh) -> None:
             mat_idx=5,
         )
 
-    # 6C. WRAP-AROUND STITCHED-LEATHER GLARESHIELD BROW (Matches `cockpit_perspective.jpg`!)
-    #     - Sweeps smoothly across the eyebrow (y = 0.362 m) AND curves down around BOTH left & right
-    #       outer instrument panel wings (`y -> 0.075 m`) with a 3D double burnt-copper French-seam ribbon!
-    #     - Forward deck slopes cleanly down to z = -1.50, y = 0.292 m FLUSH with windshield sill!
     def eval_gs_arch(u_arch: float) -> tuple[float, float, float]:
         """u_arch in [-1.0 .. +1.0]: -1/+1 = lower outer wrap ends (x=±0.595, y=0.078), 0 = top center (x=0, y=0.366)."""
         au = abs(u_arch)
@@ -205,7 +195,6 @@ def build_cockpit_shell(bm_cockpit: bmesh.types.BMesh) -> None:
         p_prv = Vector(gs_pts[max(0, k - 1)])
         p_nxt = Vector(gs_pts[min(n_gs, k + 1)])
         tang = (p_nxt - p_prv).normalized()
-        # Outward normal of the brow arch in XY plane (pointing up at top, outward ±X on side drops)
         out_xy = Vector((-tang.y, tang.x, 0.0)).normalized()
         if out_xy.y < -0.2:
             out_xy = -out_xy
@@ -227,7 +216,6 @@ def build_cockpit_shell(bm_cockpit: bmesh.types.BMesh) -> None:
         ]
         gs_rings.append(ring)
 
-        # Dedicated French-Seam Double Burnt-Copper Stitch Ribbon sitting 3mm proud along rolled front brow lip!
         stitch_rings.append(
             [
                 p_center - out_xy * 0.011 + Vector((0.0, 0.0, 0.0235)),
@@ -242,7 +230,6 @@ def build_cockpit_shell(bm_cockpit: bmesh.types.BMesh) -> None:
     assign_cockpit_quadrant_uv(bm_gs, bm_gs.faces, "obsidian", proj="top")
     merge_bmesh(bm_cockpit, bm_gs)
 
-    # Map stitch_rings cleanly by exact cross-section vertex index onto V=[0.442..0.482] burnt-copper stitch band!
     bm_st = bmesh.new()
     uv_st = bm_st.loops.layers.uv.verify()
     st_bm_rings = [
@@ -272,7 +259,6 @@ def build_cockpit_shell(bm_cockpit: bmesh.types.BMesh) -> None:
                 lp[uv_st].uv = uv_q
     merge_bmesh(bm_cockpit, bm_st)
 
-    # Recessed windshield defroster louver slots on forward glareshield deck
     for sx in (-1.0, 1.0):
         add_box_rt(
             bm_cockpit,

@@ -8,7 +8,6 @@ export const { vehicles, riders } = registerPlugins(wyverns, astronaut, ...exten
 export type PluginVehicleId = keyof typeof vehicles;
 export type { VehicleSpec } from './sdk';
 
-/** Retain literal IDs even when an installation contains no vehicle packages. */
 export function mapVehicles<T>(select: (id: PluginVehicleId, spec: VehicleSpec) => T) {
   const ids = Object.keys(vehicles) as PluginVehicleId[];
   return Object.fromEntries(ids.map((id) => [id, select(id, vehicles[id])])) as Record<

@@ -5,7 +5,6 @@ from math import atan2, cos, sin
 from _shared.airframe import TAU
 from airlift import SIDES, Part, ring
 
-# Axial distance from intake, radius, finish along the next span of the section.
 COWL = [
     (1.44, 1.116, "Carbon"),
     (0.751, 1.116, "Seal"),
@@ -121,7 +120,6 @@ def turbofans(parent):
                 ],
                 lambda i: "Thermal" if i == 1 else "Titanium",
             )
-            # Short chine on the inboard lip.
             loop = [
                 (x - side * dx, y + dy, s + z)
                 for dx, dy, z in [

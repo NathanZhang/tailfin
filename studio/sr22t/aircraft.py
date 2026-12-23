@@ -27,7 +27,6 @@ def build_cirrus_sr22t(enable_preview_textures: bool = False) -> dict[str, bpy.t
     scene.unit_settings.system = "METRIC"
     scene.unit_settings.scale_length = 1.0
 
-    # --- Full [contract-v2] AIRCRAFT_MATERIALS + helper accent materials ---
     mat_paint = create_pbr_mat(
         "Mat_FuselagePaint",
         (0.94, 0.95, 0.97, 1.0),
@@ -178,10 +177,6 @@ def build_cirrus_sr22t(enable_preview_textures: bool = False) -> dict[str, bpy.t
             is_rgba_alpha=True,
         )
 
-    # Fuselage_Body material slots:
-    #   0: Mat_FuselagePaint   1: Mat_FuselageCarbon  2: Mat_ChromeMetal
-    #   3: Mat_CockpitLeather  4: Mat_RubberTire      5: Mat_ExhaustMetal
-    #   6: Mat_AccentRed
     fuse_mats = [
         mat_paint,
         mat_carbon,
@@ -222,15 +217,15 @@ def build_cirrus_sr22t(enable_preview_textures: bool = False) -> dict[str, bpy.t
     add_landing_gear_and_finalize(bm_fuse, bm_glass, fuse_mats, mat_glass, nodes, scene)
 
     cockpit_mats = [
-        mat_leather,  # 0: Mat_CockpitLeather
-        mat_panel,  # 1: Mat_CockpitPanel
-        mat_cockpit_metal,  # 2: Mat_CockpitMetal
-        mat_carbon,  # 3: Mat_FuselageCarbon
-        mat_chrome,  # 4: Mat_ChromeMetal
-        mat_backlight,  # 5: Mat_CockpitBacklight
-        mat_accent_red,  # 6: Mat_AccentRed
-        mat_accent_blue,  # 7: Mat_AccentBlue (Cirrus Blue LVL button!)
-        mat_led_green,  # 8: Mat_LedGreen (GMC 707 active mode indicators!)
+        mat_leather,
+        mat_panel,
+        mat_cockpit_metal,
+        mat_carbon,
+        mat_chrome,
+        mat_backlight,
+        mat_accent_red,
+        mat_accent_blue,
+        mat_led_green,
     ]
     bm_cockpit = bmesh.new()
     bm_ped = bmesh.new()
@@ -241,14 +236,9 @@ def build_cirrus_sr22t(enable_preview_textures: bool = False) -> dict[str, bpy.t
     build_screens_yokes_throttle(mats, nodes, scene)
     build_control_surfaces_prop_lights(mats, nodes, scene)
 
-    # =========================================================================
-    # 10. `Pilot_Eye_Anchor` + CALIBRATED LINEAR VERTEX AO/CAVITY BAKE
-    # =========================================================================
     ob_eye = bpy.data.objects.new("Pilot_Eye_Anchor", None)
     ob_eye.empty_display_type = "PLAIN_AXES"
     ob_eye.empty_display_size = 0.12
-    # Exact pilot eye origin framing dual 14" Perspective Touch+ screens, GMC 707 eyebrow strip,
-    # wrap-around stitched glareshield, inward-canted Cirrus side-yoke, bolster, GTCs & unobstructed windshield!
     ob_eye.location = rt_to_bl(-0.255, 0.466, -0.045)
     scene.collection.objects.link(ob_eye)
     nodes["Pilot_Eye_Anchor"] = ob_eye

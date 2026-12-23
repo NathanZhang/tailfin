@@ -13,21 +13,12 @@ from textures_livery import generate_fuselage_livery_textures
 
 
 def generate_cockpit_and_prop_textures() -> None:
-    # -------------------------------------------------------------------------
-    # 2. Luxury 2024 Cirrus G7 Xi Cockpit PBR Atlas (4096x4096 Color & Normal, 2048x2048 ARM)
-    #      BL (U 0..0.5, V 0..0.5): Saddle-Cognac Diamond-Quilted Perforated Nappa Leather
-    #      BR (U 0.5..1, V 0..0.5): Charcoal-Obsidian Full-Grain Nappa Leather
-    #                               + V in [0.440..0.484] Double Burnt-Copper French-Seam Stitch Strip!
-    #      TL (U 0..0.5, V 0.5..1): Satin Clearcoated 3K 2x2 Twill Carbon Fiber Weave (true 4mm tow!)
-    #      TR (U 0.5..1, V 0.5..1): Bead-Blasted & Brushed Dark-Gunmetal Anodized Aluminum
-    # -------------------------------------------------------------------------
     csz = 4096
     cu = np.linspace(0.0, 1.0, csz, dtype=np.float32)[None, :]
     cv = np.linspace(0.0, 1.0, csz, dtype=np.float32)[:, None]
 
     pebble_lo1 = tileable_fbm(1024, 901, octaves=4, base_freq=72)
     pebble_lo2 = tileable_fbm(1024, 902, octaves=3, base_freq=180)
-    # Tile 3x3 across 4096 so fine Nappa leather grain is razor-sharp across 1.35 m linear spans!
     idx_tile = (np.arange(csz) * 3 // csz) % 1024
     tile_idx = np.arange(csz, dtype=np.int32) % 1024
     pebble_a = pebble_lo1[np.ix_(tile_idx, tile_idx)]
@@ -40,7 +31,6 @@ def generate_cockpit_and_prop_textures() -> None:
     q_tl = ((cu < 0.5) & (cv >= 0.5)).astype(np.float32)
     q_tr = ((cu >= 0.5) & (cv >= 0.5)).astype(np.float32)
 
-    # BL: Rich Saddle-Cognac Diamond-Quilted Perforated Nappa Leather (26 diamonds across 0.5 UV = ~4.8 cm real scale!)
     dq_x = (cu * 26.0 + cv * 26.0) % 1.0
     dq_y = (cu * 26.0 - cv * 26.0) % 1.0
     d_min = np.minimum(np.minimum(dq_x, 1.0 - dq_x), np.minimum(dq_y, 1.0 - dq_y))
@@ -63,7 +53,6 @@ def generate_cockpit_and_prop_textures() -> None:
     tan_ao = np.clip(0.84 + quilt_puff * 0.16 - quilt_groove * 0.34 - perf * 0.22, 0.40, 1.0)
     tan_rough = np.clip(0.50 + (pebble - 0.5) * 0.11 + quilt_groove * 0.18, 0.35, 0.82)
 
-    # BR: Calibrated Charcoal-Obsidian Nappa Leather + Double Burnt-Copper French-Seam Band at V in [0.440..0.484]
     obs_col = np.array([46.0, 50.0, 58.0], dtype=np.float32) + (pebble[..., None] - 0.5) * 13.0
     obs_h = 0.50 + (pebble - 0.5) * 0.14
     obs_ao = np.clip(0.91 + (pebble - 0.5) * 0.11, 0.68, 1.0)
@@ -81,7 +70,6 @@ def generate_cockpit_and_prop_textures() -> None:
     obs_ao = np.clip(obs_ao - fs_crease * 0.34, 0.45, 1.0)
     obs_rough = obs_rough * (1.0 - fs_thread) + 0.34 * fs_thread
 
-    # TL: True-Scale Fine 3K 2x2 Twill Aerospace Carbon Fiber Weave (~310 tows across 0.5 UV = exact 4 mm tow!)
     tw_x = cu * 620.0
     tw_y = cv * 620.0
     ix = np.floor(tw_x).astype(np.int32)
@@ -101,7 +89,6 @@ def generate_cockpit_and_prop_textures() -> None:
     cf_rough = 0.24 + (1.0 - weave_h) * 0.15
     cf_metal = 0.24 + warp_over * 0.10
 
-    # TR: Fine Bead-Blasted & Brushed Dark-Gunmetal Anodized Avionics Aluminum
     brush_lo = tileable_fbm(1024, 903, octaves=2, base_freq=160)
     brush_h = np.mean(brush_lo.reshape(1024, 64, 16), axis=2)
     brush_1k = np.repeat(brush_h, 16, axis=1)
@@ -136,9 +123,6 @@ def generate_cockpit_and_prop_textures() -> None:
         quality=88,
     )
 
-    # -------------------------------------------------------------------------
-    # 3. 1024x1024 Gossamer Hartzell 3-Blade Scimitar Radial Prop Blur Disk (RGBA)
-    # -------------------------------------------------------------------------
     sz_p = 1024
     px = np.linspace(-1.0, 1.0, sz_p, dtype=np.float32)[None, :]
     py = np.linspace(-1.0, 1.0, sz_p, dtype=np.float32)[:, None]

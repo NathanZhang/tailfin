@@ -33,8 +33,6 @@ export function createFlightPrecipitation(
   const _rainScroll = new THREE.Vector3();
 
   function shiftOrigin(shiftX: number, shiftZ: number) {
-    // The rain and vapour particles use periodic boxes of different sizes.
-    // Wrap their shared origin at common multiples without moving either grid.
     const particles = uniforms.uParticleOrigin.value;
     particles.set(
       (particles.x + shiftX) % (RAIN_BOX_XZ * VAPOR_BOX_X),

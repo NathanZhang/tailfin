@@ -4,8 +4,6 @@ export const SURFACE_GRID = 3;
 export const SURFACE_SIZE = 1024;
 export const SHORE_OFFSET = 16;
 
-// Keep zero for unresolved tiles. Positive alpha encodes distance from the
-// water pixel to the nearest bank, in metres. No off-tile land is assumed.
 export function encodeShoreDistance(data: Uint8ClampedArray, size: number, meters: number) {
   const pitch = Math.max(1, Math.round(meters / size));
   const diagonal = Math.round((Math.SQRT2 * meters) / size);
@@ -68,7 +66,6 @@ export function surfaceTiles(zoom: number, cx: number, cy: number, meters: numbe
     if (!isValidTileY(y, zoom)) continue;
     for (const dx of [0, -1, 1]) {
       const x = cx + dx;
-      // Ring slots follow unwrapped columns so they stay unique at the date line.
       const layer =
         (((x % SURFACE_GRID) + SURFACE_GRID) % SURFACE_GRID) + (y % SURFACE_GRID) * SURFACE_GRID;
       tiles.push({ key: `${zoom}/${wrapTileX(x, zoom)}/${y}`, layer, meters });

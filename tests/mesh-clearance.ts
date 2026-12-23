@@ -40,7 +40,6 @@ function pierces(edges: THREE.Triangle, face: THREE.Triangle) {
 }
 
 export function intersects(moving: THREE.Mesh, part: THREE.Mesh) {
-  // Reject distant faces in the panel's local frame before transforming any vertices.
   const local = moving.matrixWorld.clone().invert().multiply(part.matrixWorld);
   const bounds = moving.geometry.boundingBox!;
   const inPart = bounds.clone().applyMatrix4(local.clone().invert());

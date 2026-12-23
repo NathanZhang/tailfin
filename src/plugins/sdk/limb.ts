@@ -4,11 +4,9 @@ interface Limits {
   minimumBend: number;
   maximumBend: number;
   hingeSign: 1 | -1;
-  /** Allow the clavicle to swing toward a grip before the elbow straightens. */
   protractionRad?: number;
 }
 
-/** Two rigid segments with a pole and an offset contact socket. All inputs are in rig space. */
 export function limb(
   frame: Object3D,
   upper: Bone,
@@ -55,8 +53,6 @@ export function limb(
     line.copy(goal).sub(offset).applyMatrix4(local).sub(upper.position);
     let distance = line.length();
     if (protractionRad && distance > max - 0.034 && collar > 1e-6) {
-      // The clavicle and arm form a second triangle. Solve its angle first, keeping every
-      // bone at rest length and easing into the reach before the elbow locks.
       const wrist = midpoint.copy(line).add(upper.position);
       const radius = wrist.length();
       const beyond = distance - max;
@@ -93,7 +89,6 @@ export function limb(
     line.multiplyScalar(span).sub(midpoint).normalize();
     normal.crossVectors(midpoint.normalize(), line).normalize();
     upper.quaternion.setFromUnitVectors(startAxis, midpoint);
-    // Align the hinge plane too. A shortest-arc swing alone rolls the kneecap sideways in the saddle.
     axis.copy(hingeAxis).applyQuaternion(upper.quaternion);
     const twist = Math.atan2(midpoint.dot(cross.crossVectors(axis, normal)), axis.dot(normal));
     upper.quaternion.premultiply(roll.setFromAxisAngle(midpoint, twist));
@@ -117,7 +112,6 @@ export function limb(
   return { reach, pin };
 }
 
-/** Split pronation between the forearm skin and wrist without copying wrist flexion into the sleeve. */
 export function distributeTwist(helper: Bone, end: Bone, share: number) {
   const axis = end.position.clone().normalize();
   const twist = new Quaternion();

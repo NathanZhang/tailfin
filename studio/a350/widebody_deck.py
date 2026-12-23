@@ -62,8 +62,6 @@ def flight_deck(root):
         p.box((sign * 1.655, 0.946, 6.721), (0.427, 1.984, 0.68), "Panel", 0.083)
         p.box((sign * 1.411, 1.374, 6.724), (0.133, 1.081, 0.62), "Leather", 0.051)
         p.box((sign * 1.651, 0.556, 5.423), (0.516, 1.04, 2.581), "Glare", 0.084)
-    # Moulded cap, central upright and lateral posts frame a clean forward view.
-    # The instrument carrier is recessed behind the individual display glass.
     plate = p.row(
         [
             (x, h, 4.834)
@@ -145,7 +143,6 @@ def flight_deck(root):
     p.box((0, 0.049, 5.45), (3.492, 0.093, 3.045), "Glare", 0.029)
     for i, x in enumerate((-1.011, -0.51, 0, 0.51, 1.011)):
         monitor(p, x, 0.728, 4.844, 0.419, 0.302, 0, i)
-    # Flight control unit. The bitmap only carries instrument markings and illuminated digits.
     fc = p.row(
         [
             (x, h, 4.972)
@@ -158,7 +155,6 @@ def flight_deck(root):
     for x in (-0.314, -0.269, -0.158, -0.046, 0.0, 0.046, 0.158, 0.269, 0.314):
         p.box((x, 1.02, 4.979), (0.033, 0.024, 0.017), "Grip", 0.003)
         p.box((x, 1.025, 4.991), (0.018, 0.002, 0.005), "Lamps")
-    # The lower screen tips towards the crew above the dual levers.
     p.box((0, 0.182, 5.609), (0.454, 0.261, 1.549), "Glare", 0.022)
     p.box((0, 0.324, 5.72), (0.454, 0.362, 0.97), "Panel", 0.02)
     monitor(p, 0, 0.477, 5.014, 0.401, 0.283, 1, 0, -0.951)
@@ -228,7 +224,6 @@ def side_trim(p, sign):
         for j in range(-4, 5):
             dz = 0.046 * (1 - (j * 0.2) ** 2) ** 0.5
             p.box(((x + j * 0.009) * sign, 1.05, 4.938), (0.004, 0.005, dz * 2), "Woodgrain")
-    # Wrap-around window reveal and moulded seal strips.
     p.box((1.634 * sign, 1.386, 5.489), (0.103, 0.911, 0.149), "Leather", 0.037, 0.097)
     p.box((1.587 * sign, 1.38, 5.491), (0.021, 0.885, 0.066), "Grip", 0.008, 0.097)
     for dy in (0.166, -0.166):
@@ -254,7 +249,6 @@ def side_trim(p, sign):
             "Alloy",
             10,
         )
-    # Stowed windshield wipers and sunshade tracks.
     a = (sign * 0.199, 1.039, 4.027)
     b = (sign * 1.146, 1.081, 4.461)
     p.tube(a, b, 0.009, "Rubber")

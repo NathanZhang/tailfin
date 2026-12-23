@@ -33,8 +33,6 @@ function sampleColorRing(
   texSize: number,
   lumaWeights: THREE.Node<'vec3'>,
 ) {
-  // Match the sharpening radius to the projected footprint at oblique angles.
-  // Explicit gradients keep all five taps on the same anisotropic mip footprint.
   const dx = dFdx(uv).mul(0.84).toVar();
   const dy = dFdy(uv).mul(0.84).toVar();
   const radius = clamp(
@@ -95,8 +93,6 @@ export function sampleTerrainImagery(
   const midSharp = mRing.center.mul(mRing.detail.mul(midSharpFade).mul(0.9).add(1));
   const farSharp = bRing.center.mul(bRing.detail.mul(farSharpFade).mul(0.6).add(1));
 
-  // Outer skirt beyond the 220 km far ring uses a single constant mip-8 regional tint +
-  // pure 2D world-space FBM so clamped UV edges can never streak into horizon barcodes.
   const regionalTint = texture(baseColorTex, vec2(0.5, 0.5)).level(float(8.0)).rgb;
   const outerFbm = fbm3TSL(xz.mul(0.00008).add(vec2(4.2, -3.1)));
   const outerDetail = vnoise2TSL(xz.mul(0.00024).add(vec2(-7.5, 5.8)));

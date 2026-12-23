@@ -190,7 +190,6 @@ describe('Cirrus cloud contact', () => {
 
   it('keeps cloud contact continuous as wind carries the weather map across texel boundaries', () => {
     const { uniforms, sample } = createProbe('overcast-rain');
-    // Find the steepest transition over a full weather period, then zoom in to verify C0 continuity without duplicating shader warp constants.
     const coarseSteps = WEATHER_TEX_SIZE * 8;
     const coarseStep = 1 / coarseSteps;
     let peakIndex = 1;

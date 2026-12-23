@@ -24,7 +24,6 @@ function source(seed: number) {
   };
 }
 
-/** Freeze the discharge in world space. All return strokes reuse the same ionised paths. */
 export function buildDischarge(
   id: number,
   aircraft: Vector3,

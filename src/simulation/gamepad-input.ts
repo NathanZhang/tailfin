@@ -41,7 +41,6 @@ function availableGamepads(): readonly (Gamepad | null)[] {
   try {
     return globalThis.navigator?.getGamepads?.() ?? [];
   } catch {
-    // An embedding page may block gamepads through Permissions Policy.
     return [];
   }
 }
@@ -72,7 +71,6 @@ export function readGamepadState(
   return {
     index: device.index,
     rollAxis: stick(axes[pad.flight.x]),
-    // Pulling back on the stick gives positive y and raises the nose.
     pitchAxis: stick(axes[pad.flight.y]),
     rudderAxis: (right ? 1 : 0) - (left ? 1 : 0),
     throttleAxis: trigger(buttons[pad.increase.button]) - trigger(buttons[pad.decrease.button]),

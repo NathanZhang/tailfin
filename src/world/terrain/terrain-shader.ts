@@ -191,8 +191,6 @@ export function createTerrainMaterial(
       .mul(marine.oneMinus())
       .mul(smoothstep(float(0.67), float(0.92), slopeUp));
     const inlandWaterMask = mix(inferredLake, surveyedLake, trust).toVar();
-    // Man-made crossings and piers can lie wholly between DEM samples.
-    // Keep their neutral, high-contrast image where the water vote is weak.
     const dryDeck = smoothstep(float(0.034), float(0.107), rawSat.r)
       .mul(smoothstep(float(0.012), float(0.055), rawSat.g.sub(rawSat.r)).oneMinus())
       .mul(smoothstep(float(0.02), float(0.09), rawSat.b.sub(rawSat.r)).oneMinus());

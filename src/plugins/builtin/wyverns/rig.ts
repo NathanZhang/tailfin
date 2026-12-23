@@ -26,10 +26,7 @@ function wing(model: Model, sign: number) {
     const { elapsed, roll, bankRightRad: bank, speedMps, gLoad = 1 } = frame;
     const t = phase + 0.042 * sign * sin(elapsed * 1.87);
     const carry = power * (1 - sign * clamp(roll * 0.146, -0.123, 0.123));
-    // A loaded downstroke keeps the hand spread. Recovery leads with the wrist.
     const recovery = Math.max(0, -sin(t - 0.31)) ** 2;
-    // Folding the elbows aft while rotating the forearms forward keeps the leading edge
-    // clear of the flank. The outer fingers close last, within the span of the folded wrist.
     const gather = carry * recovery * (1 - 0.44 * loading) * (1 - dive);
     const sweep = gather + 0.94 * dive;
     const lift = cos(t) + 0.086 * sin(t * 2 + 0.3);
@@ -41,7 +38,6 @@ function wing(model: Model, sign: number) {
       rollTrim +
       0.14 * loading -
       0.026 * dive;
-    // The shoulder girdle draws forward just before the loaded stroke.
     arm.position.y = socket.y + 0.093 * carry * cos(t + 0.45) + 0.104 * loading - 0.073 * dive;
     arm.position.z = socket.z + 0.112 * carry * cos(t + 0.32);
     const flexion = 0.027 * clamp(gLoad - 1, -0.4, 1.4) + 0.105 * loading;
@@ -98,8 +94,6 @@ function wing(model: Model, sign: number) {
   };
 }
 
-/** A damped bend travels from the hips to the tip. Integrate the moving target over the
- * interval so a long chain doesn't gain half a frame of lead at each successive joint. */
 function tailWave(count: number) {
   const bend = new Float64Array(count);
   let drive = 0;
@@ -181,7 +175,6 @@ export function bindWyvern(model: Model) {
     const pitchLift = 0.029 * power * cos(phase - 0.741);
     motion.pitchRad = pitchLift + 0.016 * inhale - 0.035 * open + 0.036 * intent;
     motion.bankRightRad = roll * 0.026 - 0.017 * power * sin(phase * 2.0 - 0.53);
-    // Project the angular acceleration at the saddle. Analytic acceleration survives a phase wrap or a cut.
     motion.heaveG = -((heave + forward * pitchLift) * omega ** 2 + glide * 1.79 ** 2) / 9.80665;
     motion.brace = Math.min(1, inhale + 0.61 * open);
     body.position.y = heave + glide;

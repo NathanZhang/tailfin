@@ -11,7 +11,6 @@ from rig import ANKLE, DIGITS, ELBOW, HIP, KNEE, SHOULDER, WRIST, fingers, mirro
 
 SOURCE = Path(__file__).parent / "raw-textures/human_base_meshes_bundle.blend"
 DIGEST = "3c121505651140ceb4d69fd1d8923f7788ffadd81672f5be14845a5f2c75c137"
-# Face sets on the two sides of the source have different IDs.
 REGION = {
     1: "body",
     18: "body",
@@ -53,7 +52,6 @@ def source_body():
             or (region == "leg" and f.center.z < 0.141)
         ):
             continue
-        # The source faces -Y. Reflect both the position and winding.
         face = tuple(reversed(f.vertices[:]))
         tex = tuple(uv[i].vector.copy() for i in reversed(f.loop_indices[:]))
         cells.append((region, face, tex))
@@ -95,7 +93,6 @@ def projectors(eva):
             wr, Vector((0.415, 0.099, 0.792)), WRIST, WRIST + Vector((0, 0, -0.088)), 1.12
         ),
     }
-    # Centres of the loops at the knuckles in the unmodified source.
     knuckles = (
         ((411, 66, 786), (421, 63, 758), (424, 63, 739), (429, 62, 727)),
         ((419, 88, 789), (430, 98, 759), (428, 106, 733), (431, 113, 718)),

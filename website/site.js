@@ -1,7 +1,6 @@
 async function suggestedPlatform() {
   const info = navigator.userAgentData;
   if (!info?.getHighEntropyValues || info.mobile) return;
-  // A legacy user agent can report Intel or Win64 on an ARM computer.
   if (info.platform === 'macOS') {
     const { architecture } = await info.getHighEntropyValues(['architecture']);
     if (architecture === 'arm') return 'darwin-arm64';

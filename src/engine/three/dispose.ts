@@ -4,10 +4,6 @@ function isTexture(value: unknown): value is THREE.Texture {
   return value instanceof THREE.Texture;
 }
 
-/**
- * Disposes a Three.js material and every Texture bound to its properties
- * or custom ShaderMaterial uniforms.
- */
 export function disposeMaterial(material: THREE.Material): void {
   const record = material as unknown as Record<string, unknown>;
   for (const key of Object.keys(record)) {
@@ -32,9 +28,6 @@ export function disposeMaterial(material: THREE.Material): void {
   material.dispose();
 }
 
-/**
- * Recursively disposes geometries, materials, and textures under any Object3D / Scene.
- */
 export function disposeObject3D(root: THREE.Object3D): void {
   const skeletons = new Set<THREE.Skeleton>();
   root.traverse((obj) => {
@@ -59,10 +52,6 @@ export function disposeObject3D(root: THREE.Object3D): void {
   });
 }
 
-/**
- * Completely tears down a Three.js Scene + WebGLRenderer pair and releases
- * render lists so switching routes never leaks GPU memory or WebGL contexts.
- */
 export function disposeThreeRuntime(scene: THREE.Scene, renderer: THREE.WebGLRenderer): void {
   disposeObject3D(scene);
 

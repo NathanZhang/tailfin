@@ -25,7 +25,6 @@ export function flag(c: Pen, x: number, y: number, w: number, h: number) {
   c.restore();
 }
 
-// Station runs nose to tail on both sides. Reverse just the lettering at starboard.
 function sides(
   c: Pen,
   width: number,
@@ -133,7 +132,6 @@ function skin(c: Pen, finish: AircraftFinish, tag: string) {
     ])
       joint(c, s, -4.87, s, 4.1, 0.019);
     c.restore();
-    // Opening cargo nose, hinge and seals.
     joint(c, 8.97, -3.07, 8.074, 0.91, 0.033);
     joint(c, 8.074, 0.91, 8.776, 3.79, 0.036);
     joint(c, 5.933, -2.853, 8.962, -2.884, 0.036);
@@ -344,7 +342,6 @@ function nacelle(c: Pen, f: AircraftFinish) {
   });
 }
 
-// The brake cap and both rubber sidewalls share a projection along the axle.
 export function wheelFinish(c: Pen) {
   c.save();
   c.translate(256, 256);

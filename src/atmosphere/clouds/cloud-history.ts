@@ -8,7 +8,6 @@ import {
   type PerspectiveCamera,
 } from 'three/webgpu';
 
-/** The history texture advances on drawing a pass, even when a capture redraws a paused world. */
 export function createCloudHistory() {
   const lastPosition = new Vector3();
   const rotation = new Quaternion();

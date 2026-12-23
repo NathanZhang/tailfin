@@ -6,8 +6,6 @@ import {
   type AtmosphereUniforms,
 } from '../atmosphere-uniforms';
 
-// The pilot and chase cameras can see the same aircraft from centimetres to
-// kilometres away. Classify the surface in world space, never by a camera cut-off.
 export function cloudDepth(
   u: AtmosphereUniforms,
   depth: THREE.Node<'float'>,
@@ -22,8 +20,6 @@ export function cloudDepth(
     .select(float(MAX_CLOUD_DIST), min(length(view), float(MAX_CLOUD_DIST)))
     .toConst();
 
-  // Terrain below the cloud base and the sky behind an airframe share the
-  // entire cloud segment. A change between the two must not clear history.
   const height = u.uCameraPos.y
     .add(delta.y)
     .add(dot(delta.xz, delta.xz).mul(EARTH_CURVATURE_FACTOR));

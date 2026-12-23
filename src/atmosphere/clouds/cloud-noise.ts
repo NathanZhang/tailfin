@@ -287,8 +287,6 @@ export function createCloudDetail3DTexture(): THREE.Data3DTexture {
       }
     }
 
-    // A periodic vector potential produces a divergence-free warp. Each
-    // subsequent octave follows the preceding eddy instead of embossing spheres.
     const at = (x: number, y: number, z: number) =>
       potential[((z & (N - 1)) * N + (y & (N - 1))) * N + (x & (N - 1))]!;
     const byte = (v: number) => Math.round(THREE.MathUtils.clamp(v, 0, 1) * 255);

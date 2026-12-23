@@ -54,7 +54,6 @@ export function createClipmapGeometry(): THREE.BufferGeometry {
   const vertexIndices = new Int32Array(stride * stride);
   const outerRings = CLIPMAP_NUM_RINGS - 1;
   const quads = 4 * (H * H * CLIPMAP_NUM_RINGS - HOLE * HOLE * outerRings);
-  // The two trim strips have their own vertices, including at the corner.
   const trimVertices = 2 * (2 * HOLE + 2) + 2 * (2 * HOLE + 1);
   const capacity =
     stride * stride * CLIPMAP_NUM_RINGS + (trimVertices - 4 * HOLE * HOLE) * outerRings;
@@ -128,7 +127,6 @@ export function createClipmapGeometry(): THREE.BufferGeometry {
           pushQuad(ix, iz, cellSize, morphEnable, 0.0, level);
         }
       }
-      // Trim vertices follow independent translation rules in the vertex shader.
       vertexIndices.fill(-1);
       for (let ix = -HOLE; ix <= HOLE; ix++) {
         pushQuad(ix, 0, cellSize, 0.0, 1.0, level);

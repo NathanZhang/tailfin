@@ -13,7 +13,6 @@ import {
 } from '@/gameplay/airdrop';
 import { loadTestModel } from './glb';
 
-// Exercise the shipped meshes and their morph targets without a browser canvas.
 const clear = vi.fn<() => void>();
 const label = vi.fn<(text: string) => void>();
 vi.mock('@engine/three/canvas-texture', () => ({
@@ -187,7 +186,6 @@ describe('C-17 action in world space', () => {
         wind.x = 9.4;
         wind.z = -4.6;
         action.trigger(true);
-        // The last sleeve is still filling while the leading parachutes are fully open.
         for (let n = 0; n < 6.75 * fps; n++) step(1 / fps);
         const canopies = find('Parachute');
         const nodes = [camera, ...find('ReliefPallet'), ...canopies];

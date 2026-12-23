@@ -7,8 +7,6 @@ type CaptureMap = Pick<
   'readyPromise' | 'prepareCapture' | 'endCaptureTake'
 >;
 
-/** A manual recording owns its map lock until the cut, even while a second
- * caller is trying to start a take. The live photo shutter stays independent. */
 export function createFlightCapture(
   terrain: CaptureMap,
   renderer: Pick<WebGPURenderer, 'backend'>,
@@ -31,7 +29,6 @@ export function createFlightCapture(
       if (token !== generation) throw new Error('Flight capture cancelled');
     };
     try {
-      // New elevation data can correct the aircraft position during navigation.
       await terrain.readyPromise;
       assertActive();
       const coverage = await terrain.prepareCapture(span);
@@ -69,8 +66,6 @@ export function createFlightCapture(
   };
 }
 
-/** A flash only lasts a few frames. Copy the actual presented frame, including
- * its current cloud history, without another GPU pass or a clock advance. */
 export function createFlightShutter(
   canvas: HTMLCanvasElement,
   draw: () => void,

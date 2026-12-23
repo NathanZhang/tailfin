@@ -87,8 +87,6 @@ function createCascade(u: AtmosphereUniforms, side: number, layers: number, spac
     .compute(count)
     .setName(field.name);
 
-  // Integrate the large optical paths once per weather change, including
-  // neighbouring towers, rather than terminating the sun ray after one lobe.
   const bakeLight = Fn(() => {
     const index = texel().toConst();
     const start = voxelUV(index).toConst();
@@ -137,8 +135,6 @@ function createCascade(u: AtmosphereUniforms, side: number, layers: number, spac
         .add(cover(379, 217, -172).mul(0.24))
         .add(cover(-657, -523, -363).mul(0.2));
 
-      // Cache the field halfway along the short solar segment in the last
-      // channel. A view sample then needs only the unresolved turbulent detail.
       const visibility = exp(vec3(tau.mul(-0.104), sky.mul(-4.12), lower.mul(-3.72)));
       const margin = texture3DLevel(
         field,
@@ -151,8 +147,6 @@ function createCascade(u: AtmosphereUniforms, side: number, layers: number, spac
     .compute(count)
     .setName(light.name);
 
-  // Two radii of scattered irradiance share a 1/64-size grid. Integrate
-  // neighbouring light once on a cache update instead of at each view step.
   const bakeDiffuse = Fn(() => {
     const index = texel(side / 4).toConst();
     const centerUV = voxelUV(index, 4).toConst();
@@ -295,13 +289,9 @@ export function createCloudVolume(u: AtmosphereUniforms) {
     return smoothstep(float(11500 ** 2), float(18600 ** 2), dot(d, d));
   };
   const sunlight = Fn(([p]: [Position]) => {
-    // The cache starts just below the condensation level. In clear air below
-    // the volume, follow the solar ray to that level before looking it up.
     const lift = max(float(0), u.uCloudBase.sub(375).sub(p.y));
     const t = lift.div(max(u.uLightDir.y, float(0.038)));
     const entry = p.add(vec3(u.uLightDir.x.mul(t), lift, u.uLightDir.z.mul(t))).toConst();
-    // Below the bank project the displacement of the lower cloud mass
-    // down the light ray. Shear is zero at the cache floor itself.
     const low = mix(u.uCloudBase, u.uCloudTop, float(0.27));
     const run = max(float(0), low.sub(entry.y)).div(max(u.uLightDir.y, float(0.1)));
     const anchor = entry.add(u.uLightDir.mul(run)).toConst();
@@ -324,8 +314,6 @@ export function createCloudVolume(u: AtmosphereUniforms) {
     return clamp(surface, float(0), float(1));
   });
 
-  // A rough surface only resolves broad billows. Trace three altitude
-  // bands of the same curved, advected field used by the primary camera.
   const reflect = (bothHemispheres: boolean) =>
     Fn(([origin, rd, clear]: [Position, Position, Position]) => {
       const downward = rd.y.lessThan(0);
@@ -359,7 +347,6 @@ export function createCloudVolume(u: AtmosphereUniforms) {
         const cloud = vec3(0).toVar();
         Loop(3, ({ i }) => {
           const h = float(i).mul(0.227).add(0.105);
-          // A visor above the deck looks down through the highest layer first.
           const layer = bothHemispheres ? select(downward, h.oneMinus(), h) : h;
           const target = mix(u.uCloudBase, u.uCloudTop, layer);
           const height = target.sub(start.y);

@@ -6,7 +6,6 @@ from _shared.airframe import TAU, interp, subdivide
 from assembly import SIDES, Mriya, glazing, seam, sheet
 from bogies import wheel_wells
 
-# Station, half-beam, crown, keel and fullness. Nose loading hinge at frame 7.
 FRAMES = (
     (0.0, 0.045, -1.051, -1.139, 2),
     (0.065, 0.415, -0.857, -1.262, 2),
@@ -88,8 +87,6 @@ def pane(part, side, j, start, end):
     def glass(u, v, pad=0):
         angle = start + (end - start) * u
         h = 2.947 + 0.704 * v - 0.036 * angle
-        # Intersect a horizontal plane with the compound curve. Projecting a
-        # square onto a pitched crown otherwise bows the windshield sills.
         lo, hi = 0, 3.67
         for _ in range(15):
             r = (lo + hi) * 0.5
@@ -102,7 +99,6 @@ def pane(part, side, j, start, end):
         return (side * (x + sin(angle) * (0.032 + pad)), h + 0.017, s - cos(angle) * (0.032 + pad))
 
     if j == 0:
-        # The anti-glare patch on the Paris demonstrator follows the nose, under the wipers.
         prev = None
         for i in range(45):
             a = 1.117 * i / 44

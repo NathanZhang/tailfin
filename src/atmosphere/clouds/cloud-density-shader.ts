@@ -57,7 +57,6 @@ export function sampleWarpedWeatherMap(
     .add(vec2(0.31, 0.73));
   const wB = textureLevel(u.weatherTexture, uvB, float(0.0)).toConst();
 
-  // Multiplicative non-periodic modulation breaks 64 km weather repetition while keeping dry gaps clear.
   const cellMod = sin(dot(posWind, vec2(0.000173, -0.000119)).add(0.9))
     .mul(0.55)
     .add(cos(dot(posWind, vec2(-0.000131, -0.000197)).add(2.3)).mul(0.45))
@@ -83,8 +82,6 @@ export const evalHG = Fn(([cosT, g]: [THREE.Node<'float'>, THREE.Node<'float'>])
     .div(pow(denom, float(1.5)).mul(float(4.0 * Math.PI)));
 });
 
-// Evaluate in the moving air mass. Curvature is applied to the view ray, so
-// cached weather and light remain fixed when the aircraft crosses a grid cell.
 export function createCloudField(u: AtmosphereUniforms) {
   return Fn(([p]: [THREE.Node<'vec3'>]) => {
     const cb = smoothstep(float(0.24), float(0.56), u.uStormDarkening).toConst();
@@ -97,7 +94,6 @@ export function createCloudField(u: AtmosphereUniforms) {
     const warpXZ = evalCloudDomainWarpXZ(p.xz).add(vec2(2230, -1450).mul(tilt)).toConst();
     const weather = sampleWarpedWeatherMap(u, p.xz, warpXZ).toConst();
 
-    // weather.a (fineMod) is centered near 0.75 in cloud-noise.ts; pair with organic waves for ±320 m undulating undersides.
     const weatherBaseVar = clamp(weather.a.sub(0.75).mul(2.8), float(-1.0), float(1.0));
     const baseWave1 = sin(dot(p.xz, vec2(0.00043, 0.00027)).add(warpXZ.x.mul(0.0022)));
     const baseWave2 = cos(dot(p.xz, vec2(-0.00033, 0.00053)).add(warpXZ.y.mul(0.0022)).add(1.4));
@@ -118,7 +114,6 @@ export function createCloudField(u: AtmosphereUniforms) {
     const heroWindow = smoothstep(float(1100.0), float(3400.0), heroDist);
     const clearFactor = mix(float(1.0), heroWindow, u.uHeroClearance);
 
-    // Separate VFR cumulus decks using a rotated, multi-octave weather map sample (non-periodic) and dome-taper cloud flanks by coverage.
     const vfrClusterWeight = clamp(
       float(1.0).sub(max(u.uOvercastMix.mul(2.2), u.uStormDarkening.mul(2.5))),
       float(0.0),
@@ -182,8 +177,6 @@ export function createCloudField(u: AtmosphereUniforms) {
     ).add(weather.b.sub(0.55).mul(0.39));
     const baseLocalTop = mix(mix(weather.b, vfrDomeTop, vfrClusterWeight), stormTowerTop, cb);
     const covDomeShape = mix(float(0.44), float(1.0), pow(max(cov, float(0.0001)), float(0.5)));
-    // Discrete updrafts beneath a common inversion keep sparse VFR cloud banks
-    // from flattening into one solid ridge when the coverage map saturates.
     const thermal = smoothstep(float(0.56), float(0.89), wC.a.mul(0.72).add(wC.g.mul(0.28)));
     const cap = mix(float(1), mix(float(0.48), float(1.13), thermal), vfrBreakStrength);
     const taperedTop = mix(baseLocalTop, baseLocalTop.mul(covDomeShape).mul(cap), vfrClusterWeight);
@@ -219,8 +212,6 @@ export function createCloudField(u: AtmosphereUniforms) {
       .add(secondary.r.sub(0.288).mul(0.29))
       .toConst();
 
-    // A broad broken lifting layer feeds narrower thermals. The signed margin
-    // still has room for turbulent erosion on both sides of the visible contour.
     const tower = cov
       .sub(0.635)
       .mul(0.87)
@@ -235,8 +226,6 @@ export function createCloudField(u: AtmosphereUniforms) {
       .add(weather.a.sub(0.76).mul(0.48))
       .sub(smoothstep(float(0.099), float(0.32), hNorm).mul(0.85))
       .sub(0.095);
-    // Spread the top of a sustained updraft at its local equilibrium level.
-    // The column feeds the cap continuously, including in sparse weather.
     const ice = smoothstep(float(0.56), float(0.83), hNorm);
     const cell = updraft.mul(0.6).add(cov.mul(0.4)).toConst();
     const anvil = cb.mul(ice).mul(smoothstep(float(0.65), float(1), cell));
@@ -261,8 +250,6 @@ export function createCloudField(u: AtmosphereUniforms) {
       .sub(hRaw)
       .mul(1.76)
       .sub(smoothstep(float(0.25), float(0.55), cov).oneMinus().mul(0.32));
-    // Beneath a stable inversion the cloud base rises in dry intrusions,
-    // leaving trailing fragments in rain-cooled downdrafts.
     const drySlot = weather.g.oneMinus().mul(0.39).add(wC.g.oneMinus().mul(0.24));
     const scud = hRaw.mul(2.85).sub(drySlot).add(convection.mul(1.43));
     const lower = mix(hRaw.mul(4).sub(0.12).add(convection.mul(0.43)), scud, sheet);

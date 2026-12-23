@@ -99,8 +99,6 @@ export function createAtlasBackingBuffers(): AtlasBackingBuffers {
   const { canvas: detailColorCanvas, texture: detailColorTex } =
     createColorAtlasCanvas(DETAIL_COLOR_SIZE);
 
-  // The bounds keep each uninitialized ring at zero weight until its first
-  // upload. Building normals for the empty 4.5 million samples stalls startup.
   baseDemTex.needsUpdate = true;
   midDemTex.needsUpdate = true;
   detailDemTex.needsUpdate = true;
@@ -180,7 +178,6 @@ export function sampleDemGridBilinear(
   return mixCPU(mixCPU(h00, h10, tx), mixCPU(h01, h11, tx), ty);
 }
 
-/** Fast bounded-stride peak elevation scan over a DEM cascade grid within `radiusM` of `(x, z)`. */
 export function sampleDemGridMaxInDisk(
   heights: Float32Array,
   size: number,

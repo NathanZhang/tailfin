@@ -37,7 +37,6 @@ def main():
         wing(drake, side)
         leg(drake, side)
     rudder(drake)
-    # Scale the animal before fitting tack. Grip, footrest and seat offsets stay in metres.
     for surface in drake.surfaces:
         surface.points = [tuple(x * ADULT_SCALE for x in p) for p in surface.points]
     for pivot, _ in drake.joints.values():

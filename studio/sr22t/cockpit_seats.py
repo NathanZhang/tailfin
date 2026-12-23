@@ -24,9 +24,6 @@ def build_seats_and_finalize_cockpit(
     nodes: dict[str, bpy.types.Object],
     scene: bpy.types.Scene,
 ) -> None:
-    # 6I. 4 LOOP-ALIGNED TWO-TONE DIAMOND-QUILTED COGNAC & OBSIDIAN LEATHER SEATS
-    #     - Inner quad loops (j == 3) tagged `mat_idx=1` temporarily BEFORE SubD so the two-tone
-    #       cognac-tan quilted insert vs obsidian bolster seam is 100% razor-clean (zero saw-tooth!)
     def add_luxury_seat(
         cx_s: float, cz_base: float, scale_w: float = 1.0, recline_deg: float = 15.0
     ):
@@ -82,13 +79,11 @@ def build_seats_and_finalize_cockpit(
             back_rings.append([m_bk @ p for p in pts_loc])
         f_back = add_loft_rings(bm_s, back_rings, mat_idx=0, cap_start=True, cap_end=True)
 
-        # Tag exact center quad strip (between vert 3 and vert 4) BEFORE SubD for razor-clean loop seam!
         for fg in (f_cush, f_back):
             for f in fg:
                 if len(f.verts) == 4:
                     xs_f = [bl_to_rt(v.co).x - cx_s for v in f.verts]
                     if max(abs(x) for x in xs_f) <= w_c * 0.56:
-                        # Front/top facing insert only (exclude underside/rear-back face!)
                         n_rt = bl_to_rt(f.normal)
                         if n_rt.y > 0.25 or n_rt.z < -0.25:
                             f.material_index = 99
@@ -128,7 +123,6 @@ def build_seats_and_finalize_cockpit(
         assign_cockpit_quadrant_uv(bm_s, obs_faces, "obsidian", 2.4)
         merge_bmesh(bm_cockpit, bm_s)
 
-        # Chrome headrest posts & 4-point inertia-reel shoulder harnesses
         for px in (-0.056, 0.056):
             add_cyl_rt(
                 bm_cockpit,
@@ -171,7 +165,6 @@ def build_seats_and_finalize_cockpit(
     add_luxury_seat(-0.26, 0.54, scale_w=0.94, recline_deg=16.0)
     add_luxury_seat(0.26, 0.54, scale_w=0.94, recline_deg=16.0)
 
-    # Finalize `Cockpit_Interior` and `Cockpit_Pedestal_Bolster_GTC`
     for c_name, bm_c_part in (
         ("Cockpit_Interior", bm_cockpit),
         ("Cockpit_Pedestal_Bolster_GTC", bm_ped),

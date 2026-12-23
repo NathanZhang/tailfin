@@ -93,7 +93,6 @@ def patch(actor, s, side):
         arm,
         32,
     )
-    # Three embroidered chevrons form the crew patch.
     bead(
         actor.webbing,
         p + normal * 0.007,
@@ -161,7 +160,6 @@ def harness(actor, leg):
         def loc(x, y, z, s=s):
             return mirror((x, y, z), s)
 
-        # The top of the flotation stole bears on the shoulders. Both ends sit over the survival vest.
         path = [
             loc(0.003, -0.095, 1.496),
             loc(0.097, -0.084, 1.523),
@@ -214,7 +212,6 @@ def harness(actor, leg):
         p, b = thigh(loc(0.125, 0, 0.611), s * X, 0.012)
         clasp(actor, p, (Y, X * s, Z), b, 0.034)
         if s == -1:
-            # Folding chart sleeve sits above the knee on a shaped backing.
             n = Vector((-0.081, 0.992, 0.149)).normalized()
             x = n.cross(Z).normalized()
             basis = x, n, x.cross(n)
@@ -229,7 +226,6 @@ def harness(actor, leg):
                 basis=basis,
                 bevel=0.001,
             )
-            # The matte insert has two columns and a flight-plan plot under its metal clip.
             for j in range(11):
                 for offset, length in [(-0.03, 0.018), (0.012, 0.046 + 0.009 * cos(j * 3.41))]:
                     point = p + n * 0.013 + x * offset + basis[2] * (0.059 - 0.0115 * j)
@@ -290,7 +286,6 @@ def harness(actor, leg):
         actor.metal, Vector((0, 0.175, 1.049)), (0.072, 0.019, 0.058), STEEL, "Pelvis", bevel=0.005
     )
     plate(actor.seal, Vector((0, 0.185, 1.049)), (0.053, 0.01, 0.041), GRAPHITE, "Pelvis")
-    # A dark front zip runs down the centre line under the clips.
     line = [band(0.188 + 0.605 * i / 53, 0)[0] + 0.004 * Y for i in range(54)]
     cord(webbing, line, 0.0082, BELT, lambda t: blend("Spine", CHEST, ease(0.16, 0.62, t)))
     for i, p in enumerate(line):
@@ -306,7 +301,6 @@ def harness(actor, leg):
             disc(actor.metal, p + Y * 0.031, Y, 0.023, 0.009, ALLOY, b, 20)
             plate(actor.polymer, p + Y * 0.038, (0.031, 0.009, 0.008), RUBBER, b)
 
-    # Back panel and the straps that retain the parachute pack.
     p = Vector((0, -0.145, 1.33))
     pocket(actor, p, -Y, CHEST, 0.265, 0.336, 0.069, OLIVE, flap=True)
     for s, _ in SIDES:

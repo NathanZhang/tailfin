@@ -20,7 +20,6 @@ export interface PaintRig {
   accents?: ReadonlyMap<string, 'base' | 'foil'>;
 }
 
-/** Allocate paint layers once per airframe. A preview borrows geometry and owns only its finishes. */
 export function bindPaint(
   root: THREE.Object3D,
   rig: PaintRig | NonNullable<Vehicle['bindLivery']>,

@@ -1,5 +1,3 @@
-// A cut may change the landmark and the altitude. Do not let a tile request
-// or a change in zoom during the take change simulation time or atlas scale.
 export async function lockFlight(cdp, spanMeters) {
   if (!Number.isFinite(spanMeters)) throw new Error('A flight take needs a finite map span');
   const proof = await cdp.eval(`(async () => {
@@ -53,8 +51,6 @@ export async function captureFlightFrame(cdp, proof, fps, output) {
   if (!frame || Object.keys(proof).some((key) => frame[key] !== proof[key])) {
     throw new Error('Map changed during take. Check the planned map extent.');
   }
-  // One 4K PNG can exceed a CDP message limit. Transfer the exact canvas
-  // snapshot in small parts before allowing the simulation to advance.
   const chunks = [];
   const chunkSize = 512 * 1024;
   for (let offset = 0; offset < bytes; offset += chunkSize) {

@@ -13,7 +13,6 @@ function nextVersion(current, target) {
 }
 
 function newer(version, previous) {
-  // A stable version sorts after any beta of that same version.
   const parts = (v) => v.split(/\.|-beta\./).map(Number);
   const a = parts(version);
   const b = parts(previous);

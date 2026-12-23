@@ -44,7 +44,6 @@ export function nightLightWindow(lat: number, lon: number) {
   };
 }
 
-/** VIIRS constrains which settlements emit. Only load the local mosaic near dusk. */
 export function createNightLights() {
   const canvas = document.createElement('canvas');
   canvas.width = canvas.height = PIXELS;
@@ -74,7 +73,6 @@ export function createNightLights() {
       }
       return false;
     } catch {
-      // Leave the unlit surface visible when this optional overlay is offline.
       return false;
     }
   }
@@ -134,7 +132,6 @@ function lamps(xz: Pair, footprint: Scalar, spacing: number, radius: number) {
   const d2 = dot(delta, delta);
   const r2 = radius * radius;
   const variance = footprint.mul(footprint).mul(0.18).add(r2).toConst();
-  // Keep integrated energy stable once a light is smaller than a pixel.
   const point = exp(d2.negate().div(variance)).mul(r2).div(variance);
   const unresolved = smoothstep(float(spacing * 0.23), float(spacing * 0.72), footprint);
   return mix(point, float((Math.PI * r2) / (spacing * spacing)), unresolved);
@@ -204,8 +201,6 @@ export function nightWaterReflection(input: {
   const { lights, xz, view, sunY, midMap, midUV, midScale, weight } = input;
   const slope = max(view.y, float(0.075));
   const coast = float(0).toVar();
-  // Shore lights reflect toward the observer. Search along the reflection
-  // direction and reject unlit water in the overlapping regional mosaic.
   for (const [height, contribution] of [
     [20, 0.43],
     [58, 0.32],

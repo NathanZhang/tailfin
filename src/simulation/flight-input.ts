@@ -124,7 +124,6 @@ export function bindFlightInputListeners(params: {
   let previous: GamepadState | null = null;
   let blurred = false;
 
-  // A press and release can both arrive between two rendered frames.
   const sampleKeys = (dt: number): ReadonlySet<string> => {
     if (!acceptsInput()) return keysDown;
     if (isPaused()) {
@@ -154,12 +153,10 @@ export function bindFlightInputListeners(params: {
       isEditingOrInDialog(globalThis.document?.activeElement ?? null)
     )
       return NO_GAMEPAD_STATE;
-    // A button may have woken or connected the controller.
     if (!last || state.index !== last.index) return state;
     if (state.autopilot && !last.autopilot) onToggleAutopilot();
     if (state.flaps && !last.flaps) onCycleFlaps();
     if (state.gear && !last.gear) gearOrFlaps();
-    // Remember the raw down edge even on a diagonal so releasing yaw cannot trigger a drop.
     if (state.aircraftAction && !last.aircraftAction && !state.dpadYaw) params.onAircraftAction?.();
     if (state.views && !last.views) onCycleCameraMode?.();
     return state;
@@ -189,7 +186,6 @@ export function bindFlightInputListeners(params: {
       pending.add(code);
       keysDown.add(code);
       if (code === keys.up[0] || code === keys.down[0]) {
-        // Shift may already be down when the canvas regains control.
         if (event.shiftKey && !held(keysDown, keys.shift)) keysDown.add(keys.shift[0]);
         for (const shift of keys.shift) if (keysDown.has(shift)) pending.add(shift);
       }
@@ -211,9 +207,7 @@ export function bindFlightInputListeners(params: {
     activePointerId = null;
     try {
       domElement.releasePointerCapture(id);
-    } catch {
-      // Focus loss and synthetic input can end capture ahead of the browser event.
-    }
+    } catch {}
   };
 
   const clear = (): void => {
@@ -232,9 +226,7 @@ export function bindFlightInputListeners(params: {
     lastPointerY = event.clientY;
     try {
       domElement.setPointerCapture(event.pointerId);
-    } catch {
-      // Ignore synthetic events without pointer capture
-    }
+    } catch {}
   };
 
   const onPointerMove = (event: PointerEvent): void => {

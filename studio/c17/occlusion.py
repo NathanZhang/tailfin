@@ -5,7 +5,6 @@ def bake_contact(exterior, deck, load):
     def meshes(root):
         return [obj for obj in root.children_recursive if obj.type == "MESH"]
 
-    # Do not project the closed ramp onto the tracks, or the pack onto the parachute.
     moving = {"CargoRamp", "AftDoor", "CargoHold"}
     bake([obj for obj in meshes(exterior) if obj.name not in moving], 2.44, 0.67, 32)
     for obj in meshes(exterior):

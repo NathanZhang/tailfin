@@ -1,10 +1,5 @@
 export type CleanupFn = () => void;
 
-/**
- * Deterministic LIFO resource disposer for graphics scenes.
- * Guarantees that every listener, observer, RAF loop, and GPU object
- * is torn down even if one disposer throws.
- */
 export class DisposableBag {
   private readonly cleanups: CleanupFn[] = [];
   private disposed = false;
@@ -13,7 +8,6 @@ export class DisposableBag {
     return this.disposed;
   }
 
-  /** Register an arbitrary cleanup callback. Runs immediately if already disposed. */
   add(cleanup: CleanupFn): CleanupFn {
     if (this.disposed) {
       cleanup();
@@ -23,13 +17,11 @@ export class DisposableBag {
     return cleanup;
   }
 
-  /** Register any object with a `.dispose()` method (e.g. Three.js resources, Tweakpane). */
   track<T extends { dispose: () => void }>(resource: T): T {
     this.add(() => resource.dispose());
     return resource;
   }
 
-  /** Attach an event listener and automatically remove it on dispose. */
   listen<K extends keyof WindowEventMap>(
     target: Window,
     type: K,
@@ -64,7 +56,6 @@ export class DisposableBag {
     this.add(() => target.removeEventListener(type, listener, options));
   }
 
-  /** Run all registered cleanups in reverse registration order (LIFO). */
   dispose(): void {
     if (this.disposed) return;
     this.disposed = true;

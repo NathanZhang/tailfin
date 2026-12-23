@@ -1,4 +1,3 @@
-/** The host owns the clock, output gain, pause and audio context. */
 export interface VehicleAudioBus {
   readonly ctx: AudioContext;
   readonly output: AudioNode;

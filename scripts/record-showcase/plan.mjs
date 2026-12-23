@@ -84,7 +84,6 @@ const cueFields = {
   timeScale: positive,
 };
 
-/** Parse only data that the fixed-step director understands, before launching a browser. */
 export function parsePlan(input, duration) {
   record(input, planFields, 'plan');
   const result = { initialShot: 1, duration: 15, cues: [], ...input };

@@ -14,7 +14,6 @@ export function createVehicle(context: VehicleContext): Vehicle {
   root.add(exterior);
   prepareSkin(exterior);
   const anchor = new Group();
-  // The authored joints are Y-forward, the public mount frame is Y-up.
   anchor.rotation.x = Math.PI / 2;
   joint(model, 'Seat').add(anchor);
   const eye = new Group();

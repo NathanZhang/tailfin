@@ -27,7 +27,6 @@ export class AttitudeAxis {
     this.holdRad = null;
   }
 
-  /** Integrates one positive substep and returns the normalized control-surface demand. */
   advance(
     h: number,
     input: AttitudeStep,
@@ -44,7 +43,6 @@ export class AttitudeAxis {
     const upper = ('bank' in tuning ? tuning.bank : tuning.noseUp) * DEG_TO_RAD;
     const lower = -('bank' in tuning ? tuning.bank : tuning.noseDown) * DEG_TO_RAD;
     const direction = Math.sign(axis);
-    // Stick noise within a sustained command must not restart the input ramp.
     if (direction !== this.direction) this.heldSeconds = 0;
     this.direction = direction;
 

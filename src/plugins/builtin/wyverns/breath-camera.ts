@@ -5,7 +5,6 @@ import { ADULT_SCALE } from './proportions';
 
 const { clamp, smoothstep } = MathUtils;
 
-/** Keep the horizon level, using the chest for translation and the jaw for aim. */
 export function createBreathCamera({ model, sampleElevation }: VehicleContext) {
   const heading = new Quaternion();
   const target = new Vector3(),

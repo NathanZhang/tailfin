@@ -37,11 +37,9 @@ def bake_transfer(parts, *, radius, samples):
                 hits[i, j] = triangle
                 coverage[i, j] = (1 - distance / radius) ** 2
     access = 1 - coverage.mean(axis=1)
-    # One diffuse bounce under unit sky radiance. Dark recesses return less illumination.
     outgoing = np.array(colors, dtype=np.float32) * access[:, None]
     reflected = outgoing[np.array(faces, np.int32)].mean(axis=1)
     incoming = np.empty((count, 3), np.float32)
-    # Gather in slabs to limit peak memory when baking densely tessellated plates.
     for start in range(0, count, 8192):
         block = slice(start, start + 8192)
         incoming[block] = np.einsum("ij,ijk->ik", coverage[block], reflected[hits[block]]) / samples
@@ -52,11 +50,9 @@ def bake_transfer(parts, *, radius, samples):
         indices = np.empty(len(mesh.loops), np.int32)
         mesh.loops.foreach_get("vertex_index", indices)
         indices += start
-        # Encode square roots to retain faint colour bleed after Draco quantisation.
         r, g, b = np.sqrt(np.clip(incoming[indices], 0, 1)).T
         for name, u, v in [("AccessRed", access[indices], r), ("GreenBlue", g, b)]:
             layer = mesh.uv_layers.new(name=name)
-            # glTF's V origin is opposite to Blender's.
             layer.uv.foreach_set("vector", np.stack([u, 1 - v], axis=-1).ravel())
         mesh.uv_layers.active_index = 0
         mesh.uv_layers[0].active_render = True

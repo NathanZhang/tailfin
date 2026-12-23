@@ -16,7 +16,6 @@ declare global {
   }
 }
 
-// Only the hand-written Highlights travel with a build. The draft may also contain generated commits.
 export function releaseHighlights(markdown: string, heading: string) {
   const notes = markdown.replace(/<!-- commits:start -->[\s\S]*?<!-- commits:end -->/g, '');
   const section = notes

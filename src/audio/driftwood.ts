@@ -1,8 +1,6 @@
 import type { Note } from './score';
 
 type Bar = readonly [voicing: readonly [number, number, number, number], ...melody: number[]];
-// Drop D, two compound beats in each bar. The upper voice is allowed to
-// ring over the moving thumb bass without retriggering on every subdivision.
 const d = [38, 45, 54, 57] as const;
 const d2 = [42, 50, 57, 62] as const;
 const g = [43, 50, 55, 59] as const;

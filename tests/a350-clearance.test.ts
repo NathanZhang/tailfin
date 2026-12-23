@@ -32,7 +32,6 @@ it(
   async () => {
     const scene = await loadTestModel('a350-1000');
     const pose = gearSweep(scene);
-    // The hinge pins intentionally pass through the door edges.
     const walls = meshes(scene.getObjectByName('WheelWells')!).filter(
       ({ material }) => Array.isArray(material) || material.name !== 'Titanium',
     );
@@ -44,7 +43,6 @@ it(
       expect(strut.length).toBeGreaterThan(0);
       const panels = [...main, ...strut];
       const adjacent = [...walls, ...strut];
-      // The closest pass of the stepped panel happens before the first tire sample.
       for (const stroke of [0, 0.01, 0.0125, 0.017, 0.02, 0.03]) {
         pose(stroke);
         for (const panel of panels) {
@@ -74,7 +72,6 @@ it.each([0, 1])(
     body.add(gear);
     const pose = gearSweep(scene);
 
-    // Positive control: the same sweep must catch a nose door stuck shut.
     const stuck = body.getObjectByName('DoorNoseL')!.clone();
     body.add(stuck);
     const panels = meshes(stuck);

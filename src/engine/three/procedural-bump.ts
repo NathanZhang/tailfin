@@ -16,16 +16,6 @@ import {
 } from 'three/tsl';
 import type * as THREE from 'three/webgpu';
 
-/**
- * True GPU screen-space derivative bump mapping for procedural TSL height fields
- * (Mikkelsen 2010, "Bump Mapping Unparametrized Surfaces on the GPU").
- *
- * Unlike Three.js's built-in `bumpMap()` (which only offsets TextureNode UVs and
- * returns zero perturbation on `positionWorld`/`positionLocal` procedural noise),
- * this evaluates `dFdx(height)` / `dFdy(height)` once per pixel in true world-space
- * slope units (`reliefMeters`), naturally anti-aliasing with camera distance and
- * clamping grazing slopes so normals never invert or produce NaN artifacts.
- */
 export function proceduralBumpNormal(
   heightNode: THREE.Node<'float'>,
   reliefMeters: number | THREE.Node<'float'> = 0.012,

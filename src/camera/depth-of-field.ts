@@ -1,7 +1,6 @@
 import type * as THREE from 'three/webgpu';
 import { Fn, If, Loop, float, mix, screenSize, screenUV, smoothstep, vec2 } from 'three/tsl';
 
-/** Signed radius as a fraction of image height. Perspective depth is affine in 1 / distance. */
 export function defocus(
   camera: THREE.PerspectiveCamera,
   fStop: number | undefined,
@@ -15,7 +14,6 @@ export function defocus(
   return limits.set(infinity * (1 - focus / near), infinity * (1 - focus / far));
 }
 
-/** Gather only behind the focal plane, rejecting foreground taps at the silhouette. */
 export function farField(
   sharp: THREE.Node<'vec3'>,
   display: THREE.TextureNode,
@@ -28,7 +26,6 @@ export function farField(
     const radiusAt = (uv: THREE.Node<'vec2'>) =>
       mix(limits.x, limits.y, depth.sample(uv).level(float(0)).r).mul(screenSize.y);
     If(limits.y.greaterThan(0), () => {
-      // Translucent foreground effects leave the terrain depth intact. Only blur the uncovered fraction.
       const radius = radiusAt(screenUV).min(12).mul(background).toVar();
       If(radius.greaterThan(0.57), () => {
         const axis = vec2(1, 0).toVar();
@@ -41,7 +38,6 @@ export function farField(
           const valid = smoothstep(d.mul(0.43), d, radiusAt(uv));
           sum.addAssign(display.sample(uv).level(float(0)).rgb.mul(valid));
           weight.addAssign(valid);
-          // Rotate by the golden angle without a trigonometric call per tap.
           axis.assign(
             vec2(
               axis.x.mul(-0.737369).sub(axis.y.mul(0.67549)),

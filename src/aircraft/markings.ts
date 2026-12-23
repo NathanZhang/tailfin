@@ -124,7 +124,6 @@ export function sponsor(
       'M-.46 -.46H-.17L.48 .46H.19ZM-.44 .46H-.29L.44 -.46H.29Z M-.31 -.38H-.22L.32 .38H.23Z',
     );
   } else {
-    // The wing and fuselage use different atlas scales.
     ctx.scale(diameter / 23, 1 / 23);
     ctx.translate(-0.5, -12);
     fillGlyph(ctx, GITHUB_MARK_PATH);

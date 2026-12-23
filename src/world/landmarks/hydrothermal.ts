@@ -18,8 +18,6 @@ export function midwayBasin({ lat, lon }: { lat: number; lon: number }) {
   );
 }
 
-// Sample the rising condensate along the view ray. Higher strata trail
-// downwind and shear apart, particularly over the hotter Excelsior crater.
 function vapour(u: TerrainShaderUniforms, local: Pair, view: RGB) {
   const wind = vec2(0.84, 0.54).mul(clamp(u.uWindStrength, float(0.35), float(2.2)));
   const ray = view.xz.div(max(view.y, float(0.16)));
@@ -71,8 +69,6 @@ export function shadeThermalBasin(
     .add(u.uSunColor.mul(max(u.uSunDir.y, float(0)).mul(sun)));
   const luminance = dot(photo, vec3(0.213, 0.715, 0.072)).toVar();
   const micro = fbm3TSL(local.mul(0.77)).sub(0.5);
-  // The vector lake polygon erases the submerged ledge. Read the native
-  // cyan absorption and iron-orange runnels from the orthophoto instead.
   const cyan = photo.g.sub(photo.r).div(max(photo.g, float(0.035)));
   const pool = smoothstep(float(-0.025), float(0.24), cyan).mul(
     smoothstep(float(51), float(66), range).oneMinus(),

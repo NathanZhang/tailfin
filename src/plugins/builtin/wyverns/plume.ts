@@ -38,7 +38,6 @@ function noiseVolume(bag: VehicleContext['bag']) {
   return texture;
 }
 
-/** Back-to-front emission and absorption in the local frame of the moving jaw. */
 export function createPlume(bag: VehicleContext['bag']) {
   const noise = noiseVolume(bag);
   const time = uniform(0),
@@ -69,7 +68,6 @@ export function createPlume(bag: VehicleContext['bag']) {
     const exit = max(a, b).toVar();
     const near = float(0).toVar();
     const far = min(exit.x, min(exit.y, exit.z)).toVar();
-    // Only march intervals inside the jet. Sampling the full box aliases the narrow throat.
     function clip(distance: THREE.Node<'float'>, slope: THREE.Node<'float'>) {
       const crossing = distance.negate().div(slope.add(0.0000001)).toVar();
       near.assign(max(near, slope.greaterThan(0.000001).select(crossing, -1e5)));
@@ -118,7 +116,6 @@ export function createPlume(bag: VehicleContext['bag']) {
             )
               .level(float(0))
               .r.sub(0.5);
-            // The entrained edge rolls inwards. Keep the hot central strand continuous.
             const surface = smoothstep(0.18, 0.84, d).mul(nozzle).toVar();
             const tongues = texture3D(
               noise,
@@ -145,7 +142,6 @@ export function createPlume(bag: VehicleContext['bag']) {
               .add(tongues.mul(surface.mul(1.71)))
               .sub(nozzle.mul(0.123))
               .add(sin(flow.mul(0.7)).mul(0.061));
-            // Keep the ignition cone fed through the low-pressure troughs between eddies.
             const jetCore = nozzle.mul(1.82).sub(0.711).sub(radius.mul(2.12)).sub(edge);
             const heat = max(jetCore, turbulent).toVar();
             const density = smoothstep(-0.151, 0.335, heat)
@@ -177,7 +173,6 @@ export function createPlume(bag: VehicleContext['bag']) {
     });
     return vec4(light, coverage);
   })();
-  // A close-fitting back face prevents a passing wing from hiding the fire inside the jaws.
   const volume = bag.track(
     new THREE.CylinderGeometry(20.5, 0.215, 54, 32).rotateX(Math.PI / 2).translate(0, 0, 27),
   );

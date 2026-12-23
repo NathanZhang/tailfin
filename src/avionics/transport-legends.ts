@@ -17,7 +17,6 @@ const modes = [
   ['HPA', 'MACH', 'HDG', 'FD', 'ARM', 'FPA', 'NAV'],
 ];
 
-// The UV rectangles in studio/c17/flight_deck.py are in pixels, from top left.
 export function transportLegends(bag: DisposableBag) {
   const { ctx: c, texture } = createPaint(1024, 1024, bag);
   c.fillStyle = '#262a30';

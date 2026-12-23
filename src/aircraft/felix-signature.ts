@@ -2,7 +2,7 @@ type Pen = CanvasRenderingContext2D;
 
 export function fillGlyph(c: Pen, path: string) {
   const outline = new Path2D(path);
-  // oxlint-disable-next-line unicorn/no-array-fill-with-reference-type -- Canvas path, not an array.
+  // oxlint-disable-next-line unicorn/no-array-fill-with-reference-type
   c.fill(outline, 'evenodd');
 }
 
@@ -31,7 +31,6 @@ export function monogram(
   c.restore();
 }
 
-// Lettering drawn on a 10-unit cap grid. The bevels stay crisp even without local fonts.
 const glyphs: Record<string, string> = {
   F: 'M0 0H8V2H2.45V4.2H7.05V6.2H2.45V10H0Z',
   E: 'M0 0H8V2H2.45V4.01H7.07V5.94H2.45V8H8V10H0Z',

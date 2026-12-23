@@ -34,7 +34,6 @@ def bake(parts, radius, strength, samples, *, multiply=False):
         if shade is None:
             shade = mesh.color_attributes.new(name="Occlusion", type="BYTE_COLOR", domain="POINT")
         mesh.color_attributes.active_color_index = 0
-        # Attribute writes can invalidate Blender's cached normals. Sample the geometry first.
         frame = [
             (obj.matrix_world @ vertex.co, (normals @ vertex.normal).normalized())
             for vertex in mesh.vertices

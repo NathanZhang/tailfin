@@ -1,12 +1,4 @@
 #!/usr/bin/env node
-/**
- * Universal deterministic frame-by-frame showcase video recorder for Tailfin.
- *
- * Drives ThreeWebGPUViewport via `window.__STAGE__.setManualLoop(true)` and
- * `window.__STAGE__.stepFrame(1 / fps)` so every frame advances by an exact
- * fixed timestep (zero frame drops, zero VFR judder), piping lossless PNG
- * frames straight into FFmpeg (H.264 High, yuv420p TV-range BT.709, +faststart).
- */
 import { mkdirSync, mkdtempSync, renameSync, rmSync, statSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { tmpdir } from 'node:os';
@@ -55,7 +47,6 @@ async function main() {
     throw new Error('The Ultra flight profile supports up to 3840 × 2160 pixels');
   mkdirSync(dirname(outMp4), { recursive: true });
   const tmpDir = mkdtempSync(resolve(tmpdir(), 'tailfin-showcase-'));
-  // A map timeout or a failed encode must leave the previous export intact.
   const partial = outMp4 + '.' + process.pid + '.partial.mp4';
 
   const profileDir = resolve(tmpDir, 'chrome-profile');
@@ -96,7 +87,6 @@ async function main() {
       `[record] ${opts.slug} -> ${opts.width}x${opts.height} @ ${fps}fps (${plan.duration}s = ${totalFrames} frames)`,
     );
     await cdp.send('Page.navigate', { url });
-    // Auto quality can start below the requested capture resolution.
     await waitForStageReady(cdp, opts.slug, 1, 1);
     for (let n = 0; n < 180; n++) {
       if (await cdp.eval("!!window.__STAGE__.call('getMetrics')?.tileStats")) break;
@@ -106,7 +96,6 @@ async function main() {
     await cdp.eval("window.__STAGE__.call('setQuality','ultra')");
     await cdp.eval(`window.__STAGE__.call('setShot', ${Number(plan.initialShot)})`);
     await waitForStageReady(cdp, opts.slug, opts.width, opts.height);
-    // Let WebGPU pipelines and PMREM settle before switching to manual stepping
     await sleep(1400);
     await cdp.eval(`window.__STAGE__.setManualLoop(true)`);
     for (let w = 0; w < 12; w++) {
@@ -123,7 +112,6 @@ async function main() {
       height: opts.height,
     });
     ffmpegProc = proc;
-    // The pipe can close while the next map is still being fetched.
     void ffmpegDone.catch(() => {});
 
     const centerX = opts.width * 0.5;

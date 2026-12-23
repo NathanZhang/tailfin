@@ -2,7 +2,6 @@ export const MISSING_RETRY_MS = 30_000;
 const MAX_BACKOFF_MS = 300_000;
 const MISSING_CACHE_LIMIT = 1_024;
 
-// Both providers can fail. Keep the longer cooldown even if the second request times out.
 export class RetryHints {
   serverUntil = 0;
   absent = false;
@@ -28,7 +27,6 @@ export class TileRetryCache {
   retryAt(key: string, requireReal = false): number {
     const failure = this.failures.get(key);
     if (!failure) return 0;
-    // Capture can bypass local backoff but must respect an explicit server cooldown.
     return requireReal ? failure.serverUntil : failure.retryAt;
   }
 

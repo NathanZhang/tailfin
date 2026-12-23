@@ -57,8 +57,6 @@ func installedBrowser(name string, roots []string, binaries ...string) browser {
 		for _, path := range installations(roots, binaries) {
 			cmd := exec.Command(path, args...)
 			if lastErr = cmd.Start(); lastErr == nil {
-				// A browser can hand the window to an existing process. The
-				// page's event stream tracks its lifetime independently of this PID.
 				go cmd.Wait()
 				return nil
 			}
@@ -68,7 +66,6 @@ func installedBrowser(name string, roots []string, binaries ...string) browser {
 }
 
 func localRoot(root string) bool {
-	// Never execute from the working directory or a Windows network share.
 	return filepath.IsAbs(root) && (runtime.GOOS != "windows" || !os.IsPathSeparator(root[0]))
 }
 

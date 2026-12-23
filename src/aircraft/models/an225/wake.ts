@@ -22,7 +22,6 @@ function noise(x: number, y: number) {
   return b + (hash(a + 311) * (1 - t) + hash(a + 312) * t - b) * v * v * (3 - 2 * v);
 }
 
-// Four continuous density fields with an eroded edge and a shaded interior.
 function vapour(bag: DisposableBag) {
   const data = new Uint8Array(SCALE * SCALE * 4 * 4);
   for (let k = 0; k < 4; k++) {
@@ -134,8 +133,6 @@ export function createWake(world: THREE.Group, track: AscentTrack, bag: Disposab
       const daylight = ease(-8, 16, sun);
       const dusk = ease(-9, 3, sun) * (1 - ease(3, 29, sun));
       const scatter = (1 - ease(TRAIL_END - 5, TRAIL_END, t)) * (1 - 0.51 * clamp(cloud, 0, 1));
-      // Each puff is born once. Keeping its origin relative to the release
-      // point lets the floating world rebase without resampling the ascent.
       while (emitted < COUNT && cells[emitted]!.birth <= t) {
         const cell = cells[emitted++]!;
         track.sample(cell.birth, cell.source, rotor);

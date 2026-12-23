@@ -26,7 +26,6 @@ def belt(t, u):
 
 
 def cloth(side, u, t, gap=0):
-    # Compression bands and diagonal bias wrinkles share the harness coordinates.
     tension = 1 - 0.86 * max(exp(-(((u - tie(b, t)) / 0.061) ** 2)) for b in TIES)
     tension *= 1 - 0.89 * max(exp(-(((t - belt(b, u)) / 0.041) ** 2)) for b in BELTS)
     x = u * EXTENT
@@ -132,7 +131,6 @@ def wrap(panel, side):
             "Tape" if j == 1 or (side == 3 and j == 2) else "Webbing",
         )
     for k in (-1, 1):
-        # A pair of narrow diagonals captures the compressible pad under the load.
         for n in (-1, 1):
             panel.strip(
                 [
@@ -152,7 +150,6 @@ def wrap(panel, side):
                 (0.087, 0.038, 0.024) if side % 2 == 0 else (0.024, 0.038, 0.087),
                 "Pallet",
             )
-        # Fold the loose end of the strap back under the buckle.
         panel.strip(
             [
                 [
@@ -240,7 +237,6 @@ def pallet():
 
 
 def distant(root):
-    # Preserve the silhouette and bands in one draw for small or occluded loads.
     proxy = Part("DistantSupplies")
     proxy.box((0, 0.047, CENTRE), (1.96, 0.094, 1.96), "Pallet")
     proxy.box((0, 0.251, CENTRE), (1.917, 0.316, 1.917), "Honeycomb")

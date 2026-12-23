@@ -58,9 +58,6 @@ export const BRIDGES = {
 } as const;
 
 export const HALF_SUSPENSION = 983;
-// Station is measured along the deck from midspan, positive toward Fort Point.
-// Both viaducts bend into US 101. Offsetting along the curve normal preserves
-// the width and keeps the road and its sidewalks joined through each turn.
 export function gateSection(station: number, offset = 0, dy = 0): [number, number, number] {
   const south = station > 0;
   const sign = south ? 1 : -1;

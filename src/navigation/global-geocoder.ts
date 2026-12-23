@@ -106,8 +106,6 @@ function parseSingleAxis(rawToken: string): ParsedAxis | null {
     if (!Number.isFinite(degRaw) || !Number.isFinite(min) || !Number.isFinite(sec)) return null;
     if (min < 0 || min >= 60 || sec < 0 || sec >= 60) return null;
 
-    // Read the sign from the text: Number('-0') is -0, which is not < 0,
-    // so `-0° 30'` would otherwise land in the opposite hemisphere.
     const sign = dms[2]!.startsWith('-') ? -1 : 1;
     let value = sign * (Math.abs(degRaw) + min / 60 + sec / 3600);
     if (hemisphere === 'S' || hemisphere === 'W') value = -Math.abs(value);
@@ -138,16 +136,13 @@ function splitCoordinatePair(normalized: string): [string, string] | null {
   if (byDelim.length === 2) return [byDelim[0]!, byDelim[1]!];
   if (byDelim.length > 2) return null;
 
-  // Split after a trailing hemisphere marker (e.g. `27.988°N 86.925°E` or `35°21'38"N 138°43'39"E`).
   const hemSplit = normalized.match(/^(.+?[NSEW])\s+(.+)$/i);
   if (hemSplit && hemSplit[1] && hemSplit[2]) {
     const first = hemSplit[1].trim();
     const second = hemSplit[2].trim();
-    // Avoid splitting a leading hemisphere like `N 27.988 E 86.925` on the very first char.
     if (first.length > 1) return [first, second];
   }
 
-  // Split leading-hemisphere pair like `N 27.988 E 86.925`.
   const leadHemSplit = normalized.match(/^([NSEW]\s*[^NSEW]+?)\s+([NSEW]\s*.+)$/i);
   if (leadHemSplit && leadHemSplit[1] && leadHemSplit[2]) {
     return [leadHemSplit[1].trim(), leadHemSplit[2].trim()];
@@ -347,7 +342,6 @@ function appendDeduplicated(
   }
 }
 
-// Cache only successful searches, scoped to this tab. Coordinates never leave the local parser.
 const placeCache = new Map<string, GlobalLocationResult[]>();
 let nextFallbackAt = 0;
 
@@ -365,7 +359,6 @@ export function coordinatePlace(parsedCoord: ParsedCoordinate): GlobalLocationRe
   };
 }
 
-/** Never submit a pasted flight code or URL as a place search. */
 export function isSharedInput(input: string) {
   const trimmed = input.trim();
   if (trimmed.startsWith('?')) return new URLSearchParams(trimmed).has('flight');
