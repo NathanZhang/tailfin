@@ -9,11 +9,17 @@ const LIFE = 22;
 export const IMPACT_LIFE = 2.4;
 export const SMOKE_LIFE = 2.2;
 const EMISSION_INTERVAL = 1 / 90;
+// Roberts R3 low-discrepancy bases for zero-mean, isotropic 3D turbulence.
+const R3_A1 = 0.8191725133961644;
+const R3_A2 = 0.6710436067037893;
+const R3_A3 = 0.5497004779019703;
+const TURBULENCE_SPEED = 2.4;
 const forward = new Vector3(0, 0, -1);
 
 interface Smoke {
   position: Vector3;
   wake: Vector3;
+  drift: Vector3;
   age: number;
   seed: number;
 }
@@ -27,6 +33,15 @@ interface Missile {
   power: number;
   impactAge: number;
   nextSmoke: number;
+  smokeCount: number;
+}
+
+function turbulentDrift(index: number) {
+  const u = ((index * R3_A1) % 1) * 2 - 1;
+  const theta = ((index * R3_A2) % 1) * Math.PI * 2;
+  const ring = Math.sqrt(1 - u * u);
+  const speed = TURBULENCE_SPEED * Math.sqrt((index * R3_A3) % 1);
+  return new Vector3(ring * Math.cos(theta) * speed, u * speed, ring * Math.sin(theta) * speed);
 }
 
 // Illustrative boost, sustain and coast after a short free drop.
@@ -37,12 +52,12 @@ function motor(age: number) {
   );
 }
 
-// Give the exhaust a clear sightline over the coaming in level flight.
-// Ease into a short arc only after clearing the airframe. Use launch axes
-// so neither camera changes nor subsequent pilot inputs steer the missile.
+// After the initial drop, climb smoothly from the lowest point up to a clear
+// sightline over the coaming in level flight. Use launch axes so neither camera
+// changes nor subsequent pilot inputs steer the missile.
 function climbAcceleration(age: number) {
   const t = age - IGNITION_DELAY;
-  return 64 * smoothstep(t, 0.22, 0.46) * (1 - smoothstep(t, 0.78, 1.18));
+  return 52 * smoothstep(t, 0.2, 0.52) * (1 - smoothstep(t, 0.9, 1.36));
 }
 
 export function createMissiles(sample: Height) {
@@ -104,9 +119,11 @@ export function createMissiles(sample: Height) {
           .addScaledVector(direction, -TAIL - 0.6);
         position.x += age * wind.x;
         position.z += age * wind.z;
+        m.smokeCount++;
         smoke.push({
           position,
           wake: relative.clone().multiplyScalar(EMISSION_INTERVAL),
+          drift: turbulentDrift(m.smokeCount),
           age,
           seed: m.nextSmoke * 83,
         });
@@ -131,9 +148,12 @@ export function createMissiles(sample: Height) {
           smoke[i] = smoke[smoke.length - 1]!;
           smoke.pop();
         } else {
-          s.position.x += dt * (wind.x + 0.65 * Math.sin(s.seed));
-          s.position.z += dt * wind.z;
-          s.position.y += dt * (0.9 + 0.55 * Math.cos(s.seed));
+          // Stay tight on the flight path right behind the nozzle, then bloom
+          // symmetrically in 3D as the wake diffuses with zero net vertical rise.
+          const spread = smoothstep(s.age / SMOKE_LIFE, 0.04, 0.72);
+          s.position.x += dt * (wind.x + s.drift.x * spread);
+          s.position.y += dt * (s.drift.y * spread);
+          s.position.z += dt * (wind.z + s.drift.z * spread);
         }
       }
       for (let i = flights.length - 1; i >= 0; i--) {
@@ -157,6 +177,7 @@ export function createMissiles(sample: Height) {
           power: 0,
           impactAge: -1,
           nextSmoke: IGNITION_DELAY,
+          smokeCount: 0,
         };
         advance(m, bay.releaseAge, wind);
         flights.push(m);

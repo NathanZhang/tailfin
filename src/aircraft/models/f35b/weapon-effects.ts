@@ -264,9 +264,10 @@ export function installWeapons(
     for (const body of bodies) body.visible = false;
     for (const s of missiles.smoke) {
       // Stretch each puff along its projected segment, including the end-on
-      // case. Increasing radius and falling opacity diffuse the drifting trail.
+      // case. Increasing radius, relaxing streak stretch and falling opacity
+      // let the wake bloom symmetrically into turbulent puffs.
       const t = s.age / SMOKE_LIFE;
-      const r = (0.31 + 2.65 * t) * (1 + 0.17 * Math.sin(s.seed));
+      const r = (0.31 + 3.0 * t) * (1 + 0.22 * Math.sin(s.seed));
       // Dissolve the wake as the chase camera overtakes it. Otherwise the
       // near clip plane cuts a hard, screen-wide edge through the exhaust.
       along.subVectors(eye, s.position);
@@ -278,7 +279,7 @@ export function installWeapons(
       const span = direction.length();
       if (span < 1e-5) direction.copy(viewUp);
       else direction.multiplyScalar(1 / span);
-      axis.copy(direction).multiplyScalar(r + 1.38 * span);
+      axis.copy(direction).multiplyScalar(r + (1.38 - 0.58 * t) * span);
       side.crossVectors(along, direction).multiplyScalar(r);
       const opacity = (0.12 + 0.42 * Math.min(1, span / r)) * (1 - t) ** 2;
       smoke.quad(s.position, axis, side, 0.86 * lit, 0.89 * lit, 0.92 * lit, opacity * visibility);

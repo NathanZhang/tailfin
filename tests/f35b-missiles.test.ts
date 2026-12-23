@@ -269,6 +269,51 @@ describe('missile fly-out', () => {
     expect(missiles.flights).toHaveLength(0);
   });
 
+  it('diffuses smoke gradually and symmetrically around the trajectory without net upward rise', () => {
+    const missiles = createMissiles(() => Number.NaN);
+    const p = new Vector3(0, 2000, 0);
+    const q = new Quaternion();
+    const v = new Vector3(0, 0, -237);
+    const state: WeaponTelemetry = {
+      ...createWeaponBay().cycle(),
+      remaining: 3,
+      phase: 'eject',
+      door: 1,
+      rack: 1,
+    };
+    const dt = 1 / 60;
+    const origins = new Map<(typeof missiles.smoke)[number], Vector3>();
+    missiles.step(0, { ...state, releaseAge: null }, p, q, v, { x: 0, z: 0 });
+    p.addScaledVector(v, dt);
+    missiles.step(dt, { ...state, releaseAge: dt }, p, q, v, { x: 0, z: 0 });
+    for (let f = 0; f < 160; f++) {
+      p.addScaledVector(v, dt);
+      missiles.step(dt, { ...state, releaseAge: null }, p, q, v, { x: 0, z: 0 });
+      for (const s of missiles.smoke) {
+        if (!origins.has(s)) origins.set(s, s.position.clone());
+      }
+    }
+    const young = missiles.smoke.filter((s) => s.age < 0.15);
+    const old = missiles.smoke.filter((s) => s.age > 1.4);
+    expect(young.length).toBeGreaterThan(5);
+    expect(old.length).toBeGreaterThan(40);
+    const rms = (list: typeof missiles.smoke, axis: 'x' | 'y' | 'z') =>
+      Math.sqrt(
+        list.reduce((sum, s) => sum + (s.position[axis] - origins.get(s)![axis]) ** 2, 0) /
+          list.length,
+      );
+    expect(rms(young, 'y')).toBeLessThan(0.05);
+    const oldDy = old.map((s) => s.position.y - origins.get(s)!.y);
+    const meanDy = oldDy.reduce((sum, d) => sum + d, 0) / oldDy.length;
+    expect(Math.abs(meanDy)).toBeLessThan(0.2);
+    expect(oldDy.some((d) => d > 0.7)).toBe(true);
+    expect(oldDy.some((d) => d < -0.7)).toBe(true);
+    for (const axis of ['x', 'y', 'z'] as const) {
+      expect(rms(old, axis)).toBeGreaterThan(0.6);
+      expect(rms(old, axis)).toBeLessThan(2.0);
+    }
+  });
+
   it.each([0, 50])('terminates at the first surface crossing at %i m', (height) => {
     const { missiles, step } = flight(height, height + 9);
     for (let i = 0; i < 10; i++) step(0.1);
