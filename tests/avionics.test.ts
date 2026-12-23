@@ -53,6 +53,20 @@ describe('Cirrus instrument displays', () => {
     expect(buffer.width * buffer.height).toBe(0);
   });
 
+  it('blends the edge of synthetic terrain into the horizon background in a steep dive', () => {
+    const { buffer, context, display } = instrumentCanvas();
+    const frame = createInitialTelemetry('swiss-alps', 0.7);
+    frame.pitchDeg = -80;
+    const terrain = createSyntheticVision(() => 0);
+    terrain.draw(display, frame, 1);
+    const data = context.putImageData.mock.calls[0]![0].data;
+    const opacity = (rows: number) => data[data.length - 1 - rows * buffer.width * 4]!;
+    expect(opacity(0)).toBe(0);
+    expect(opacity(4)).toBeGreaterThan(0);
+    expect(opacity(4)).toBeLessThan(opacity(12));
+    terrain.dispose();
+  });
+
   it('samples weather incrementally, clears old returns on relocation, and skips dry skies', () => {
     const { context, display } = instrumentCanvas();
     const sample = vi.fn<Parameters<typeof createWeatherSweep>[0]>(() => 0.85);

@@ -37,9 +37,7 @@ export interface CreateFlightDynamicsOptions {
   isControlled?: () => boolean;
   domElement: HTMLElement;
   isPaused: () => boolean;
-  /** Real-DEM terrain height sampler in meters (y = 0 m sea level). */
   sampleElevation: (x: number, z: number) => number;
-  /** Optional fast regional DEM peak lookup for MSA terrain clearance protection. */
   getMaxElevationNear?: (x: number, z: number, radiusM?: number) => number;
   initialRegion?: RegionPreset;
   initialCameraMode?: CameraMode;
@@ -240,7 +238,6 @@ export function createFlightDynamics(
   }
 
   function attachAircraft(root: THREE.Object3D, id: AircraftId): void {
-    // Validate the new solver before rebinding the scene, then commit both together.
     const next = aircraft === id ? model : makeModel(FLEET[id].motion, environment, model);
     aircraftRig.attach(root, id);
     if (aircraft !== id) {
@@ -327,6 +324,7 @@ export function createFlightDynamics(
       actionClimbM: piloted ? (options.getActionClimbM?.() ?? 0) : 0,
       turnResponse: input.turnResponse,
       autoLevel: input.autoLevel,
+      handling: piloted ? input.handling : 'assisted',
     });
     if (dt > 0) pitchRateRadS = (model.pose.pitchRad - previousPitch) / dt;
     if (piloted && model.autopilot !== previousAutopilot) onAutopilotChange?.(model.autopilot);

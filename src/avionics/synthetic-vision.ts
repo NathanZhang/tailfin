@@ -21,7 +21,6 @@ function createBuffer(width: number, height: number) {
   return { canvas, ctx, image: ctx.createImageData(width, height) };
 }
 
-/** Near-to-far heightfield slices with one skyline value per display column. */
 export function createSyntheticVision(sampleElevation: (x: number, z: number) => number) {
   const { canvas, image, ctx } = createBuffer(WIDTH, HEIGHT);
   const skyline = new Int16Array(WIDTH);
@@ -67,7 +66,8 @@ export function createSyntheticVision(sampleElevation: (x: number, z: number) =>
           pixels[i] = r;
           pixels[i + 1] = g;
           pixels[i + 2] = b;
-          pixels[i + 3] = opacity;
+          const edgeFade = Math.min(1, y / 12, (HEIGHT - 1 - y) / 12);
+          pixels[i + 3] = opacity * edgeFade;
         }
       }
     }
@@ -95,7 +95,6 @@ export function createSyntheticVision(sampleElevation: (x: number, z: number) =>
   };
 }
 
-/** A simulated weather return from the same cloud volume as the outside view. */
 export function createWeatherSweep(sampleDensity: AtmosphereCloudsHandle['sampleCloudDensityCPU']) {
   const { canvas, image, ctx } = createBuffer(RADAR_SIZE, RADAR_SIZE);
   let nextRow = 0;

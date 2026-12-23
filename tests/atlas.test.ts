@@ -90,6 +90,21 @@ function rigFlight(profile: CameraRigUpdateInput['profile'] = FLEET[DEFAULT_AIRC
 }
 
 describe('Chase camera', () => {
+  it('crosses inverted flight without swinging the trailing camera at the bank wrap', () => {
+    const { inputs, camera, frame, ac } = rigFlight();
+    inputs.cameraMode = 'chase';
+    inputs.bankRightRad = Math.PI - 0.001;
+    frame();
+    const before = camera.position.clone();
+    const angle = camera.quaternion.clone();
+    inputs.bankRightRad = -Math.PI + 0.001;
+    for (let i = 0; i < 60; i++) frame();
+    expect(camera.position.distanceTo(before) / before.distanceTo(ac)).toBeLessThan(0.001);
+    expect(camera.quaternion.angleTo(angle)).toBeLessThan(0.001);
+    inputs.dt = 0;
+    frame();
+    expect(camera.position.distanceTo(before) / before.distanceTo(ac)).toBeLessThan(0.001);
+  });
   it.each(Object.keys(FLEET))('orbits above and below %s, including a full turn', (id) => {
     const profile = FLEET[id as keyof typeof FLEET].camera;
     const { rig, inputs, camera, frame, ac } = rigFlight(profile);

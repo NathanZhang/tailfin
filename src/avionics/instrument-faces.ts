@@ -1,8 +1,8 @@
 import * as THREE from 'three/webgpu';
 import { getRadioStation } from '@/config/radio.catalog';
 import type { FlightTelemetry } from '@/contracts';
-import { panelScaleY } from './attitude';
-import { clamp, DEG_TO_RAD, pad3, type ActiveNavSolution } from './canvas-primitives';
+import { drawHorizonBackground, panelScaleY } from './attitude';
+import { DEG_TO_RAD, pad3, type ActiveNavSolution } from './canvas-primitives';
 
 const WIDTH = 512;
 const HEIGHT = 256;
@@ -33,14 +33,10 @@ function drawStandby(ctx: CanvasRenderingContext2D, t: FlightTelemetry): void {
   ctx.rect(x, y, w, h);
   ctx.clip();
   ctx.translate(x + w / 2, y + h / 2);
-  ctx.fillStyle = '#2169af';
-  ctx.fillRect(-w / 2, -h / 2, w, h);
   ctx.save();
   ctx.scale(1, panelScaleY(STANDBY_WIDTH, STANDBY_HEIGHT, w, h));
   ctx.rotate(-t.rollDeg * DEG_TO_RAD);
-  ctx.translate(0, clamp(t.pitchDeg, -40, 40) * 1.55);
-  ctx.fillStyle = '#714125';
-  ctx.fillRect(-86, 0, 172, 156);
+  drawHorizonBackground(ctx, t.pitchDeg * 1.55, 86, '#2169af', '#714125');
   ctx.fillStyle = '#e8f6ff';
   ctx.fillRect(-86, -1, 172, 2);
   for (const i of [-2, -1, 1, 2]) ctx.fillRect(-14, i * 15.5, 28, 1.8);
@@ -102,7 +98,6 @@ function drawController(ctx: CanvasRenderingContext2D, rect: Region, rows: reado
   }
 }
 
-/** One atlas for the small display windows and the engraved switch caps in the aircraft GLB. */
 export function createInstrumentFaces() {
   const canvas = document.createElement('canvas');
   canvas.width = WIDTH;
@@ -118,7 +113,6 @@ export function createInstrumentFaces() {
   const positions: number[] = [];
   const uvs: number[] = [];
   const indices: number[] = [];
-  // The panel transforms are shared with the tooling in studio/sr22t.
   function panel(x: number, y: number, z: number, tilt: number) {
     const c = Math.cos(tilt * DEG_TO_RAD);
     const s = Math.sin(tilt * DEG_TO_RAD);
@@ -224,7 +218,9 @@ export function createInstrumentFaces() {
       nav.mode,
       nav.waypointName,
       pad3(nav.bearingDeg) + '°',
-      nav.distanceNm === null ? Math.round(t.tasKt) + ' KT' : nav.distanceNm.toFixed(1) + ' NM',
+      nav.distanceNm === null
+        ? Math.round(t.groundSpeedKt ?? t.tasKt) + ' KT'
+        : nav.distanceNm.toFixed(1) + ' NM',
     ]);
     if (autopilot) {
       ctx.fillStyle = '#64fb8b';

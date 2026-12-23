@@ -325,6 +325,7 @@ export interface TelemetryWriteInput {
   region: RegionPreset;
   activeWaypoint: string;
   tourWaypointIndex: number | null;
+  aero?: { readonly aoaDeg: number; readonly stall: boolean } | undefined;
 }
 
 export function writeFlightTelemetry(
@@ -335,11 +336,9 @@ export function writeFlightTelemetry(
   const tasKt = input.speedMps * MPS_TO_KT;
   const iasKt = tasKt * Math.sqrt(sigma);
   const speedRatio = clamp(120 / Math.max(70, iasKt), 0.72, 2.2);
-  const aoaDeg = clamp(
-    1.8 * speedRatio * input.loadFactorBase - input.flapsActual * 1.4,
-    0.5,
-    11.5,
-  );
+  const aoaDeg =
+    input.aero?.aoaDeg ??
+    clamp(1.8 * speedRatio * input.loadFactorBase - input.flapsActual * 1.4, 0.5, 11.5);
 
   telemetry.iasKt = iasKt;
   telemetry.tasKt = tasKt;
@@ -354,7 +353,7 @@ export function writeFlightTelemetry(
   telemetry.aoaDeg = aoaDeg;
   telemetry.gLoad = input.gLoadSmoothed;
   telemetry.flaps = input.flapsActual;
-  telemetry.stall = iasKt < 64 - input.flapsActual * 8;
+  telemetry.stall = input.aero?.stall ?? iasKt < 64 - input.flapsActual * 8;
   telemetry.onGround = false;
   telemetry.weather = input.weather;
   telemetry.inCloud = input.inCloud;

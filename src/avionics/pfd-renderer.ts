@@ -1,4 +1,4 @@
-import { panelScaleY } from './attitude';
+import { drawHorizonBackground, panelScaleY } from './attitude';
 import { PITCH_PX_PER_DEGREE, type createSyntheticVision } from './synthetic-vision';
 import { METERS_TO_FEET } from '@/config/constants';
 import type { FlightTelemetry } from '@/contracts';
@@ -43,8 +43,6 @@ export function renderPfd(
   ctx.translate(cx, horizonCy);
   ctx.scale(1, ATTITUDE_Y);
   ctx.rotate(-t.rollDeg * DEG_TO_RAD);
-  const pitchOffset = clamp(t.pitchDeg, -32, 32) * pxPerDeg;
-  ctx.translate(0, pitchOffset);
 
   const skyGrad = ctx.createLinearGradient(0, -520, 0, 0);
   if (isFlightLevel) {
@@ -56,8 +54,6 @@ export function renderPfd(
     skyGrad.addColorStop(0.55, '#1962b8');
     skyGrad.addColorStop(1, '#58a3e0');
   }
-  ctx.fillStyle = skyGrad;
-  ctx.fillRect(-820, -680, 1640, 680);
 
   const earthGrad = ctx.createLinearGradient(0, 0, 0, 520);
   if (t.region === 'open-ocean') {
@@ -69,8 +65,7 @@ export function renderPfd(
     earthGrad.addColorStop(0.35, '#523418');
     earthGrad.addColorStop(1, '#2b190b');
   }
-  ctx.fillStyle = earthGrad;
-  ctx.fillRect(-820, 0, 1640, 680);
+  drawHorizonBackground(ctx, t.pitchDeg * pxPerDeg, 680, skyGrad, earthGrad);
 
   terrainView?.draw(ctx, t, elapsed);
 
@@ -140,7 +135,7 @@ export function renderPfd(
   }
 
   ctx.save();
-  ctx.rotate(-clamp(t.rollDeg, -60, 60) * DEG_TO_RAD);
+  ctx.rotate(-t.rollDeg * DEG_TO_RAD);
   ctx.fillStyle = '#edf5ff';
   ctx.beginPath();
   ctx.moveTo(0, -rollArcR + 2);

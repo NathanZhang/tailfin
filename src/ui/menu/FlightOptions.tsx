@@ -25,6 +25,7 @@ import {
   WEATHER_OPTIONS,
 } from '@/config/weather.presets';
 import { altitudeScale, flightEnvelope, hasAltitudeSelector } from '@/config/flight-envelope';
+import { supportsAdvancedHandling } from '@/config/flight-profiles';
 import { flightInstruments } from '../flight-instruments';
 import { weatherArt } from '@/navigation/flight-previews';
 import { FLIGHT_BUDGETS, QUALITY_LEVELS, type QualityStatus } from '@engine/core/flight-quality';
@@ -47,6 +48,9 @@ export function FlightOptions({
   const vehicle = vehicleSpec(p.aircraft);
   const profile = motionFor(p.aircraft);
   const systems = flightSystems(p.aircraft);
+  const canChooseHandling = supportsAdvancedHandling(profile);
+  const advanced = canChooseHandling && p.handling === 'advanced';
+  const manualAdvanced = advanced && !p.autopilot;
   const scale = altitudeScale(flightEnvelope(profile));
   const display = flightInstruments(profile, format.number);
   const primary = vehicle?.primary;
@@ -61,6 +65,10 @@ export function FlightOptions({
   const responses = (['gentle', 'standard', 'quick'] as const).map((id) => ({
     id,
     label: t(`response.${id}`),
+  }));
+  const handlingModes = (['assisted', 'advanced'] as const).map((id) => ({
+    id,
+    label: t(`handling.${id}`),
   }));
   const flaps = [
     { id: 0, label: t('flaps.up') },
@@ -139,18 +147,35 @@ export function FlightOptions({
             }}
           />
         </div>
-        <Toggle
-          label={t('flight.level')}
-          checked={p.autoLevel}
-          detail={t(p.autoLevel ? 'flight.release' : 'flight.hold')}
-          onChange={(enabled) => {
-            preferences.autoLevel.write(enabled);
-            h.setAutoLevel(enabled);
-          }}
-        />
+        {canChooseHandling && (
+          <div className="tf-field">
+            <span>{t('flight.handling')}</span>
+            <Options
+              label={t('flight.handling')}
+              options={handlingModes}
+              value={p.handling}
+              onChange={(handling) => {
+                preferences.handling.write(handling);
+                h.setHandling(handling);
+              }}
+            />
+            {advanced && <small>{t('flight.handlingHelp')}</small>}
+          </div>
+        )}
+        {!advanced && (
+          <Toggle
+            label={t('flight.level')}
+            checked={p.autoLevel}
+            detail={t(p.autoLevel ? 'flight.release' : 'flight.hold')}
+            onChange={(enabled) => {
+              preferences.autoLevel.write(enabled);
+              h.setAutoLevel(enabled);
+            }}
+          />
+        )}
         {hasAltitudeSelector(profile) && (
           <Range
-            label={t('flight.selected')}
+            label={t(manualAdvanced ? 'flight.autopilotPreset' : 'flight.selected')}
             value={scale.nearest(p.targetAltitudeMeters)}
             min={0}
             max={scale.last}
@@ -159,7 +184,7 @@ export function FlightOptions({
             onValue={(index) => h.setTargetAltitude(scale.at(index))}
           />
         )}
-        {altitude.msaActive && (
+        {!manualAdvanced && altitude.msaActive && (
           <p className="tf-warning">
             {t('flight.clearance', { height: display.altitude(altitude.effectiveTargetAltM) })}
           </p>

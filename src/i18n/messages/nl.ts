@@ -162,6 +162,11 @@ export const messages = {
     auto: 'Automatische piloot',
     takeOver: 'Neem over met het hoogte-, rol- of richtingsroer',
     response: 'Stuurrespons',
+    handling: 'Vlieggedrag',
+    throttle: 'Gashendel',
+    handlingHelp:
+      'Zonder automatische piloot regel je zelf het gas. Als je te hard aan de stuurknuppel trekt, kan het vliegtuig overtrekken.',
+    autopilotPreset: 'Ingestelde hoogte voor de automatische piloot',
     level: 'Automatisch rechtzetten',
     release: 'Laat los om weer horizontaal te vliegen',
     hold: 'Laat los om de stand van neus en vleugels te behouden',
@@ -177,6 +182,10 @@ export const messages = {
     camera: 'Camera',
     hud: 'Vlucht-HUD',
     hudHelp: 'Koers, hoogte, snelheid en begeleiding',
+  },
+  handling: {
+    assisted: 'Ondersteund',
+    advanced: 'Geavanceerd',
   },
   response: {
     gentle: 'Rustig',

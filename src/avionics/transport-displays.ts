@@ -3,7 +3,7 @@ import { createPaint } from '@engine/three/canvas-texture';
 import type { FlightTelemetry } from '@/contracts';
 import { doorTravel, loadsOnBoard, rampTravel } from '@/gameplay/airdrop';
 import type { AircraftActionStatus } from '@/gameplay/aircraft-action';
-import { panelScaleY, trackAttitude } from './attitude';
+import { drawHorizonBackground, panelScaleY, trackAttitude } from './attitude';
 import { compass, cyan, dial, green, horizon, id, label, stroke, white } from './jet-displays';
 
 type Pen = CanvasRenderingContext2D;
@@ -146,7 +146,6 @@ export function createTransportDisplays(bag: DisposableBag, tag: string) {
   let last = -Infinity;
   let previous: ReturnType<typeof cargoReadout>;
   const update = (f: FlightTelemetry, time: number, ap: boolean, action: AircraftActionStatus) => {
-    // A freeze at release must show the new count even between display refreshes.
     const cargo = cargoReadout(action);
     const full =
       time < last ||
@@ -255,11 +254,7 @@ function standby(c: Pen, f: FlightTelemetry) {
       c.arc(0, 0, 106, 0, 2 * Math.PI);
       c.clip();
       c.rotate(-f.rollDeg * radians);
-      c.translate(0, f.pitchDeg * 3);
-      c.fillStyle = '#658a9c';
-      c.fillRect(-112, -390, 224, 390);
-      c.fillStyle = '#79503a';
-      c.fillRect(-112, 0, 224, 390);
+      drawHorizonBackground(c, f.pitchDeg * 3, 112, '#658a9c', '#79503a');
       for (let j = -3; j <= 3; j++) {
         const w = j === 0 ? 151 : j % 2 ? 28 : 46;
         stroke(c, -w, j * 30, w, j * 30, white, 3);

@@ -40,6 +40,7 @@ export default function FlightDeck() {
     ...(shared?.kind === 'view' && flightDefaults(shared.frame.aircraft)),
     turnResponse: preferences.turnResponse.read(),
     autoLevel: preferences.autoLevel.read(),
+    handling: preferences.handling.read(),
     actionCamera: preferences.actionCamera.read(),
     reduceFlashes: preferences.reduceFlashes.read(),
   }));

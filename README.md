@@ -77,13 +77,17 @@ Choose **Esc → Flyby → Share** to send a friend your view. They can paste th
 
 ## Controls
 
-**Flight model** · You start in the air. Assisted controls limit pitch and bank, and terrain protection keeps you above the ground. Extending the flaps lowers the minimum and maximum speeds. Landing gear animations don't affect handling. Tailfin doesn't simulate takeoffs, landings, crashes, stalls or spins.
+**Flight model** · You start in the air with terrain protection. Landing gear animations don't affect handling. Tailfin doesn't simulate takeoffs, landings, crashes or spins.
 
-**Altitude** · Press <kbd>H</kbd> for the flight instruments. Set a target in **Flight**. Each aircraft has its own [cruise altitude and ceiling](docs/flight.md). You can fly 15% above the selector limit on the four planes by taking manual control. Reset returns to the current vehicle’s cruise altitude.
+**Assisted** · All four planes start with limits on pitch and bank by default. Extending the flaps lowers the minimum and maximum speeds. Release the controls to level out, or turn off **Auto-level** in **Flight** to hold your attitude.
+
+**[Advanced](docs/flight.md#advanced-handling)** · Select this mode in **Flight → Handling** and disengage autopilot with <kbd>P</kbd>. You control roll rate, angle of attack and throttle. Press <kbd>H</kbd> to see throttle position (**THR**). The wings stay banked when you let go. Pulling back too hard can stall the plane.
+
+**Altitude** · Set a target in **Flight**. In Advanced, only autopilot follows that target. Each aircraft has its own [cruise altitude and ceiling](docs/flight.md). You can fly 15% above the selector limit on the four planes by taking manual control. Reset returns to the current vehicle’s cruise altitude.
 
 In **Hangar → Livery studio**, rotate the aircraft, choose a paint scheme and edit the airline and social handles. Each aircraft remembers its own finish. On the C-17, the tail emblem also appears on the parachutes. Custom names use the first and last initials, or the first two characters of a single word.
 
-Tap to make small corrections. Hold to keep turning or pitching. When you let go, **Auto-level** returns the aircraft to level flight. Turn it off in **Flight** to hold your attitude.
+Tap for small corrections. Hold <kbd>L</kbd> to level the wings. In Advanced, you still control pitch.
 
 | Action                       | Keyboard & mouse                                      | Standard gamepad                                        |
 | ---------------------------- | ----------------------------------------------------- | ------------------------------------------------------- |
@@ -102,7 +106,7 @@ Tap to make small corrections. Hold to keep turning or pitching. When you let go
 | Look around                  | <kbd>Drag</kbd>                                       | <kbd>RS</kbd>                                           |
 | Reset                        | <kbd>R</kbd>                                          | —                                                       |
 
-Hold <kbd>Shift</kbd> with <kbd>W</kbd> to pull up quickly or <kbd>S</kbd> to dive. Keep steering with <kbd>A</kbd> and <kbd>D</kbd>. Each aircraft retains its own pitch limits. Try the [vertical flight plan](examples/vertical-flight.json).
+Hold <kbd>Shift</kbd> with <kbd>W</kbd> to pull up quickly or <kbd>S</kbd> to dive. Keep steering with <kbd>A</kbd> and <kbd>D</kbd>. In Assisted, each aircraft retains its own pitch limits. Try the [vertical flight plan](examples/vertical-flight.json).
 
 Pull the left stick (LS) back to raise the nose. Push it forward to lower the nose. Use the right stick (RS) to look around. On fixed-gear aircraft the landing gear shortcuts also cycle the flaps.
 

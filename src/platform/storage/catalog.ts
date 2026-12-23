@@ -1,6 +1,5 @@
 import type { AircraftId } from '@/contracts';
 
-// First address is writable. Older keys are fallbacks until a user explicitly clears that data.
 function setting(key: string) {
   return ['tailfin:' + key, 'skyborne-atlas:' + key] as const;
 }
@@ -12,6 +11,7 @@ export const storageCatalog = {
     reduceFlashes: setting('reduce-flashes'),
     turnResponse: setting('turn-response'),
     autoLevel: setting('auto-level'),
+    handling: setting('handling'),
     actionCamera: setting('action-camera'),
     saved: setting('saved'),
     recent: setting('recent'),

@@ -53,7 +53,7 @@ export function renderMfd(
     26,
   );
   ctx.fillStyle = '#28c76f';
-  ctx.fillText(`GS ${Math.round(t.tasKt)} KT`, 312, 26);
+  ctx.fillText(`GS ${Math.round(t.groundSpeedKt ?? t.tasKt)} KT`, 312, 26);
   ctx.fillStyle = '#eef5ff';
   ctx.textAlign = 'center';
   ctx.font = '800 16px ui-monospace, SFMono-Regular, Menlo, monospace';

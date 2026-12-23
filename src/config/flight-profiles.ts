@@ -17,7 +17,6 @@ interface AttitudeResponse {
   readonly autopilot: number;
 }
 
-/** Assisted flying parameters. Angles are in degrees and time constants in seconds. */
 export interface FixedWingProfile extends SpeedEnvelope, FlightOptions {
   readonly model: 'fixed-wing';
   readonly fullFlaps: SpeedEnvelope;
@@ -54,6 +53,17 @@ export interface FixedWingProfile extends SpeedEnvelope, FlightOptions {
     readonly bank: number;
     readonly pedal: number;
   };
+  readonly advanced?: AdvancedResponse;
+}
+
+export interface AdvancedResponse {
+  readonly glideRatio: number;
+  readonly trimAoaDeg: number;
+  readonly stallAoaDeg: number;
+  readonly rollRate: number;
+  readonly rollLag: number;
+  readonly pitchResponse: number;
+  readonly loadLimit: number;
 }
 
 export interface VehicleMotion extends SpeedEnvelope, FlightOptions {
@@ -70,6 +80,12 @@ export interface IntegratedMotion extends SpeedEnvelope, FlightOptions {
 }
 
 export type FlightProfile = FixedWingProfile | VehicleMotion | IntegratedMotion;
+
+export type AdvancedProfile = FixedWingProfile & { readonly advanced: AdvancedResponse };
+
+export function supportsAdvancedHandling(profile: FlightProfile): profile is AdvancedProfile {
+  return profile.model === 'fixed-wing' && profile.advanced !== undefined;
+}
 
 export function hasFlaps(profile: FlightProfile) {
   return profile.flaps ?? profile.model === 'fixed-wing';
@@ -93,6 +109,24 @@ function validateFixedWing(profile: FixedWingProfile): void {
   )
     throw new RangeError('Invalid fixed-wing speed envelope');
   const positive = (n: number) => Number.isFinite(n) && n > 0;
+  const a = profile.advanced;
+  if (
+    a !== undefined &&
+    (!a ||
+      ![
+        a.glideRatio,
+        a.trimAoaDeg,
+        a.stallAoaDeg,
+        a.rollRate,
+        a.rollLag,
+        a.pitchResponse,
+        a.loadLimit,
+      ].every(positive) ||
+      a.trimAoaDeg >= a.stallAoaDeg ||
+      a.stallAoaDeg >= 90 ||
+      a.loadLimit <= 1)
+  )
+    throw new RangeError('Invalid advanced handling response');
   if (!positive(speedResponse)) {
     throw new RangeError('Invalid speed response');
   }
@@ -162,7 +196,6 @@ export function speedsFromMps(minimum: number, cruise: number, maximum: number):
   };
 }
 
-// Source flight levels and the simulated hand-flight margin are documented in docs/flight.md.
 function airplaneEnvelope(
   levels: Pick<
     FlightEnvelope,
@@ -225,6 +258,15 @@ export const LIGHT_CRUISE = {
     pedal: 2.5,
     autopilot: 7,
   },
+  advanced: {
+    glideRatio: 10,
+    trimAoaDeg: 3,
+    stallAoaDeg: 15,
+    rollRate: 55,
+    rollLag: 0.16,
+    pitchResponse: 5,
+    loadLimit: 3.8,
+  },
 } as const satisfies FlightProfile;
 
 export const HEAVY_CRUISE = {
@@ -274,6 +316,15 @@ export const HEAVY_CRUISE = {
     pedal: 1.2,
     autopilot: 4.5,
   },
+  advanced: {
+    glideRatio: 17,
+    trimAoaDeg: 2.5,
+    stallAoaDeg: 12,
+    rollRate: 18,
+    rollLag: 0.45,
+    pitchResponse: 2.2,
+    loadLimit: 2.5,
+  },
 } as const satisfies FlightProfile;
 
 export const SUPER_HEAVY_CRUISE = {
@@ -290,6 +341,7 @@ export const SUPER_HEAVY_CRUISE = {
   cruiseKt: 432,
   maximumKt: 459,
   fullFlaps: { minimumKt: 143, cruiseKt: 173, maximumKt: 205 },
+  advanced: { ...HEAVY_CRUISE.advanced, rollRate: 15, rollLag: 0.55, pitchResponse: 1.8 },
   speedResponse: 0.072,
   turbulence: 0.39,
   throttle: { ...HEAVY_CRUISE.throttle, trim: 0.904 },
@@ -323,4 +375,5 @@ export const TRANSPORT_CRUISE = {
   throttle: { ...HEAVY_CRUISE.throttle, trim: 0.868 },
   longitudinal: { ...HEAVY_CRUISE.longitudinal, rate: 10.5, acceleration: 29, noseUp: 18 },
   lateral: { ...HEAVY_CRUISE.lateral, bank: 31, rate: 13.5, acceleration: 38 },
+  advanced: { ...HEAVY_CRUISE.advanced, glideRatio: 15, stallAoaDeg: 13, rollRate: 24 },
 } as const satisfies FlightProfile;

@@ -12,6 +12,11 @@ import type { FlightModel, MotionPose } from './flight-model';
 
 const VERTICAL_SPEED_RESPONSE = 1.65;
 
+function pitchVelocity(angleRad: number, speedMps: number) {
+  const limit = 45 * DEG_TO_RAD;
+  return speedMps * Math.tan(clamp(angleRad, -limit, limit));
+}
+
 interface LongitudinalStep extends AttitudeStep {
   pitchAxis: number;
   speedMps: number;
@@ -38,9 +43,7 @@ export class LongitudinalControl {
   }
 
   private takePitch(pose: Readonly<Pick<MotionPose, 'vy' | 'pitchRad'>>, speedMps: number) {
-    // Assisted climbs compress the displayed angle. Carry the excess vertical
-    // velocity through the handover without pitching the nose to the path angle.
-    this.transferMps = pose.vy - speedMps * Math.tan(pose.pitchRad);
+    this.transferMps = pose.vy - pitchVelocity(pose.pitchRad, speedMps);
     this.mode = 'pitch';
   }
 
@@ -73,7 +76,7 @@ export class LongitudinalControl {
       pose.pitchRad = this.pitch.angleRad;
       if (this.mode === 'pitch') {
         this.transferMps = damp(this.transferMps, 0, VERTICAL_SPEED_RESPONSE, h);
-        pose.vy = speedMps * Math.tan(pose.pitchRad) + this.transferMps;
+        pose.vy = pitchVelocity(pose.pitchRad, speedMps) + this.transferMps;
       }
       pose.y += (previousVy + pose.vy) * 0.5 * h;
     }

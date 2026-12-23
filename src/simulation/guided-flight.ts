@@ -1,5 +1,5 @@
 import { captureRange, flightEnvelope, hasAltitudeSelector } from '@/config/flight-envelope';
-import { KT_TO_MPS } from '@/config/units';
+import { KT_TO_MPS, MPS_TO_KT } from '@/config/units';
 import { createMotionIntegrator } from './motion-integrator';
 import { hasFlaps, type FlightProfile } from '@/config/flight-profiles';
 import { GRAND_TOUR_WAYPOINTS, REGION_SPAWNS } from '@/config/regions.catalog';
@@ -103,7 +103,7 @@ export function createGuidedFlight(
 
   function setTargetAltitude(meters: number): number {
     if (!selectable) return selectedAltM;
-    driver.verticalMode = 'altitude';
+    if (autopilot || !output.aero) driver.verticalMode = 'altitude';
     selectedAltM = snapTargetAltitudeM(meters, envelope);
     requestedAltitudeM = selectedAltM === envelope.cruiseM ? null : selectedAltM;
     effectiveTargetAltM = Math.max(selectedAltM, msaFloorM);
@@ -124,7 +124,7 @@ export function createGuidedFlight(
       effectiveTargetAltM,
       currentAltM: pose.y,
       msaFloorM,
-      msaActive: msaFloorM > selectedAltM,
+      msaActive: (autopilot || !output.aero) && msaFloorM > selectedAltM,
       mode: altitudeMode(),
     };
   }
@@ -132,19 +132,23 @@ export function createGuidedFlight(
   function syncAltitudeTelemetry(): void {
     telemetry.selectedAltM = selectedAltM;
     telemetry.msaFloorM = msaFloorM;
-    telemetry.msaActive = msaFloorM > selectedAltM;
+    telemetry.msaActive = (autopilot || !output.aero) && msaFloorM > selectedAltM;
     telemetry.altMode = altitudeMode();
   }
 
   function syncTelemetry(groundY: number, loadFactorBase: number): void {
     const waypoint = GRAND_TOUR_WAYPOINTS[waypointIndex] ?? GRAND_TOUR_WAYPOINTS[0];
     syncAltitudeTelemetry();
+    const groundSpeedMps = Math.hypot(pose.vx, pose.vz);
+    telemetry.groundSpeedKt = groundSpeedMps * MPS_TO_KT;
     writeFlightTelemetry(telemetry, {
+      aero: output.aero,
       posX: pose.x,
       posY: pose.y,
       posZ: pose.z,
       groundY,
-      speedMps: driver.speedMps,
+      speedMps:
+        profile.model === 'fixed-wing' ? Math.hypot(groundSpeedMps, pose.vy) : driver.speedMps,
       verticalSpeedMps: pose.vy,
       yawRad: pose.yawRad,
       pitchRad: pose.pitchRad,
@@ -273,7 +277,6 @@ export function createGuidedFlight(
     telemetry.weather = weather;
     telemetry.inCloud = inCloud;
     if (dt <= 0) {
-      // Captures can receive better terrain between redraws without advancing the flight.
       refreshAltitudeTarget();
       syncTelemetry(Math.max(0, sampleElevation(pose.x, pose.z)), output.loadFactor ?? 1);
       return;
@@ -294,16 +297,12 @@ export function createGuidedFlight(
     driver.advance(guidance, autopilotBank, () => {
       refreshAltitudeTarget();
       const climb = autopilot ? Math.max(0, input.actionClimbM ?? 0) : 0;
-      // A captured position may sit between selector stops. Start a temporary pull-up
-      // at the current height even when guidance was already descending.
       actionBaseM = climb > 0 ? (actionBaseM ?? previousY) : null;
       return Math.max(effectiveTargetAltM, actionBaseM ?? effectiveTargetAltM) + climb;
     });
-    // Integrated drivers take guidance before moving and can translate across the track.
     if (profile.model === 'integrated') refreshAltitudeTarget();
     const groundY = Math.max(0, sampleElevation(pose.x, pose.z));
     const loadFactorBase = output.loadFactor ?? 1;
-    // A high-altitude handover must not teleport the camera down to the new ceiling.
     const ceiling = Math.max(envelope.manualCeilingM, msaFloorM);
     const hardFloor = groundY + envelope.minimumAglM;
     if (pose.y > ceiling) {

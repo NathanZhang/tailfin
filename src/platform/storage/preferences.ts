@@ -1,7 +1,7 @@
 import { resolveRider } from '@/config/fleet.catalog';
 import { isQualityMode, type QualityMode } from '@engine/core/flight-quality';
 import { DEFAULT_FLIGHT_SETTINGS } from '@/config/constants';
-import type { AircraftId, TurnResponse } from '@/contracts';
+import type { AircraftId, FlightSettings, TurnResponse } from '@/contracts';
 import { readFinish } from '@/aircraft/finish';
 import { findLandmarkById, type GlobalLocationResult } from '@/navigation';
 import { asList, isRecord } from '../records';
@@ -72,6 +72,9 @@ export const preferences = {
   ),
   autoLevel: jsonSlot(settings.autoLevel, (value) =>
     typeof value === 'boolean' ? value : DEFAULT_FLIGHT_SETTINGS.autoLevel,
+  ),
+  handling: jsonSlot<FlightSettings['handling']>(settings.handling, (value) =>
+    value === 'assisted' || value === 'advanced' ? value : DEFAULT_FLIGHT_SETTINGS.handling,
   ),
   saved: jsonSlot(settings.saved, placesFrom),
   recent: jsonSlot(settings.recent, (raw) => placesFrom(raw).slice(0, storageCatalog.recentLimit)),

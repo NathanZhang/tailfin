@@ -1,6 +1,8 @@
 import { APP_KEYS, keycap } from '@/config/flight-controls';
 import { flightInstruments } from './flight-instruments';
 import { aircraftName, motionFor } from '@/config/fleet.catalog';
+import { supportsAdvancedHandling } from '@/config/flight-profiles';
+import { throttleLever } from '@/simulation/propulsion';
 import { useUi } from '@/i18n/LanguageProvider';
 import { FlightToast, type FlightNotice } from './FlightToast';
 import { useFlightContext } from '@engine/core/FlightContext';
@@ -51,7 +53,10 @@ export function LoadingFlight() {
 
 function Instruments({ params, telemetry: f }: OptionProps) {
   const { t, format } = useUi();
-  const display = flightInstruments(motionFor(params.aircraft), format.number);
+  const profile = motionFor(params.aircraft);
+  const display = flightInstruments(profile, format.number);
+  const manualAdvanced =
+    params.handling === 'advanced' && !params.autopilot && supportsAdvancedHandling(profile);
   return (
     <aside aria-label={t('hud.title')} className="tf-hud">
       <div>
@@ -82,8 +87,20 @@ function Instruments({ params, telemetry: f }: OptionProps) {
         </small>
         <span>{display.verticalSpeed(f.vsiFpm)}</span>
       </div>
+      {manualAdvanced && (
+        <div>
+          <small title={t('flight.throttle')} aria-label={t('flight.throttle')}>
+            THR
+          </small>
+          <span>{format.percent(throttleLever(f.throttle))}</span>
+        </div>
+      )}
       <span className="tf-pill">
-        {f.msaActive ? t('hud.terrain') : params.autopilot ? 'AP' : t('flight.manual')}
+        {!manualAdvanced && f.msaActive
+          ? t('hud.terrain')
+          : params.autopilot
+            ? 'AP'
+            : t('flight.manual')}
       </span>
     </aside>
   );

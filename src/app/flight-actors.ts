@@ -39,6 +39,7 @@ export function createFlightActors(
         inCloud: cloudDensity(x, y, z, elapsed),
         turnResponse: params.turnResponse,
         autoLevel: params.autoLevel,
+        handling: params.handling,
         weather: params.weather,
         autopilot: params.autopilot,
         cameraMode: params.cameraMode,

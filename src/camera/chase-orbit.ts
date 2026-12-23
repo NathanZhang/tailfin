@@ -20,7 +20,6 @@ const lens = Math.tan(MathUtils.degToRad(23));
 const homePitch = (profile: CameraProfile) =>
   clamp(elevation + (profile.exterior.chase.pitchOffset ?? 0), -0.35, 0.92);
 
-/** Chase travel is a spherical orbit. Interpolating positions can cut through the aircraft. */
 export function createChaseOrbit(initial: CameraProfile) {
   let home = homePitch(initial);
   let yaw = 0,
@@ -50,9 +49,9 @@ export function createChaseOrbit(initial: CameraProfile) {
     heading = snap
       ? yawRad
       : wrapAngleRad(heading + wrapAngleRad(yawRad - heading) * -Math.expm1(-4.2 * dt));
-    bank = snap ? bankRightRad : damp(bank, bankRightRad, 4.2, dt);
+    const followBank = Math.asin(Math.sin(bankRightRad));
+    bank = snap ? followBank : damp(bank, followBank, 4.2, dt);
 
-    // Yield the forward lead and bank to a level, vehicle-centred orbit away from the trail view.
     const free = MathUtils.smoothstep(Math.hypot(yaw, pitch, Math.log(zoom) * 2), 0, 0.93);
     const follow = 1 - free;
     const tilt = pitchRad * (0.3 + 0.34 * MathUtils.smoothstep(Math.abs(pitchRad), 0.18, 0.68));
@@ -74,7 +73,6 @@ export function createChaseOrbit(initial: CameraProfile) {
       elevationRad = damp(elevationRad, vertical, rate, dt);
       scale = Math.exp(damp(Math.log(scale), Math.log(zoom), 19, dt));
     }
-    // Once the lens is just outside the swept wings, magnify without moving into them.
     const desired = length * chase.distance * fit * scale;
     const radius = Math.max(desired, profile.formationSpanM * 0.63);
     eye.setFromSphericalCoords(radius, Math.PI / 2 - elevationRad, azimuth);
@@ -83,10 +81,8 @@ export function createChaseOrbit(initial: CameraProfile) {
       .multiplyScalar(chase.lead * follow)
       .applyEuler(angles);
     lead.lerp(aim, snap ? 1 : -Math.expm1(-16 * dt));
-    // A residual forward lead crossing the pole would reverse the horizon on a fast vertical drag.
     target.copy(lead).multiplyScalar(1 - MathUtils.smoothstep(Math.abs(elevationRad), 0.96, 1.4));
 
-    // Truck the eye and subject together. The lateral move stays tangent to the clearance sphere.
     spansPerHeight = (2 * lens * desired) / profile.formationSpanM;
     offset.lerp(pan, snap ? 1 : -Math.expm1(-29 * dt));
     if (offset.lengthSq() > 0) {

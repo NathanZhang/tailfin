@@ -8,14 +8,20 @@ import { factoryFinish } from '@/aircraft/finish';
 import { FLEET, flightSystems } from '@/config/fleet.catalog';
 import { FLIGHT_KEYS, STANDARD_PAD, keycap } from '@/config/flight-controls';
 import { DEFAULT_FLIGHT_SETTINGS } from '@/config/constants';
-import type { FinishPreview, FlightRuntime } from '@/contracts';
+import type { FinishPreview, FlightRuntime, FlightSettings } from '@/contracts';
 import { LanguageProvider } from '@/i18n/LanguageProvider';
 import { createLanguageSession } from '@/i18n/session';
 import { flightCode } from '@/navigation/flight-code';
 import { describeFrame, type RevisitControls } from '@/navigation/flight-frame';
 import { createInitialTelemetry } from '@/simulation/flight-atmosphere';
 import { FlybyDialog } from '@/ui/atlas/FlybyDialog';
+import { FlightContext } from '@engine/core/FlightContext';
+import { TelemetryStore } from '@engine/core/telemetry';
+import { ViewportControlStore } from '@engine/core/viewport-controls';
+import { preferences } from '@/platform/storage/preferences';
 import { Range } from '@/ui/Controls';
+import { FlightHub } from '@/ui/FlightHub';
+import { FlightOptions } from '@/ui/menu/FlightOptions';
 import { FlightShortcuts } from '@/ui/menu/FlightShortcuts';
 import { ReleaseMenu } from '@/ui/menu/ReleaseMenu';
 import { Hangar } from '@/ui/hangar/Hangar';
@@ -26,7 +32,6 @@ import { deferred } from './deferred';
 let approve = false;
 const agent = createAgent({ allow: (step) => !step.confirm || approve });
 beforeAll(() => {
-  // jsdom has no top layer or layout. Chrome checks placement in pnpm playtest.
   Object.assign(HTMLElement.prototype, { showPopover() {}, hidePopover() {}, scrollIntoView() {} });
   Object.assign(Element.prototype, { getAnimations: () => [], checkVisibility: () => true });
   Object.assign(document, { elementFromPoint: () => null, elementsFromPoint: () => [] });
@@ -228,6 +233,109 @@ function flyby() {
   };
   return { frame, handle, dismiss: vi.fn<() => void>(), resume: vi.fn<() => void>() };
 }
+
+describe('Manual flight handling', () => {
+  async function flight(overrides: Partial<FlightSettings> = {}) {
+    const session = await createLanguageSession({
+      saved: 'en',
+      languages: ['en'],
+      save: () => true,
+    });
+    const context = {
+      telemetry: new TelemetryStore(),
+      viewportControls: new ViewportControlStore(),
+      chrome: {
+        cleanCaptureMode: false,
+        controlsOpen: false,
+        hudVisible: true,
+        isFullscreen: false,
+        setHudVisible() {},
+        setControlsOpen() {},
+        toggleFullscreen() {},
+      },
+    };
+    const handle: Partial<FlightRuntime> = {
+      setHandling: vi.fn<FlightRuntime['setHandling']>(),
+      getAircraftAction: () => null,
+      getGamepadConnected: () => false,
+      getAltitudeState: () => ({
+        msaActive: true,
+        selectedAltM: 5486.4,
+        currentAltM: 6000,
+        effectiveTargetAltM: 6000,
+        msaFloorM: 6000,
+        mode: 'ALT',
+      }),
+    };
+    const telemetry = { ...createInitialTelemetry('swiss-alps', 0.62), msaActive: true };
+    const view = (settings: Partial<FlightSettings>) => {
+      const params = { ...DEFAULT_FLIGHT_SETTINGS, autopilot: false, ...overrides, ...settings };
+      const props = { params, telemetry, handle: handle as FlightRuntime };
+      return (
+        <LanguageProvider session={session}>
+          <FlightContext.Provider value={context}>
+            <FlightOptions {...props} close={() => {}} />
+            <FlightHub
+              {...props}
+              quality={{ mode: 'auto', level: 'high', measuredMs: null }}
+              radio={{ stationId: 'off', volume: 0, state: 'off' }}
+              nav={{
+                activeLocationId: null,
+                locationLabel: '',
+                locationTag: '',
+                isNavigating: false,
+              }}
+              toast={null}
+              notify={() => {}}
+            />
+          </FlightContext.Provider>
+        </LanguageProvider>
+      );
+    };
+    const { rerender } = render(view({}));
+    return { handle, update: (settings: Partial<FlightSettings>) => rerender(view(settings)) };
+  }
+
+  it('applies and remembers the chosen handling without changing auto-level', async () => {
+    const user = userEvent.setup();
+    const save = vi.spyOn(preferences.handling, 'write').mockReturnValue(true);
+    const { handle, update } = await flight();
+    const autoLevel = () => screen.queryByRole('switch', { name: 'Auto-level' });
+    visibleControls('Handling', 'Control response', 'Auto-level');
+    expect(screen.queryByText('THR')).toBeNull();
+    await user.click(screen.getByText('Advanced'));
+    expect(handle.setHandling).toHaveBeenCalledExactlyOnceWith('advanced');
+    expect(save).toHaveBeenCalledExactlyOnceWith('advanced');
+    update({ handling: 'advanced' });
+    expect(autoLevel()).toBeNull();
+    expect(screen.getByText(/throttle.*stall/)).toBeDefined();
+    await user.click(screen.getByText('Assisted'));
+    expect(handle.setHandling).toHaveBeenLastCalledWith('assisted');
+    expect(save).toHaveBeenLastCalledWith('assisted');
+    update({ handling: 'assisted' });
+    expect(autoLevel()?.getAttribute('aria-checked')).toBe('true');
+  });
+
+  it('shows lever travel and an altitude preset while hand flying, then restores guidance on autopilot', async () => {
+    const { update } = await flight({ handling: 'advanced' });
+    expect(screen.getByLabelText('Throttle').nextElementSibling?.textContent).toBe('50%');
+    expect(screen.getByRole('slider', { name: 'Autopilot preset altitude' })).toBeDefined();
+    expect(screen.queryByText(/Terrain clearance holds/)).toBeNull();
+    expect(screen.getByText('Manual')).toBeDefined();
+    update({ autopilot: true });
+    expect(screen.queryByText('THR')).toBeNull();
+    expect(screen.getByText('Terrain limit')).toBeDefined();
+    expect(screen.getByText(/Terrain clearance holds/)).toBeDefined();
+    expect(screen.getByRole('slider', { name: 'Selected altitude' })).toBeDefined();
+  });
+
+  it('keeps the original controls for vehicles without advanced handling', async () => {
+    await flight({ aircraft: 'vesper', handling: 'advanced' });
+    expect(screen.queryByText('Handling')).toBeNull();
+    expect(screen.queryByText('THR')).toBeNull();
+    expect(screen.getByRole('switch', { name: 'Auto-level' })).toBeDefined();
+  });
+});
 
 describe('Flight menu controls', () => {
   it('exposes the displayed altitude and unit at each selector stop', () => {

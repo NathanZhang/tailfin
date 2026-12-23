@@ -197,6 +197,7 @@
   box-shadow: 0 6px 22px #0002;
 }
 .tf-hud {
+  width: max-content;
   bottom: max(3.7vh, env(safe-area-inset-bottom));
   gap: 23px;
   padding: 12px 25px;
@@ -215,7 +216,7 @@
   border-right: 1px solid var(--tf-hair);
   min-width: 0;
 }
-.tf-hud div:first-child span {
+.tf-hud div:first-child :is(span, small) {
   max-width: 220px;
   text-overflow: ellipsis;
   overflow: hidden;
@@ -308,7 +309,9 @@
 }
 @media (max-width: 700px) {
   .tf-hud {
-    gap: 14px;
+    gap: clamp(6px, 10vw - 25px, 14px);
+    flex-wrap: wrap;
+    justify-content: center;
     padding: 10px 12px;
   }
   .tf-hud div:first-child,

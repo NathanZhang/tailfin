@@ -161,6 +161,11 @@ export const messages = {
     auto: 'Autopilot',
     takeOver: 'Przejmij sterowanie drążkiem lub sterem kierunku',
     response: 'Reakcja na stery',
+    handling: 'Pilotaż',
+    throttle: 'Przepustnica',
+    handlingHelp:
+      'Bez autopilota samodzielnie sterujesz przepustnicą. Zbyt mocne ściągnięcie drążka grozi przeciągnięciem.',
+    autopilotPreset: 'Wysokość zadana autopilota',
     level: 'Automatyczne poziomowanie',
     release: 'Zwolnij stery, aby wrócić do lotu poziomego',
     hold: 'Zwolnij stery, aby utrzymać przechył i pochylenie',
@@ -176,6 +181,10 @@ export const messages = {
     camera: 'Kamera',
     hud: 'HUD lotu',
     hudHelp: 'Kurs, wysokość, prędkość i prowadzenie',
+  },
+  handling: {
+    assisted: 'Wspomagany',
+    advanced: 'Zaawansowany',
   },
   response: {
     gentle: 'Łagodna',

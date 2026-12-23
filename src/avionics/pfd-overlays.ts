@@ -239,14 +239,9 @@ export function drawPfdTopBanner(
   ctx.fillStyle = '#e879f9';
   ctx.textAlign = 'center';
   ctx.font = '800 18px ui-monospace, SFMono-Regular, Menlo, monospace';
-  ctx.fillText(
-    nav.distanceNm === null
-      ? `GPS · ${nav.waypointName} · GS ${Math.round(t.tasKt)} KT`
-      : `GPS · ${nav.waypointName} · DIS ${nav.distanceNm.toFixed(1)} NM · GS ${Math.round(t.tasKt)} KT`,
-    cx,
-    19,
-    535,
-  );
+  const distance = nav.distanceNm === null ? '' : ` · DIS ${nav.distanceNm.toFixed(1)} NM`;
+  const groundSpeed = Math.round(t.groundSpeedKt ?? t.tasKt);
+  ctx.fillText(`GPS · ${nav.waypointName}${distance} · GS ${groundSpeed} KT`, cx, 19, 535);
   ctx.fillStyle = !autopilot ? '#dbe4ed' : t.msaActive ? '#fbbf24' : '#28c76f';
   ctx.font = '700 16px ui-monospace, SFMono-Regular, Menlo, monospace';
   ctx.fillText(

@@ -158,6 +158,11 @@ export const messages = {
     auto: '자동 조종',
     takeOver: '피치, 롤, 요 중 하나를 조작하면 수동 조종으로 전환됩니다',
     response: '조종 반응',
+    handling: '조종 방식',
+    throttle: '스로틀',
+    handlingHelp:
+      '수동 비행에서는 스로틀을 직접 조절하세요. 조종간을 너무 세게 당기면 실속할 수 있습니다.',
+    autopilotPreset: '자동 조종 설정 고도',
     level: '자동 수평 복귀',
     release: '손을 놓으면 수평 비행으로 돌아옵니다',
     hold: '손을 놓으면 현재 경사각과 피치각을 유지합니다',
@@ -173,6 +178,10 @@ export const messages = {
     camera: '카메라',
     hud: '비행 HUD',
     hudHelp: '방위, 고도, 속도 및 비행 안내',
+  },
+  handling: {
+    assisted: '보조',
+    advanced: '고급',
   },
   response: {
     gentle: '부드럽게',

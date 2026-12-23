@@ -114,7 +114,6 @@ export interface FlightView {
   readonly yaw: number;
   readonly pitch: number;
   readonly zoom: number;
-  /** Image displacement along the chase camera's right and down axes, in vehicle spans. */
   readonly pan?: { readonly x: number; readonly y: number };
   readonly target?: SurveyTarget;
 }
@@ -145,6 +144,7 @@ export type TurnResponse = 'gentle' | 'standard' | 'quick';
 export interface FlightSettings {
   turnResponse: TurnResponse;
   autoLevel: boolean;
+  handling: 'assisted' | 'advanced';
   actionCamera: boolean;
   atlasWeather: boolean;
   reduceFlashes: boolean;
@@ -182,7 +182,6 @@ export interface RegionSpawnSpec {
   readonly waypointName: string;
   readonly x: number;
   readonly z: number;
-  /** Right-handed Y-up yaw in radians: 0 = North (-Z), +yaw = West (-X), -yaw = East (+X). */
   readonly yaw: number;
   readonly flaps: number;
 }
@@ -198,6 +197,7 @@ export interface GrandTourWaypoint {
 export interface FlightTelemetry {
   iasKt: number;
   tasKt: number;
+  groundSpeedKt?: number;
   altFt: number;
   aglFt: number;
   vsiFpm: number;
@@ -351,7 +351,6 @@ export interface TerrainWorldUpdateInput {
 
 export interface TerrainWorldHandle {
   readonly terrainGroup: THREE.Group;
-  /** Resolves after the initial base imagery and elevation preload or its timeout. */
   readonly readyPromise: Promise<void>;
   setTerrainVisible(visible: boolean): void;
   setOceanVisible?(visible: boolean): void;
@@ -366,6 +365,7 @@ export interface FlightDynamicsUpdateInput {
   controlled?: boolean;
   turnResponse: TurnResponse;
   autoLevel: boolean;
+  handling?: FlightSettings['handling'];
   dt: number;
   elapsed: number;
   camera: THREE.PerspectiveCamera;
@@ -442,7 +442,6 @@ export interface FlightMetrics {
 
 export interface GearState {
   readonly down: boolean;
-  /** Extension, from retracted (0) to fully deployed (1). */
   readonly position: number;
 }
 
@@ -452,6 +451,7 @@ export interface FlightCommands {
   getGamepadConnected(): boolean;
   setTurnResponse(response: TurnResponse): void;
   setAutoLevel(enabled: boolean): void;
+  setHandling(handling: FlightSettings['handling']): void;
   setShot(shotId: number): void;
   setWeather(weather: WeatherPreset): void;
   setAtlasWeather(enabled: boolean): void;
@@ -507,7 +507,6 @@ export interface FlightRuntime extends FlightCommands, AircraftActionControls, H
   capturePhoto(): Promise<Blob>;
   getView(): FlightView;
   getLivery(id: AircraftId): string | undefined;
-  /** Session-only replay. Keep saved markings private and untouched. */
   setLivery(id: AircraftId, livery: string): void;
   readonly controller: ThreeWebGPUController;
   cycleWeather(): void;

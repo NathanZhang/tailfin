@@ -2,6 +2,15 @@
 
 Tailfin starts in the air. Each vehicle supplies a cruise reference, a set of selectable altitudes and an upper limit for hand flying. Press **H** to see actual altitude. Open **Flight** to select a target. Reset returns to the current vehicle’s cruise over the Alps.
 
+## Advanced handling
+
+The SR22T, A350, C-17 and An-225 offer **Flight → Handling → Advanced**. Tailfin defaults to **Assisted** and remembers your choice. Autopilot works the same in both modes. Press **P** or use pitch, roll or yaw to take control. Vesper keeps its own controls.
+
+- **Roll** · Hold **A** or **D** to roll. Release to stop rolling, then use the opposite key to roll out of the turn. **Auto-level** is unavailable. Hold **L** to level the wings without changing your pitch command.
+- **Pitch** · **W** increases angle of attack and **S** decreases it. Releasing the keys returns the angle of attack toward trim. A steep climb costs airspeed. Too much angle of attack can stall the wing, reducing lift and roll control. Ease off **W** and add power to regain speed.
+- **Throttle** · Hold **=** (**RT**) to increase power or **-** (**LT**) to reduce it. The lever stays where you leave it. Press **H** to see **THR**, from 0% at idle to 100% at full power.
+- **Altitude** · While flying by hand, the selector presets a target for autopilot. Press **P** to resume guidance toward that altitude, subject to terrain clearance.
+
 ## Reference heights
 
 Flight levels vary with weight, weather and route. Tailfin maps a reference pressure altitude to geometric metres above sea level using 0.3048 metres per foot. The selector uses the upper operating reference below. The four aeroplanes get an additional 15% for manual flight. The extra room, lower stops, assisted rates and terrain margins are gameplay choices.

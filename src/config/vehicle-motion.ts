@@ -1,6 +1,5 @@
-import type { TurnResponse, WeatherPreset } from '@/contracts';
+import type { FlightSettings, TurnResponse, WeatherPreset } from '@/contracts';
 
-/** Scene metres and seconds. Y is up, north is -Z. Right banks are positive. */
 export interface MotionPose {
   x: number;
   y: number;
@@ -16,7 +15,6 @@ export interface MotionPose {
 export interface MotionControls {
   readonly rollAxis: number;
   readonly pitchAxis: number;
-  /** Request a faster manual pitch response within this vehicle's attitude limits. */
   readonly rapidPitch?: boolean;
   readonly rudderAxis: number;
   readonly throttleAxis: number;
@@ -25,6 +23,7 @@ export interface MotionControls {
 
 export interface MotionStep extends MotionControls {
   readonly actionClimbM?: number;
+  readonly handling?: FlightSettings['handling'] | undefined;
   readonly dt: number;
   readonly elapsed: number;
   readonly weather: WeatherPreset;
@@ -40,7 +39,6 @@ export interface GuidanceStep extends MotionStep {
   readonly heaveM: number;
 }
 
-/** A continuous animation clock shared by the solver, artist rig and sound. */
 export interface MotionCycle {
   readonly phaseRad: number;
   readonly angularSpeedRadS?: number;
@@ -57,7 +55,6 @@ export interface MotionReset {
   readonly rpm?: number;
 }
 
-/** Optional outputs for instruments, animations and audio. Each flight owns its driver. */
 export interface MotionOutput {
   readonly throttle?: number;
   readonly cycle?: MotionCycle;
@@ -73,7 +70,6 @@ export interface MotionOutput {
 }
 
 export interface IntegratedStep extends GuidanceStep {
-  /** Null for manual flight and driver-owned navigation. Positive bank turns right. */
   readonly targetBankRad: number | null;
   readonly targetAltitudeM: number;
   readonly altitudeHold: boolean;
@@ -81,14 +77,12 @@ export interface IntegratedStep extends GuidanceStep {
   readonly sampleElevation: (x: number, z: number) => number;
 }
 
-/** Own position, velocity and attitude. Keep additional state in this instance. */
 export interface IntegratedDriver extends MotionOutput {
   reset?(state: MotionReset): void;
   advance(input: IntegratedStep, pose: MotionPose): void;
   rebase?(shiftX: number, shiftZ: number): void;
 }
 
-/** Split-track compatibility driver. The host integrates track, then requests height. */
 export interface MotionDriver extends MotionOutput {
   readonly trackYawRad: number;
   readonly yawRad: number;
@@ -101,7 +95,6 @@ export interface MotionDriver extends MotionOutput {
   readonly rudder: number;
   verticalMode: 'altitude' | 'pitch';
   reset(state: MotionReset): void;
-  /** Return the mean ground track over this step. The bank request uses the latest speed. */
   advanceTrack(
     input: GuidanceStep,
     pose: Readonly<MotionPose>,

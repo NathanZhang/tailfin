@@ -152,11 +152,15 @@
   gap: 5px;
 }
 .tf-toggle small,
+.tf-field > small,
 .tf-quality small,
 .tf-stations small {
   color: var(--tf-muted);
   font-size: 12px;
   font-weight: 470;
+}
+.tf-field > small {
+  flex-basis: 100%;
 }
 .tf-switch {
   position: relative;

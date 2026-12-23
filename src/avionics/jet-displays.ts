@@ -72,14 +72,15 @@ export function horizon(c: C, f: FlightTelemetry, ap: boolean, scaleY = ATTITUDE
   c.arc(0, 0, 124, 0, 2 * Math.PI);
   c.clip();
   c.rotate(-f.rollDeg * deg);
-  c.translate(0, f.pitchDeg * 4.3);
+  const pitchOffset = f.pitchDeg * 4.3;
+  c.translate(0, pitchOffset);
   const sky = c.createLinearGradient(0, -150, 0, 125);
   sky.addColorStop(0, '#085ea1');
   sky.addColorStop(0.545, '#2996e3');
   sky.addColorStop(0.546, '#996136');
   sky.addColorStop(1, '#593a2e');
   c.fillStyle = sky;
-  c.fillRect(-165, -180, 330, 360);
+  c.fillRect(-165, -180 - pitchOffset, 330, 360);
   stroke(c, -162, 0, 162, 0);
   for (let k = -8; k <= 8; k++) {
     if (!k) continue;
@@ -144,7 +145,15 @@ export function horizon(c: C, f: FlightTelemetry, ap: boolean, scaleY = ATTITUDE
 export function compass(c: C, f: FlightTelemetry) {
   const y = 286;
   const x = 253;
-  label(c, 'GS ' + id(f.tasKt) + '  TAS ' + id(f.tasKt), 15, 25, green, 16, 'left');
+  label(
+    c,
+    'GS ' + id(f.groundSpeedKt ?? f.tasKt) + '  TAS ' + id(f.tasKt),
+    15,
+    25,
+    green,
+    16,
+    'left',
+  );
   label(c, f.locationLabel.toUpperCase().slice(0, 18), 498, 25, green, 15, 'right');
   label(c, 'HDG ' + id(f.headingDeg) + '°', x, 27, cyan);
   for (let k = 1; k <= 4; k++) {

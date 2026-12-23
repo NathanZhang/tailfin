@@ -161,6 +161,11 @@ export const messages = {
     auto: 'Piloto automático',
     takeOver: 'Usa la palanca o el timón para tomar el control',
     response: 'Respuesta de los mandos',
+    handling: 'Manejo',
+    throttle: 'Palanca de gases',
+    handlingHelp:
+      'Sin piloto automático, tú controlas los gases. Si tiras demasiado de la palanca, puedes entrar en pérdida.',
+    autopilotPreset: 'Altitud preseleccionada para el piloto automático',
     level: 'Nivelación automática',
     release: 'Suelta los mandos para nivelar el avión',
     hold: 'Suelta los mandos para mantener alabeo y cabeceo',
@@ -176,6 +181,10 @@ export const messages = {
     camera: 'Cámara',
     hud: 'HUD de vuelo',
     hudHelp: 'Rumbo, altitud, velocidad y guía',
+  },
+  handling: {
+    assisted: 'Asistido',
+    advanced: 'Avanzado',
   },
   response: {
     gentle: 'Suave',

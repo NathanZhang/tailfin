@@ -7,12 +7,12 @@ import type {
   MotionPose,
   MotionReset,
 } from '@/config/vehicle-motion';
-import { createFixedWingDriver } from './fixed-wing';
+import { createFixedWingDriver, type FixedWingDriver } from './fixed-wing';
 
 type Reset = Omit<MotionReset, 'pose'>;
 
 export interface MotionIntegrator {
-  readonly output: MotionOutput;
+  readonly output: MotionOutput & Partial<Pick<FixedWingDriver, 'aero'>>;
   readonly speedMps: number;
   readonly trackYawRad: number;
   verticalMode: MotionReset['verticalMode'];
@@ -27,11 +27,16 @@ export function createMotionIntegrator(
   sampleElevation: (x: number, z: number) => number,
 ): MotionIntegrator {
   if (profile.model === 'integrated') return integrated(profile.create(), pose, sampleElevation);
-  const driver = profile.model === 'custom' ? profile.create() : createFixedWingDriver(profile);
-  return splitTrack(driver, pose);
+  if (profile.model === 'custom') return splitTrack(profile.create(), pose);
+  const driver = createFixedWingDriver(profile);
+  return splitTrack(driver, pose, driver.advanceManual);
 }
 
-function splitTrack(driver: MotionDriver, pose: MotionPose): MotionIntegrator {
+function splitTrack(
+  driver: MotionDriver,
+  pose: MotionPose,
+  advanceManual?: FixedWingDriver['advanceManual'],
+): MotionIntegrator {
   function syncTrack() {
     pose.vx = -Math.sin(driver.trackYawRad) * driver.speedMps;
     pose.vz = -Math.cos(driver.trackYawRad) * driver.speedMps;
@@ -57,6 +62,10 @@ function splitTrack(driver: MotionDriver, pose: MotionPose): MotionIntegrator {
       syncTrack();
     },
     advance(input, bank, altitude) {
+      if (advanceManual?.(input, pose)) {
+        altitude();
+        return;
+      }
       const travelYaw = driver.advanceTrack(input, pose, bank);
       pose.x -= Math.sin(travelYaw) * driver.speedMps * input.dt;
       pose.z -= Math.cos(travelYaw) * driver.speedMps * input.dt;
@@ -72,7 +81,6 @@ function integrated(
   sampleElevation: (x: number, z: number) => number,
 ): MotionIntegrator {
   if (typeof driver?.advance !== 'function') throw new TypeError('Missing integrated motion step');
-  // Commit only complete finite poses. A failed step must not poison the scene or origin.
   const next = { ...pose };
   const fields = Object.keys(pose) as (keyof MotionPose)[];
   return {

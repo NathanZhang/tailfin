@@ -2,6 +2,7 @@ import type { DisposableBag } from '@engine/core/disposable';
 import { createPaint } from '@engine/three/canvas-texture';
 import type { FlightTelemetry } from '@/contracts';
 import { clamp } from '@engine/core/math';
+import { drawHorizonBackground } from './attitude';
 import { dial, label, stroke, id } from './jet-displays';
 
 type Pen = CanvasRenderingContext2D;
@@ -65,11 +66,7 @@ function artificialHorizon(c: Pen, f: FlightTelemetry) {
   c.arc(0, 0, 100, 0, tau);
   c.clip();
   c.rotate((-f.rollDeg * Math.PI) / 180);
-  c.translate(0, clamp(f.pitchDeg, -49, 49) * 2.82);
-  c.fillStyle = '#44749a';
-  c.fillRect(-155, -251, 310, 251);
-  c.fillStyle = '#634130';
-  c.fillRect(-155, 0, 310, 251);
+  drawHorizonBackground(c, f.pitchDeg * 2.82, 105, '#44749a', '#634130');
   for (let i = -6; i <= 6; i++) {
     const w = i === 0 ? 137 : i % 2 ? 13 : 28;
     stroke(c, -w, i * 14.1, w, i * 14.1, enamel, i ? 1.5 : 3);
